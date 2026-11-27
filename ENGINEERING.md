@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T21:43:38Z
+- Last reviewed against the code: 2026-11-27T22:07:29Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -618,6 +618,7 @@ Deployment is manual. Warnings are treated as errors.
 | REQ-ORG-*, REQ-PROD-*, REQ-SEC-1 | Matrix of every route and role, including cross-company attempts |
 | REQ-PERF-*, REQ-SIG-* | Token reuse, expiry, concurrency, isolation, blank and undersized signatures, and touch input on phones |
 | REQ-IMG-* | Boundary sizes, wrong content with an image extension, orientation, metadata removal, HEIC |
+| REQ-IMG-10 | The photo page MUST say what its upload button does. Using it with no file chosen after a successful upload MUST say that the upload succeeded and offer to return to the list of photos, keeping the saved photo. The performer MUST be told before, or when, unsaved adjustments are discarded. |
 | REQ-PDF-* | Extract text and images from a generated PDF; verify name, hash, and QR code modules; request the record page with and without access |
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |

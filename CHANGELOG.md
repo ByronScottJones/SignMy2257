@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/photo-upload-clarity: clearer photo upload
+
+- Written: 2026-11-27T22:07:29Z
+- Branch: `feature/photo-upload-clarity`, base `feature/storage-consent`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Named the upload buttons for what they do and explained them
+  - Added a confirmation, with an offer to return to the photo list, when upload is used with nothing chosen
+  - Added a warning before unsaved adjustments are left behind
+  - Fixed a test that failed when SQLite removed its journal during a file scan
+- Spec and docs: REQ-IMG-10
+- Verification: 73 unit and 242 integration tests passed four times in a row. Chrome desktop: both messages and both choices. Not run: phone, a browser without script
+- Notes: the warning covers the page's own link, not the browser's back button. `HANDOFF.md` H-14 removed
+
 ## feature/storage-consent: acceptance before browser storage
 
 - Written: 2026-11-27T21:43:38Z

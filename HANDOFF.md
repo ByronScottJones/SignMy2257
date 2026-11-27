@@ -2,21 +2,21 @@
 
 ## Status
 
-- Updated: 2026-11-27T21:59:28Z
-- In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
-  and resubmission work. Performer accounts and retention remain. The storage
-  acceptance work on `feature/storage-consent` is complete.
+- Updated: 2026-11-27T22:07:29Z
+- In flight: H-13, then performer accounts (H-2 step 1) and H-15. The photo
+  upload page changes on `feature/photo-upload-clarity` are complete.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 240 integration tests passed.
+  - Tests: 73 unit and 242 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
     The signed-out record page was checked over HTTP.
   - Review, rejection, resubmission, and change flags are covered by automated
     tests only.
-  - Chrome on a desktop: accepting and declining browser storage.
+  - Chrome on a desktop: accepting and declining browser storage, and the photo
+    page upload confirmation and unsaved adjustment warning.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -24,10 +24,10 @@
 
 ## Resume here
 
-The next step is item 1 under H-2: performer accounts and saved images.
+The next step is H-13, followed by item 1 under H-2 and then H-15.
 
 ```bash
-git switch feature/storage-consent
+git switch feature/photo-upload-clarity
 dotnet test SignMy2257.slnx
 ```
 
@@ -43,8 +43,8 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and `feature/storage-consent`
-contains them all. None has an upstream branch.
+Each branch below contains the one before it, and
+`feature/photo-upload-clarity` contains them all. None has an upstream branch.
 
 | Branch | State | Left to do |
 | --- | --- | --- |
@@ -56,6 +56,7 @@ contains them all. None has an upstream branch.
 | `feature/record-qr` | QR code and public record summary, committed | H-8 phone scan |
 | `feature/review` | Review and resubmission, committed | H-8 browser check |
 | `feature/pdf-image-grid` | PDF images on one page, committed | Nothing |
+| `feature/storage-consent` | Storage acceptance, committed | Nothing |
 
 ## Outstanding work
 
@@ -70,8 +71,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
-| H-13 | Keep the signature box disabled until every field, photo, and statement on the performer form is valid, and list above it what is still unfinished. Check with the server's rules rather than a second copy in script, allowing for the invitation rate limit | Requested by the owner | The box cannot be drawn on while anything is invalid; the list names each item, links to it, and updates as items are finished; the server still validates everything on submit | Nothing | 2026-11-27T21:59:28Z |
-| H-14 | On the photo page, make clear what the upload button does. When it is used with no file chosen and a photo is already uploaded, say the earlier upload succeeded and ask whether to go back to the photo list, one level up. Do not lose unsaved adjustments without saying so | Requested by the owner | Verified with and without an earlier upload, saved adjustments, and unsaved ones | Nothing | 2026-11-27T21:59:28Z |
+| H-13 | Keep the signature box disabled until every field, photo, and statement on the performer form is valid, and list above it what is still unfinished. Check in the browser, updating as each field changes | Requested by the owner | The box cannot be drawn on while anything is invalid; the list names each item, links to it, and updates as items are finished; the server still validates everything on submit | Nothing | 2026-11-27T22:07:29Z |
 | H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The contact details decision below; performers get accounts in H-2 step 1 | 2026-11-27T21:59:28Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
