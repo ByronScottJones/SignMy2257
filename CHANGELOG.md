@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## docs/engineering-spec: specification for the hosted multi-producer service
+
+- Written: 2026-11-27T15:07:02Z
+- Branch: `docs/engineering-spec`, base `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
+- What it did: added `ENGINEERING.md`, `HANDOFF.md`, `AGENTS.md`, and project guidance copies; linked them from `README.md`
+- Spec and docs: all sections of `ENGINEERING.md` are new
+- Verification: Markdown lint on the new files; no code changed or exercised
+- Notes: open questions are in `HANDOFF.md`; earlier history is not yet backfilled in this format
+
 ## [1.0.0] - 2026-04-24
 
 ### Added

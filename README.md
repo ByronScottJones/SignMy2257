@@ -2,6 +2,12 @@
 
 A secure, web-based application for managing FBI Form 2257 submissions in compliance with federal law (18 U.S.C. § 2257).
 
+## Project documents
+
+The sections below describe the original prototype and are out of date. See the
+[engineering specification](ENGINEERING.md), [handoff](HANDOFF.md),
+[changelog](CHANGELOG.md), and [agent guidance](AGENTS.md).
+
 ## Features
 
 - **Producer Portal**: Create production forms with company and production information
