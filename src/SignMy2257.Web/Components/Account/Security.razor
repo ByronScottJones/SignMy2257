@@ -1,0 +1,256 @@
+@page "/account/security"
+@attribute [Authorize]
+@using System.Buffers.Text
+@inject SignInManager<AppUser> SignIn
+@inject UserManager<AppUser> Users
+@inject AccountEmails Emails
+
+<PageTitle>Security</PageTitle>
+<h1>Security</h1>
+<Errors Items="errors" />
+@if (message is not null)
+{
+    <div class="notice" role="status"><p>@message</p></div>
+}
+
+<h2>Passkeys</h2>
+@if (passkeys.Count > 0)
+{
+    <form method="post" @formname="passkeys" @onsubmit="ChangePasskeyAsync">
+        <AntiforgeryToken />
+        <ul>
+            @foreach (var passkey in passkeys)
+            {
+                var id = Base64Url.EncodeToString(passkey.CredentialId);
+                <li>
+                    <label for="@($"name-{id}")">Passkey name</label>
+                    <input id="@($"name-{id}")" name="@($"Existing.Names[{id}]")" value="@passkey.Name" maxlength="100" />
+                    <button type="submit" name="Existing.Rename" value="@id">Rename</button>
+                    <button type="submit" name="Existing.Remove" value="@id">Remove</button>
+                </li>
+            }
+        </ul>
+    </form>
+}
+<form method="post" @formname="add-passkey" @onsubmit="AddPasskeyAsync">
+    <AntiforgeryToken />
+    <Field Name="Name" Prefix="NewPasskey" Label="Name for the new passkey" Required="false" MaxLength="100" />
+    <input type="hidden" name="NewPasskey.Credential" data-passkey-credential />
+    <button type="button" data-passkey="create">Add a passkey</button>
+    <p role="status" data-passkey-status></p>
+</form>
+
+<h2>Authenticator app</h2>
+@if (recoveryCodes is not null)
+{
+    <p>Save these recovery codes now. They are not shown again.</p>
+    <ul>@foreach (var recovery in recoveryCodes) { <li><code>@recovery</code></li> }</ul>
+}
+@if (user?.TwoFactorEnabled == true)
+{
+    <p>An authenticator code is required when you sign in with your password.</p>
+    <form method="post" @formname="disable-2fa" @onsubmit="DisableAsync">
+        <AntiforgeryToken />
+        <Field Name="Password" Prefix="Disable" Label="Current password" Type="password" Autocomplete="current-password" MaxLength="128" />
+        <button type="submit">Turn off</button>
+    </form>
+}
+else
+{
+    <p>Add this key to your authenticator app, then enter the code it shows.</p>
+    <p><code id="authenticator-key">@authenticatorKey</code></p>
+    <form method="post" @formname="enable-2fa" @onsubmit="EnableAsync">
+        <AntiforgeryToken />
+        <Field Name="Code" Prefix="Enable" Label="Six-digit code" Autocomplete="one-time-code" MaxLength="10" />
+        <button type="submit">Turn on</button>
+    </form>
+}
+
+<h2>Password</h2>
+<form method="post" @formname="password" @onsubmit="ChangePasswordAsync">
+    <AntiforgeryToken />
+    <Field Name="Current" Prefix="Password" Label="Current password" Type="password" Autocomplete="current-password" MaxLength="128" />
+    <Field Name="New" Prefix="Password" Label="New password (12 to 128 characters)" Type="password" Autocomplete="new-password" MaxLength="128" />
+    <button type="submit">Change password</button>
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "passkeys", Name = "Existing")] private ExistingInput? Existing { get; set; }
+    [SupplyParameterFromForm(FormName = "add-passkey", Name = "NewPasskey")] private NewPasskeyInput? NewPasskey { get; set; }
+    [SupplyParameterFromForm(FormName = "enable-2fa", Name = "Enable")] private CodeInput? Enable { get; set; }
+    [SupplyParameterFromForm(FormName = "disable-2fa", Name = "Disable")] private DisableInput? Disable { get; set; }
+    [SupplyParameterFromForm(FormName = "password", Name = "Password")] private PasswordInput? Password { get; set; }
+
+    private readonly List<ValidationError> errors = [];
+    private IList<UserPasskeyInfo> passkeys = [];
+    private IEnumerable<string>? recoveryCodes;
+    private AppUser? user;
+    private string? authenticatorKey;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await Users.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        passkeys = await Users.GetPasskeysAsync(user!);
+        if (!user!.TwoFactorEnabled)
+        {
+            authenticatorKey = await Users.GetAuthenticatorKeyAsync(user);
+            if (authenticatorKey is null)
+            {
+                await Users.ResetAuthenticatorKeyAsync(user);
+                authenticatorKey = await Users.GetAuthenticatorKeyAsync(user);
+            }
+        }
+    }
+
+    private async Task AddPasskeyAsync()
+    {
+        if (user is null || string.IsNullOrEmpty(NewPasskey?.Credential))
+        {
+            return;
+        }
+
+        var attestation = await SignIn.PerformPasskeyAttestationAsync(NewPasskey.Credential);
+        if (!attestation.Succeeded || attestation.UserEntity.Id != user.Id.ToString())
+        {
+            errors.Add(new("Name", "The passkey could not be added."));
+            return;
+        }
+
+        attestation.Passkey.Name = PasskeyName(NewPasskey.Name);
+        if ((await Users.AddOrUpdatePasskeyAsync(user, attestation.Passkey)).Succeeded)
+        {
+            await Emails.SecurityChangeAsync(user, "account.passkey-added", "A passkey was added.");
+            message = "Passkey added.";
+            await LoadAsync();
+        }
+    }
+
+    private async Task ChangePasskeyAsync()
+    {
+        var id = Existing?.Remove ?? Existing?.Rename;
+        if (user is null || id is null || !Base64Url.IsValid(id))
+        {
+            return;
+        }
+
+        var credentialId = Base64Url.DecodeFromChars(id);
+        var passkey = await Users.GetPasskeyAsync(user, credentialId);
+        if (passkey is null)
+        {
+            return;
+        }
+
+        if (Existing!.Remove is not null)
+        {
+            await Users.RemovePasskeyAsync(user, credentialId);
+            await Emails.SecurityChangeAsync(user, "account.passkey-removed", "A passkey was removed.");
+            message = "Passkey removed.";
+        }
+        else
+        {
+            passkey.Name = PasskeyName(Existing.Names.GetValueOrDefault(id));
+            await Users.AddOrUpdatePasskeyAsync(user, passkey);
+            message = "Passkey renamed.";
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task EnableAsync()
+    {
+        var code = (Enable?.Code ?? "").Replace(" ", "");
+        if (user is null || !await Users.VerifyTwoFactorTokenAsync(user, Users.Options.Tokens.AuthenticatorTokenProvider, code))
+        {
+            errors.Add(new("Code", "That code was not accepted."));
+            return;
+        }
+
+        await Users.SetTwoFactorEnabledAsync(user, true);
+        recoveryCodes = await Users.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+        await Emails.SecurityChangeAsync(user, "account.2fa-enabled", "An authenticator app was turned on.");
+        await SignIn.RefreshSignInAsync(user);
+        message = "Authenticator turned on. Administrators: sign out and in again to use it.";
+    }
+
+    private async Task DisableAsync()
+    {
+        if (user is null || !await Users.CheckPasswordAsync(user, Disable?.Password ?? ""))
+        {
+            errors.Add(new("Password", "The current password is not correct."));
+            return;
+        }
+
+        await Users.SetTwoFactorEnabledAsync(user, false);
+        await Users.ResetAuthenticatorKeyAsync(user);
+        await Emails.SecurityChangeAsync(user, "account.2fa-disabled", "The authenticator app was turned off.");
+        await SignIn.RefreshSignInAsync(user);
+        message = "Authenticator turned off.";
+        await LoadAsync();
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        if (user is null)
+        {
+            return;
+        }
+
+        var result = await Users.ChangePasswordAsync(user, Password?.Current ?? "", Password?.New ?? "");
+        if (!result.Succeeded)
+        {
+            errors.AddRange(result.Errors.Select(e => new ValidationError("New", e.Description)));
+            return;
+        }
+
+        await Emails.SecurityChangeAsync(user, "account.password-changed", "Your password was changed.");
+        await SignIn.RefreshSignInAsync(user);
+        message = "Password changed.";
+    }
+
+    private static string PasskeyName(string? name)
+    {
+        var value = TextRules.Normalize(name);
+        return value.Length is 0 or > 100 ? "Passkey" : value;
+    }
+
+    private sealed class ExistingInput
+    {
+        public Dictionary<string, string> Names { get; set; } = [];
+        public string? Rename { get; set; }
+        public string? Remove { get; set; }
+    }
+
+    private sealed class NewPasskeyInput
+    {
+        public string? Name { get; set; }
+        public string? Credential { get; set; }
+    }
+
+    private sealed class CodeInput
+    {
+        public string? Code { get; set; }
+    }
+
+    private sealed class DisableInput
+    {
+        public string? Password { get; set; }
+    }
+
+    private sealed class PasswordInput
+    {
+        public string? Current { get; set; }
+        public string? New { get; set; }
+    }
+}

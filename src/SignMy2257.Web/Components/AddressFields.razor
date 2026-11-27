@@ -1,0 +1,16 @@
+<fieldset>
+    <legend>@Legend</legend>
+    <Field Name="@($"{Name}.Line1")" Label="Street address" Value="@Value.Line1" MaxLength="200" Errors="Errors" />
+    <Field Name="@($"{Name}.Line2")" Label="Address line 2 (optional)" Value="@Value.Line2" MaxLength="200" Required="false" Errors="Errors" />
+    <Field Name="@($"{Name}.City")" Label="City" Value="@Value.City" MaxLength="100" Errors="Errors" />
+    <Field Name="@($"{Name}.Region")" Label="State or region (required in the US and Canada)" Value="@Value.Region" MaxLength="100" Required="false" Errors="Errors" />
+    <Field Name="@($"{Name}.PostalCode")" Label="Postal code (required in the US and Canada)" Value="@Value.PostalCode" MaxLength="20" Required="false" Errors="Errors" />
+    <Field Name="@($"{Name}.Country")" Label="Country code (two letters, such as US)" Value="@Value.Country" MaxLength="2" Errors="Errors" />
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Legend { get; set; } = "";
+    [Parameter, EditorRequired] public CompanyForm.AddressInput Value { get; set; } = new();
+    [Parameter] public IReadOnlyList<ValidationError> Errors { get; set; } = [];
+}

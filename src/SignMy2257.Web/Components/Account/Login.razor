@@ -1,0 +1,87 @@
+@page "/account/login"
+@inject SignInManager<AppUser> SignIn
+@inject NavigationManager Navigation
+
+<PageTitle>Sign in</PageTitle>
+<h1>Sign in</h1>
+<Errors Items="errors" />
+<form method="post" @formname="login" @onsubmit="PasswordAsync">
+    <AntiforgeryToken />
+    <Field Name="Email" Label="Email address" Type="email" Value="@Input!.Email" Autocomplete="username" />
+    <Field Name="Password" Label="Password" Type="password" Autocomplete="current-password" MaxLength="128" />
+    <button type="submit">Sign in</button>
+</form>
+<form method="post" @formname="passkey-login" @onsubmit="PasskeyAsync">
+    <AntiforgeryToken />
+    <input type="hidden" name="Passkey.Credential" data-passkey-credential />
+    <button type="button" data-passkey="get">Sign in with a passkey</button>
+    <p role="status" data-passkey-status></p>
+</form>
+<p><a href="/account/forgot-password">Forgot your password?</a> <a href="/account/resend">Resend confirmation</a></p>
+
+@code {
+    private const string Failed = "Sign-in failed. After five failures an account is locked for 15 minutes.";
+
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromForm(FormName = "login")] private FormInput? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "passkey-login", Name = "Passkey")] private PasskeyInput? Passkey { get; set; }
+    private List<ValidationError> errors = [];
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task PasswordAsync()
+    {
+        var result = await SignIn.PasswordSignInAsync(
+            Input!.Email?.Trim() ?? "", Input.Password ?? "", isPersistent: false, lockoutOnFailure: true);
+        if (result.RequiresTwoFactor)
+        {
+            Navigation.NavigateTo($"/account/login-2fa?returnUrl={Uri.EscapeDataString(Destination)}");
+        }
+        else if (result.Succeeded)
+        {
+            Navigation.NavigateTo(Destination);
+        }
+        else
+        {
+            errors.Add(new("Email", Failed));
+        }
+    }
+
+    private async Task PasskeyAsync()
+    {
+        if (string.IsNullOrEmpty(Passkey?.Credential))
+        {
+            errors.Add(new("Passkey", Failed));
+            return;
+        }
+
+        var assertion = await SignIn.PerformPasskeyAssertionAsync(Passkey.Credential);
+        if (!assertion.Succeeded
+            || !await SignIn.CanSignInAsync(assertion.User)
+            || await SignIn.UserManager.IsLockedOutAsync(assertion.User)
+            || !(await SignIn.UserManager.AddOrUpdatePasskeyAsync(assertion.User, assertion.Passkey)).Succeeded)
+        {
+            errors.Add(new("Passkey", Failed));
+            return;
+        }
+
+        // The passkey options require user verification, so this sign-in has two factors.
+        await SignIn.SignInWithClaimsAsync(assertion.User, isPersistent: false, [AccountPolicy.SecondFactor]);
+        Navigation.NavigateTo(Destination);
+    }
+
+    // Only paths on this site are followed.
+    private string Destination =>
+        ReturnUrl is ['/', ..] && !ReturnUrl.StartsWith("//") && !ReturnUrl.Contains('\\') ? ReturnUrl : "/companies";
+
+    private sealed class FormInput
+    {
+        public string? Email { get; set; }
+        public string? Password { get; set; }
+    }
+
+    private sealed class PasskeyInput
+    {
+        public string? Credential { get; set; }
+    }
+}

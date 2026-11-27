@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>signmy2257</AssemblyName>
+    <RootNamespace>SignMy2257.Web</RootNamespace>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <BuildTimestamp Condition="'$(SOURCE_DATE_EPOCH)' == ''">$([System.DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))</BuildTimestamp>
+    <BuildTimestamp Condition="'$(SOURCE_DATE_EPOCH)' != ''">$([System.DateTimeOffset]::FromUnixTimeSeconds($(SOURCE_DATE_EPOCH)).ToString("yyyy-MM-ddTHH:mm:ssZ"))</BuildTimestamp>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildTimestamp" Value="$(BuildTimestamp)" />
+    <AssemblyMetadata Include="BuildTarget" Value="$(NETCoreSdkRuntimeIdentifier)" />
+    <AssemblyMetadata Include="BuildCompiler" Value=".NET SDK $(NETCoreSdkVersion)" />
+    <AssemblyMetadata Include="BuildProfile" Value="$(Configuration)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SignMy2257.Core/SignMy2257.Core.csproj" />
+    <ProjectReference Include="../SignMy2257.Infrastructure/SignMy2257.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

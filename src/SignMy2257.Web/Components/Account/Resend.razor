@@ -1,0 +1,40 @@
+@page "/account/resend"
+@inject UserManager<AppUser> Users
+@inject AccountEmails Emails
+
+<PageTitle>Send a new confirmation link</PageTitle>
+<h1>Send a new confirmation link</h1>
+@if (done)
+{
+    <div class="notice" role="status"><p>If the address needs confirming, a message is on its way.</p></div>
+}
+else
+{
+    <form method="post" @formname="resend" @onsubmit="SubmitAsync">
+        <AntiforgeryToken />
+        <Field Name="Email" Label="Email address" Type="email" Autocomplete="username" />
+        <button type="submit">Send link</button>
+    </form>
+}
+
+@code {
+    [SupplyParameterFromForm(FormName = "resend")] private FormInput? Input { get; set; }
+    private bool done;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SubmitAsync()
+    {
+        if (await Users.FindByEmailAsync(Input!.Email?.Trim() ?? "") is { EmailConfirmed: false } user)
+        {
+            await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));
+        }
+
+        done = true;
+    }
+
+    private sealed class FormInput
+    {
+        public string? Email { get; set; }
+    }
+}

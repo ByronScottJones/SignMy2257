@@ -1,0 +1,129 @@
+@page "/companies/{CompanyId:guid}/members"
+@attribute [Authorize]
+@inject CompanyService Companies
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Members</PageTitle>
+@if (members is not null)
+{
+    <h1>Members</h1>
+    <p><a href="/companies/@CompanyId">Back to company details</a></p>
+    @if (message is not null)
+    {
+        <div class="notice" role="status"><p>@message</p></div>
+    }
+    <Errors Items="errors" />
+    <form method="post" @formname="members" @onsubmit="ChangeAsync">
+        <AntiforgeryToken />
+        <div class="table">
+            <table>
+                <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Actions</th></tr></thead>
+                <tbody>
+                    @foreach (var member in members)
+                    {
+                        <tr>
+                            <td>@member.Email</td>
+                            <td>@member.Role</td>
+                            <td>
+                                @if (member.Role == OrgRole.Member)
+                                {
+                                    <button type="submit" name="Change.MakeOwner" value="@member.UserId" aria-label="Make @member.Email an owner">Make owner</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" name="Change.MakeMember" value="@member.UserId" aria-label="Make @member.Email a member">Make member</button>
+                                }
+                                <button type="submit" name="Change.Remove" value="@member.UserId" aria-label="Remove @member.Email">Remove</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </form>
+
+    <h2>Invite someone</h2>
+    <form method="post" @formname="invite" @onsubmit="InviteAsync">
+        <AntiforgeryToken />
+        <Field Name="Email" Prefix="Invite" Label="Email address" Type="email" Errors="errors" />
+        <label for="role">Role</label>
+        <select id="role" name="Invite.Role">
+            <option value="Member">Member</option>
+            <option value="Owner">Owner</option>
+        </select>
+        <button type="submit">Send invitation</button>
+    </form>
+}
+
+@code {
+    [Parameter] public Guid CompanyId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "members", Name = "Change")] private ChangeInput? Change { get; set; }
+    [SupplyParameterFromForm(FormName = "invite", Name = "Invite")] private InviteInput? Invite { get; set; }
+
+    private IReadOnlyList<MemberView>? members;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? message;
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        members = await Companies.ListMembersAsync(UserId, CompanyId, HttpContext.RequestAborted);
+        if (members is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task ChangeAsync()
+    {
+        var (memberId, role) = Change switch
+        {
+            { Remove: { } id } => (id, (OrgRole?)null),
+            { MakeOwner: { } id } => (id, OrgRole.Owner),
+            { MakeMember: { } id } => (id, OrgRole.Member),
+            _ => (Guid.Empty, null),
+        };
+        var result = await Companies.SetMemberAsync(UserId, CompanyId, memberId, role, HttpContext.RequestAborted);
+        await ShowAsync(result, "Members updated.");
+    }
+
+    private async Task InviteAsync()
+    {
+        var result = await Companies.InviteAsync(
+            UserId, CompanyId, Invite?.Email ?? "", Invite?.Role ?? OrgRole.Member, HttpContext.RequestAborted);
+        await ShowAsync(result, "Invitation sent.");
+    }
+
+    private async Task ShowAsync(Result result, string success)
+    {
+        if (result.Outcome == Outcome.NotFound)
+        {
+            members = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        errors = result.Errors;
+        message = result.Outcome == Outcome.Ok ? success : null;
+        // The caller may have changed their own access.
+        await LoadAsync();
+    }
+
+    private sealed class ChangeInput
+    {
+        public Guid? Remove { get; set; }
+        public Guid? MakeOwner { get; set; }
+        public Guid? MakeMember { get; set; }
+    }
+
+    private sealed class InviteInput
+    {
+        public string? Email { get; set; }
+        public OrgRole Role { get; set; }
+    }
+}

@@ -1,0 +1,80 @@
+@page "/account/register"
+@inject UserManager<AppUser> Users
+@inject AccountEmails Emails
+
+<PageTitle>Register</PageTitle>
+<h1>Register</h1>
+@if (done)
+{
+    <div class="notice" role="status"><p>Check your email for a message that finishes setting up your account.</p></div>
+}
+else
+{
+    <Errors Items="errors" />
+    <form method="post" @formname="register" @onsubmit="SubmitAsync">
+        <AntiforgeryToken />
+        <Field Name="Email" Label="Email address" Type="email" Value="@Input!.Email" Autocomplete="username" Errors="errors" />
+        <Field Name="Password" Label="Password (12 to 128 characters)" Type="password" Autocomplete="new-password" MaxLength="128" Errors="errors" />
+        <button type="submit">Register</button>
+    </form>
+}
+
+@code {
+    [SupplyParameterFromForm(FormName = "register")] private FormInput? Input { get; set; }
+    private List<ValidationError> errors = [];
+    private bool done;
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SubmitAsync()
+    {
+        var email = Input!.Email?.Trim() ?? "";
+        if (!new EmailAddressAttribute().IsValid(email) || email.Length > 254)
+        {
+            errors.Add(new("Email", "Enter a valid email address."));
+            return;
+        }
+
+        var user = new AppUser { Id = Guid.NewGuid(), UserName = email, Email = email };
+        // The password is checked first so that the answer does not depend on whether the address exists.
+        foreach (var validator in Users.PasswordValidators)
+        {
+            var check = await validator.ValidateAsync(Users, user, Input.Password ?? "");
+            errors.AddRange(check.Errors.Select(e => new ValidationError("Password", e.Description)));
+        }
+
+        if ((Input.Password?.Length ?? 0) < AccountPolicy.MinPasswordLength && errors.Count == 0)
+        {
+            errors.Add(new("Password", $"Passwords must be at least {AccountPolicy.MinPasswordLength} characters."));
+        }
+
+        if (errors.Count > 0)
+        {
+            return;
+        }
+
+        if (await Users.FindByEmailAsync(email) is { } existing)
+        {
+            await Emails.AlreadyRegisteredAsync(existing);
+        }
+        else
+        {
+            var result = await Users.CreateAsync(user, Input.Password!);
+            if (!result.Succeeded)
+            {
+                errors.AddRange(result.Errors.Select(e => new ValidationError("Email", e.Description)));
+                return;
+            }
+
+            await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));
+        }
+
+        done = true;
+    }
+
+    private sealed class FormInput
+    {
+        public string? Email { get; set; }
+        public string? Password { get; set; }
+    }
+}

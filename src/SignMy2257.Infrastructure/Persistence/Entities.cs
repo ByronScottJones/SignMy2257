@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Identity;
+using SignMy2257.Core;
+
+namespace SignMy2257.Infrastructure.Persistence;
+
+public sealed class AppUser : IdentityUser<Guid>
+{
+    /// <summary>When the latest failed sign-in happened; older failures stop counting (REQ-AUTH-4).</summary>
+    public DateTime? LastAccessFailureUtc { get; set; }
+}
+
+public sealed class ProducerOrg
+{
+    public Guid Id { get; set; }
+    public required string LegalName { get; set; }
+    public required string ContactLegalName { get; set; }
+    public required string CustodianName { get; set; }
+    public required string CustodianTitle { get; set; }
+    public required string AddressProtected { get; set; }
+    public required string CustodianAddressProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public sealed class OrgMember
+{
+    public Guid OrgId { get; set; }
+    public Guid UserId { get; set; }
+    public OrgRole Role { get; set; }
+}
+
+public sealed class OrgInvitation
+{
+    public Guid Id { get; set; }
+    public Guid OrgId { get; set; }
+    public required string NormalizedEmail { get; set; }
+    public OrgRole Role { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? UsedUtc { get; set; }
+}
+
+public sealed class AuditEvent
+{
+    public long Id { get; set; }
+    public Guid? ActorUserId { get; set; }
+    public required string Action { get; set; }
+    public required string TargetType { get; set; }
+    public Guid TargetId { get; set; }
+    public DateTime Utc { get; set; }
+}
+
+public sealed class OutboxMessage
+{
+    public Guid Id { get; set; }
+    public required string Kind { get; set; }
+
+    /// <summary>The encrypted recipient, subject, and body; cleared once delivery ends.</summary>
+    public string? PayloadProtected { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+    public DateTime NextAttemptUtc { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? SentUtc { get; set; }
+    public DateTime? FailedUtc { get; set; }
+}

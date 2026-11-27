@@ -1,0 +1,14 @@
+{
+  "profiles": {
+    "SignMy2257": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:8080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "SignMy2257__DataPath": "../../Data",
+        "SignMy2257__MasterKeyFile": "../../Data/dev-master.key",
+        "SignMy2257__PublicBaseUrl": "http://localhost:8080"
+      }
+    }
+  }
+}

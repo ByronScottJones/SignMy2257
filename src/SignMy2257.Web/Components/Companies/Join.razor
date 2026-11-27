@@ -1,0 +1,39 @@
+@page "/join/{Token}"
+@attribute [Authorize]
+@inject CompanyService Companies
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Join a company</PageTitle>
+<h1>Join a company</h1>
+@if (invalid)
+{
+    <div class="errors" role="alert"><p>This invitation is not valid for your account. Ask for a new one.</p></div>
+}
+else
+{
+    <form method="post" @formname="join" @onsubmit="JoinAsync">
+        <AntiforgeryToken />
+        <button type="submit">Accept invitation</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private bool invalid;
+
+    private async Task JoinAsync()
+    {
+        var result = await Companies.AcceptInvitationAsync(
+            Guid.Parse(Users.GetUserId(HttpContext.User)!), Token, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok)
+        {
+            Navigation.NavigateTo($"/companies/{result.Id}");
+        }
+        else
+        {
+            invalid = true;
+        }
+    }
+}

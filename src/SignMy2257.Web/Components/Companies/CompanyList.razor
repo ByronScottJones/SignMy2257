@@ -1,0 +1,29 @@
+@page "/companies"
+@attribute [Authorize]
+@inject CompanyService Companies
+@inject UserManager<AppUser> Users
+
+<PageTitle>Companies</PageTitle>
+<h1>Your producer companies</h1>
+@if (companies.Count == 0)
+{
+    <p>You do not belong to a company yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var company in companies)
+        {
+            <li><a href="/companies/@company.Id">@company.LegalName</a> (@company.Role)</li>
+        }
+    </ul>
+}
+<p><a href="/companies/new">Create a company</a></p>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private IReadOnlyList<CompanySummary> companies = [];
+
+    protected override async Task OnInitializedAsync() =>
+        companies = await Companies.ListAsync(Guid.Parse(Users.GetUserId(HttpContext.User)!), HttpContext.RequestAborted);
+}
