@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Branch: `docs/engineering-spec`, base `main`
 - Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
 - What it did: added `ENGINEERING.md`, `HANDOFF.md`, `AGENTS.md`, and project guidance copies; linked them from `README.md`
+- Update 2026-11-27T15:14:13Z: recorded owner decisions on limits, drawn signature, 365-day retention, generation on submission, and removal of old code (REQ-SIG, REQ-DATA, REQ-PDF, D-9 to D-12)
 - Spec and docs: all sections of `ENGINEERING.md` are new
 - Verification: Markdown lint on the new files; no code changed or exercised
-- Notes: open questions are in `HANDOFF.md`; earlier history is not yet backfilled in this format
+- Notes: remaining questions are in `HANDOFF.md`; earlier history is not yet backfilled in this format
 
 ## [1.0.0] - 2026-04-24
 
