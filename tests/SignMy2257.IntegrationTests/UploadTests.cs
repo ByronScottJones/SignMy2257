@@ -40,6 +40,34 @@ public sealed partial class UploadTests : IDisposable
         return await response.Content.ReadAsStringAsync();
     }
 
+    [Fact]
+    public async Task UploadWithNothingChosen_AsksForAFileWhenThereIsNone()
+    {
+        var setup = await InviteAsync();
+
+        var html = await UploadAsync(_app.NewBrowser(), setup, "IdFront", []);
+
+        html.Should().Contain("Choose a photo file, then upload it.").And.Contain("Upload chosen file")
+            .And.NotContain("upload-saved");
+    }
+
+    [Fact]
+    public async Task UploadWithNothingChosen_ConfirmsTheEarlierUploadAndOffersToReturn()
+    {
+        var setup = await InviteAsync();
+        var performer = _app.NewBrowser();
+        var first = await UploadAsync(performer, setup, "IdFront", _photo);
+        first.Should().MatchRegex("id=\"upload-saved\"[^>]*hidden").And.Contain("Upload replacement photo");
+        var saved = (await StagedAsync()).Single().Sha256;
+
+        var html = await UploadAsync(performer, setup, "IdFront", []);
+
+        html.Should().Contain("Your earlier upload of this photo was successful")
+            .And.Contain("Yes, return to your photos").And.Contain($"href=\"invite/{setup.Link.Split('/')[^1]}\"")
+            .And.NotMatchRegex("id=\"upload-saved\"[^>]*hidden").And.NotContain("class=\"errors\"");
+        (await StagedAsync()).Single().Sha256.Should().Be(saved);
+    }
+
     private static async Task<string> CheckAsync(Browser browser, Setup setup, Dictionary<string, string> fields)
     {
         var response = await browser.SubmitAsync($"{setup.Link}/details", "performer", fields);

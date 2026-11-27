@@ -45,6 +45,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
     display: flex;
@@ -207,6 +208,8 @@ button.secondary:hover, .button.secondary:hover { background: var(--color-page);
 
 td button { margin: var(--space-1) var(--space-1) var(--space-1) 0; padding: var(--space-1) var(--space-3); }
 [data-passkey-status]:empty { display: none; }
+.notice > .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-1); }
+.actions .button { margin-top: var(--space-2); }
 
 /* Messages */
 

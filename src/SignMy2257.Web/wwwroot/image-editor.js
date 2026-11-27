@@ -104,4 +104,35 @@ for (const editor of document.querySelectorAll("[data-editor]")) {
     editor.addEventListener("input", draw);
     editor.classList.add("scripted");
     draw();
+
+    // Leaving, or pressing upload with nothing chosen, asks first and keeps what is on the page.
+    const panel = document.querySelector("#upload-saved");
+    const upload = document.querySelector("form[data-upload]");
+    const values = () => [...editor.querySelectorAll('input[name^="Edit."]')].map((field) => Number(field.value));
+    const saved = values();
+    const unsaved = () => values().some((value, i) => Math.abs(value - saved[i]) >= 0.01);
+    const ask = (nothingChosen) => {
+        panel.querySelector("[data-nothing-chosen]").hidden = !nothingChosen;
+        panel.querySelector("[data-unsaved]").hidden = !unsaved();
+        panel.hidden = false;
+        panel.focus();
+        panel.scrollIntoView({ block: "nearest" });
+    };
+
+    upload.addEventListener("submit", (event) => {
+        if (upload.elements.photo.files.length === 0) {
+            event.preventDefault();
+            ask(true);
+        }
+    });
+    document.querySelector("a[data-leave]").addEventListener("click", (event) => {
+        if (unsaved()) {
+            event.preventDefault();
+            ask(false);
+        }
+    });
+    panel.querySelector("[data-stay]").addEventListener("click", (event) => {
+        event.preventDefault();
+        panel.hidden = true;
+    });
 }

@@ -28,7 +28,9 @@ public sealed class SecurityTests
         }
 
         var stored = new StringBuilder();
-        foreach (var file in Directory.EnumerateFiles(app.Volume.DataPath, "*", SearchOption.AllDirectories))
+        // Journals sort after the database they belong to, so they are read first.
+        foreach (var file in Directory.EnumerateFiles(app.Volume.DataPath, "*", SearchOption.AllDirectories)
+            .OrderByDescending(path => path, StringComparer.Ordinal).ToList())
         {
             if (Path.GetFileName(file) == ".lock")
             {
@@ -57,6 +59,11 @@ public sealed class SecurityTests
                 using var copy = new MemoryStream();
                 await stream.CopyToAsync(copy);
                 return copy.ToArray();
+            }
+            catch (FileNotFoundException) when (file.EndsWith("-wal", StringComparison.Ordinal) || file.EndsWith("-shm", StringComparison.Ordinal))
+            {
+                // SQLite removed its journal after folding it into the database, which is also scanned.
+                return [];
             }
             catch (IOException) when (attempt < 50)
             {
