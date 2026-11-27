@@ -235,10 +235,23 @@ td button { margin: var(--space-1) var(--space-1) var(--space-1) 0; padding: var
 .tabs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0 0 var(--space-5); border-bottom: 1px solid var(--color-line); }
 .tabs a { padding: var(--space-2) var(--space-1); font-weight: 600; text-decoration: none; }
 .tabs a.active { box-shadow: inset 0 -3px 0 var(--color-accent); }
-.entry { margin: 0 0 var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-line); }
-.entry:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.entry h3 { margin: 0; font-size: 1.05rem; }
-.entry button { margin-right: var(--space-2); }
+.grid td.long { overflow-wrap: anywhere; }
+.grid .actions-column { width: 1%; white-space: nowrap; text-align: right; }
+.grid .button { display: inline-block; margin: var(--space-1) var(--space-1) var(--space-1) 0; padding: var(--space-1) var(--space-3); }
+.grid tr.editing { background: var(--color-page); }
+.grid-box { container-type: inline-size; }
+@container (max-width: 32rem) {
+    .grid thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .grid, .grid tbody, .grid tr, .grid td { display: block; width: auto; }
+    .grid tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); }
+    .grid td { border: 0; padding: var(--space-1) var(--space-2); overflow-wrap: anywhere; }
+    .grid td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
+    .grid td[data-label]:empty { display: none; }
+    .grid .actions-column { width: auto; text-align: left; }
+}
+.entry-form { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
+.entry-form h3 { margin: 0; font-size: 1.05rem; }
+.entry-form button, .entry-form .button { margin-right: var(--space-2); }
 
 /* Lists and tables */
 

@@ -2,12 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:37:08Z
+- Updated: 2026-11-27T22:47:59Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 104 unit and 265 integration tests passed.
+  - Tests: 104 unit and 266 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -29,7 +29,7 @@
 The next step is H-2.
 
 ```bash
-git switch feature/user-profile
+git switch feature/profile-grid
 dotnet test SignMy2257.slnx
 ```
 
@@ -46,7 +46,7 @@ dotnet run --project src/SignMy2257.Web
 ## In progress
 
 None. Branches are stacked and unpublished: each contains the ones before it,
-from `docs/engineering-spec` to `feature/user-profile`. The latter contains
+from `docs/engineering-spec` to `feature/profile-grid`. The latter contains
 all completed work.
 
 ## Outstanding work
@@ -80,7 +80,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T22:37:08Z.
+Updated: 2026-11-27T22:47:59Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -126,6 +126,7 @@ Updated: 2026-11-27T22:37:08Z.
 - The logo is a raster crop of artwork supplied by the owner (550 by 480). A
   vector original would be sharper at large sizes; its usage rights were not
   checked.
+- Deleting a profile entry takes effect at once, with no confirmation step.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 

@@ -203,7 +203,7 @@ public sealed class PerformerAccountTests : IDisposable
                      ("Email", "profile@example.org"), ("Phone", "+15550100100"),
                  })
         {
-            await performer.SubmitAsync("/profile", $"add-{kind}", new() { ["Value"] = value, ["Platform"] = "Site" });
+            await performer.SubmitAsync("/profile", $"entry-{kind}", new() { ["Value"] = value, ["Platform"] = "Site" });
         }
 
         (await HtmlAsync(performer, $"{link}/details")).Should().NotContain("Profile Stage");

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/profile-grid: profile entries in a grid
+
+- Written: 2026-11-27T22:47:59Z
+- Branch: `feature/profile-grid`, base `feature/user-profile`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Replaced the repeated fields on the contact page with a grid per kind, with `Edit` and `Delete` on each row
+  - Left one form per kind, which adds an entry or changes the one chosen with `Edit`
+  - Redirected after a successful change, and stacked grid rows in narrow spaces
+- Spec and docs: REQ-PROFILE-5
+- Verification: 104 unit and 266 integration tests passed; whitespace formatting and Markdown lint passed. Chrome desktop in dark mode: add list, edit, save, delete, and the stacked layout with the page narrowed to 360 pixels. Not run: a phone, other browsers, screen reader
+- Notes: none
+
 ## feature/user-profile: profile with contact details and security
 
 - Written: 2026-11-27T22:37:08Z

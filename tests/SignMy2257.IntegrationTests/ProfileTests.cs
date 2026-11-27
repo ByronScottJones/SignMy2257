@@ -22,15 +22,21 @@ public sealed class ProfileTests : IDisposable
         return browser;
     }
 
-    private static async Task<string> PostAsync(Browser browser, string form, Dictionary<string, string> fields)
+    /// <summary>Posts a form and returns the page shown next, following the redirect after a change.</summary>
+    private static async Task<string> PostAsync(
+        Browser browser, string form, Dictionary<string, string> fields, string page = "/profile")
     {
-        var response = await browser.SubmitAsync("/profile", form, fields);
+        var response = await browser.SubmitAsync(page, form, fields);
+        if (response.StatusCode == HttpStatusCode.Found)
+        {
+            response = await browser.Client.GetAsync(response.Headers.Location);
+        }
+
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
     }
 
-    private static string FormFor(string html, string value) =>
-        Regex.Match(html, $"id=\"(entry-[0-9a-f]{{32}})-Value\"[^>]*value=\"{Regex.Escape(value)}\"").Groups[1].Value;
+    private static int Count(string html, string text) => Regex.Matches(html, Regex.Escape(text)).Count;
 
     private async Task<T> ServiceAsync<TService, T>(Func<TService, Task<T>> use)
         where TService : notnull
@@ -58,22 +64,46 @@ public sealed class ProfileTests : IDisposable
             ["Url"] = "https://example.com/handle",
         };
 
-        var html = await PostAsync(browser, $"add-{kind}", Fields(added));
+        var html = await PostAsync(browser, $"entry-{kind}", Fields(added));
 
-        var form = FormFor(html, shown);
-        form.Should().NotBeEmpty();
+        html.Should().Contain("Added.").And.Contain($">{shown}</td>");
+        var id = await ServiceAsync<AppDbContext, Guid>(db => db.ProfileEntries.Select(e => e.Id).SingleAsync());
         (await ServiceAsync<AppDbContext, string>(db => db.ProfileEntries.Select(e => e.ValueProtected).SingleAsync()))
             .Should().NotContain(shown);
+        // The saved value is shown in the grid only; no field holds it until Edit is chosen.
+        html.Should().NotContain($"value=\"{shown}\"").And.Contain($"href=\"profile?edit={id}#{kind}\"");
+        var editPage = $"/profile?edit={id}";
+        var editing = WebUtility.HtmlDecode(await (await browser.GetAsync(editPage)).Content.ReadAsStringAsync());
+        Count(editing, $"value=\"{shown}\"").Should().Be(1);
+        editing.Should().Contain("Save changes").And.Contain("Cancel");
 
-        html = await PostAsync(browser, form, Fields(changed));
+        var fields = Fields(changed);
+        fields["Id"] = id.ToString();
+        html = await PostAsync(browser, $"entry-{kind}", fields, editPage);
 
-        FormFor(html, shownAfter).Should().Be(form);
-        html.Should().NotContain($"value=\"{shown}\"");
+        html.Should().Contain("Changes saved.").And.Contain($">{shownAfter}</td>").And.NotContain($">{shown}</td>")
+            .And.NotContain("Save changes");
 
-        html = await PostAsync(browser, form, new() { ["Action"] = "delete" });
+        html = await PostAsync(browser, $"delete-{kind}", new() { ["Delete"] = id.ToString() });
 
-        html.Should().NotContain(form);
+        html.Should().Contain("Deleted.").And.NotContain(shownAfter + "</td>");
         (await ServiceAsync<AppDbContext, int>(db => db.ProfileEntries.CountAsync())).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Entries_ManyOfOneKind_ShareOneFormAndOneGrid()
+    {
+        var browser = await SignedInAsync();
+        foreach (var name in new[] { "First Name", "Second Name", "Third Name" })
+        {
+            await PostAsync(browser, "entry-StageName", new() { ["Value"] = name });
+        }
+
+        var html = await (await browser.GetAsync("/profile")).Content.ReadAsStringAsync();
+
+        Count(html, "id=\"entry-StageName-Value\"").Should().Be(1);
+        Count(html, "<table class=\"grid\"").Should().Be(1);
+        Count(html, "name=\"Delete\"").Should().Be(3);
     }
 
     [Fact]
@@ -81,7 +111,7 @@ public sealed class ProfileTests : IDisposable
     {
         var browser = await SignedInAsync();
 
-        var html = await PostAsync(browser, "add-Phone", new() { ["Value"] = "555 0100" });
+        var html = await PostAsync(browser, "entry-Phone", new() { ["Value"] = "555 0100" });
 
         html.Should().Contain("with its country code").And.Contain("value=\"555 0100\"");
         (await ServiceAsync<AppDbContext, int>(db => db.ProfileEntries.CountAsync())).Should().Be(0);
@@ -115,14 +145,17 @@ public sealed class ProfileTests : IDisposable
     public async Task Entry_OfAnotherAccount_CannotBeSeenChangedOrDeleted()
     {
         var owner = await SignedInAsync();
-        var html = await PostAsync(owner, "add-StageName", new() { ["Value"] = "Private Name" });
-        var form = FormFor(html, "Private Name");
+        await PostAsync(owner, "entry-StageName", new() { ["Value"] = "Private Name" });
+        var entry = await ServiceAsync<AppDbContext, Guid>(db => db.ProfileEntries.Select(e => e.Id).SingleAsync());
         var other = await SignedInAsync("other@example.com");
         var otherId = await UserIdAsync("other@example.com");
-        var entry = await ServiceAsync<AppDbContext, Guid>(db => db.ProfileEntries.Select(e => e.Id).SingleAsync());
+        await PostAsync(other, "entry-StageName", new() { ["Value"] = "Their Name" });
 
-        (await (await other.GetAsync("/profile")).Content.ReadAsStringAsync()).Should().NotContain("Private Name");
-        (await other.SubmitAsync("/profile", form, new() { ["Action"] = "delete" })).IsSuccessStatusCode.Should().BeFalse();
+        (await (await other.GetAsync($"/profile?edit={entry}")).Content.ReadAsStringAsync())
+            .Should().NotContain("Private Name").And.NotContain("Save changes");
+        await PostAsync(other, "delete-StageName", new() { ["Delete"] = entry.ToString() });
+        (await PostAsync(other, "entry-StageName", new() { ["Id"] = entry.ToString(), ["Value"] = "Taken" }))
+            .Should().Contain("That entry no longer exists");
         (await ServiceAsync<ProfileService, Result>(p => p.UpdateAsync(otherId, entry, new("Taken"), default)))
             .Outcome.Should().Be(Outcome.NotFound);
         (await ServiceAsync<ProfileService, Result>(p => p.DeleteAsync(otherId, entry, default)))

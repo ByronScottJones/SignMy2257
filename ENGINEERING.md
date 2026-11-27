@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:37:08Z
+- Last reviewed against the code: 2026-11-27T22:47:59Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -67,6 +67,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PROFILE-2 | A person MUST be able to add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, up to the limits in section 4, each stored as its own encrypted record belonging to the account. Only that account may see or change them. |
 | REQ-PROFILE-3 | Profile email addresses and phone numbers MUST NOT be used to sign in or to send messages, and MUST NOT be put on records. The sign-in address stays separate. |
 | REQ-PROFILE-4 | Profile stage names and social links MAY fill a performer form, only when the performer chooses, for the performer to check before signing. |
+| REQ-PROFILE-5 | Saved entries of each kind MUST be shown in a grid with `Edit` and `Delete` for each row. Entry fields MUST NOT be repeated per entry: each kind has one form, which adds an entry, or changes the one chosen with `Edit` (`?edit={id}`) and offers `Cancel`. A successful change redirects, so reloading does not repeat it; a refused one keeps what was typed. In a narrow space each row MUST stack, keeping its actions visible without sideways scrolling. |
 
 ### Producers and productions
 
