@@ -2,17 +2,19 @@
 
 ## Status
 
-- Updated: 2026-11-27T18:25:29Z
-- In flight: H-2 on `feature/images`. A performer can upload and adjust photos,
-  sign, and submit; the producer can view the record and download the PDF.
-  Review, performer accounts, and retention remain.
+- Updated: 2026-11-27T18:30:08Z
+- In flight: H-2, last worked on in `feature/images`. A performer can upload and
+  adjust photos, sign, and submit; the producer can view the record and download
+  the PDF. Review, performer accounts, and retention remain. The QR code work on
+  `feature/record-qr` is complete.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 69 unit and 194 integration tests passed.
+  - Tests: 69 unit and 200 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
-  - A generated PDF was inspected visually.
+  - A generated PDF was inspected visually, and macOS Vision read its QR code.
+    The signed-out record page was checked over HTTP.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -24,7 +26,7 @@ The next step is item 1 under H-2: marking a record reviewed, and rejecting it
 with a new invitation.
 
 ```bash
-git switch feature/images
+git switch feature/record-qr
 dotnet test SignMy2257.slnx
 ```
 
@@ -40,8 +42,8 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and `feature/images` contains them
-all. None has an upstream branch.
+Each branch below contains the one before it, and `feature/record-qr` contains
+them all. None has an upstream branch.
 
 | Branch | State | Left to do |
 | --- | --- | --- |
@@ -49,6 +51,7 @@ all. None has an upstream branch.
 | `feature/foundation` | Accounts, companies, encrypted storage, committed | H-7 checks |
 | `feature/productions` | Productions and theme, committed | H-8 checks |
 | `feature/invitations` | Performer invitations and field checks, committed | Nothing |
+| `feature/images` | Photos, signing, and PDF records, committed | H-2 remaining steps |
 
 ## Outstanding work
 
@@ -62,7 +65,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-9 | Add the QR code and its public summary page to PDF records. QRCoder is already a dependency. Records generated earlier stay without a code | Requested by the owner | REQ-PDF-8 verified | Nothing | 2026-11-27T18:25:29Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -82,7 +84,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T18:16:19Z.
+Updated: 2026-11-27T18:30:08Z.
 
 - Do not use real data yet: the statements are unreviewed, nothing deletes
   expired productions, and a producer cannot reject a bad submission or invite
@@ -93,6 +95,11 @@ Updated: 2026-11-27T18:16:19Z.
   performer accounts exist; the producer can download it.
 - If the process stops between writing a submission's files and committing it,
   the encrypted files remain with nothing referring to them.
+- A QR code holds the public base URL, so changing that URL breaks the codes in
+  existing records. Settle the address before real records are made.
+- Anyone holding a record's code or link sees the production title, date, and
+  primary producer (D-21). Cover this in the privacy policy and statement review.
+- The QR code has not been scanned with a phone camera or from paper.
 - Chinese, Japanese, Korean, right-to-left scripts, and emoji are refused,
   because the record font cannot print them correctly.
 - KillerPdf.Engine is young and changes often (its license changed from GPL-3.0

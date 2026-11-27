@@ -30,6 +30,9 @@ public sealed record RecordView(
 
 public sealed record RecordFile(byte[] Content, string ContentType, string? FileName);
 
+/// <summary>All that someone scanning a record's code may learn without access to it (REQ-PDF-8).</summary>
+public sealed record RecordSummary(Guid ProductionId, string ProductionTitle, DateOnly? OriginalDate, string Producer);
+
 public sealed class SubmissionService(
     AppDbContext db,
     EnvelopeCipher cipher,
@@ -142,7 +145,8 @@ public sealed class SubmissionService(
             photos[Kind(image.Kind)] = await files.ReadAsync(image.FileId, cancellationToken).ConfigureAwait(false);
         }
 
-        var pdf = RecordPdf.Create(submissionId, snapshot, photos, signature.Samples);
+        var link = $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/record/{submissionId:D}";
+        var pdf = RecordPdf.Create(submissionId, link, snapshot, photos, signature.Samples);
 
         // New files are removed unless the transaction that names them commits.
         var written = new List<Guid>();
@@ -245,8 +249,7 @@ public sealed class SubmissionService(
             .Select(d => d.Kind).ToListAsync(cancellationToken).ConfigureAwait(false);
         var hasPdf = await db.GeneratedPdfs.AnyAsync(p => p.SubmissionId == submission.Id, cancellationToken)
             .ConfigureAwait(false);
-        var snapshot = JsonSerializer.Deserialize<SubmissionSnapshot>(
-            cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
+        var snapshot = Snapshot(submission);
         audit.Add(userId, "submission.viewed", nameof(Submission), submission.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new RecordView(submission.Id, production, snapshot, kinds.Order().ToList(), hasPdf);
@@ -280,6 +283,23 @@ public sealed class SubmissionService(
         await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false) is var (_, submission)
             ? await PdfAsync(userId, submission.Id, cancellationToken).ConfigureAwait(false)
             : null;
+
+    /// <summary>The public details of a record, as signed, or null when there is no such record.</summary>
+    public async Task<RecordSummary?> GetSummaryAsync(Guid submissionId, CancellationToken cancellationToken)
+    {
+        var submission = await db.Submissions.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == submissionId, cancellationToken).ConfigureAwait(false);
+        if (submission is null)
+        {
+            return null;
+        }
+
+        var productionId = await db.Participations.Where(p => p.Id == submission.ParticipationId)
+            .Select(p => p.ProductionId).SingleAsync(cancellationToken).ConfigureAwait(false);
+        var snapshot = Snapshot(submission);
+        return new RecordSummary(
+            productionId, snapshot.Production.Title, snapshot.Production.OriginalDate, snapshot.Producers[0].LegalName);
+    }
 
     /// <summary>The performer's own PDF. The caller must have checked the performer's receipt.</summary>
     public Task<RecordFile?> ReadReceiptPdfAsync(Guid submissionId, CancellationToken cancellationToken) =>
@@ -359,6 +379,9 @@ public sealed class SubmissionService(
                 "The producer's details have characters that cannot be printed. Ask the producer to correct them."));
         }
     }
+
+    private SubmissionSnapshot Snapshot(Submission submission) => JsonSerializer.Deserialize<SubmissionSnapshot>(
+        cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
 
     private void AddDocument(Guid submissionId, DocumentKind kind, Guid fileId, long size, string sha256) =>
         db.Documents.Add(new Document

@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using ImageMagick;
 using ImageMagick.Drawing;
 using KillerPdf.Engine.Documents;
+using KillerPdf.Engine.Objects;
+using QRCoder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -312,6 +314,125 @@ public sealed class SubmissionTests : IDisposable
         (await outsider.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _app.NewBrowser().GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Found);
         (await setup.Performer.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Found);
+    }
+
+    /// <summary>The dark modules drawn on the first page, as rows and columns counted from the top left one.</summary>
+    private static HashSet<(int Row, int Column)> DrawnCode(byte[] pdf)
+    {
+        static double Number(PdfObject value) => value is PdfInteger whole ? whole.Value : (double)((PdfReal)value).Value;
+        var shapes = new PdfPageContentReader(PdfDocument.Open(pdf)).ReadInstructions(0, default)
+            .Where(i => i.Operator == "re")
+            .Select(i => i.Operands.Select(Number).ToArray())
+            .Select(o => (X: o[0], Y: o[1], Width: o[2], Height: o[3]))
+            .ToList();
+        var module = shapes[0].Height;
+        double left = shapes.Min(s => s.X), top = shapes.Max(s => s.Y + s.Height);
+        return shapes.SelectMany(s => Enumerable.Range(0, (int)Math.Round(s.Width / module)).Select(n =>
+            ((int)Math.Round((top - s.Y - s.Height) / module), (int)Math.Round((s.X - left) / module) + n))).ToHashSet();
+    }
+
+    private static HashSet<(int Row, int Column)> ExpectedCode(string link)
+    {
+        using var data = new QRCodeGenerator().CreateQrCode(link, QRCodeGenerator.ECCLevel.M);
+        var rows = data.ModuleMatrix;
+        // The library surrounds the code with four blank modules, which nothing is drawn for.
+        return Enumerable.Range(0, rows.Count)
+            .SelectMany(r => Enumerable.Range(0, rows.Count).Where(c => rows[r][c]).Select(c => (r - 4, c - 4)))
+            .ToHashSet();
+    }
+
+    private async Task<(Setup Setup, Guid Id)> RecordAsync()
+    {
+        var setup = await SubmittedAsync();
+        return (setup, await DatabaseAsync(db => db.Submissions.Select(s => s.Id).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Pdf_QrCode_AndPrintedAddress_LinkToTheRecord()
+    {
+        var (setup, id) = await RecordAsync();
+        var link = $"{TestApp.BaseUrl}/record/{id}";
+
+        var pdf = await (await setup.Owner.GetAsync($"{await RecordPathAsync(setup)}/pdf")).Content.ReadAsByteArrayAsync();
+
+        DrawnCode(pdf).Should().NotBeEmpty().And.BeEquivalentTo(ExpectedCode(link));
+        Regex.Replace(Read(pdf).Text, @"\s+", "").Should().Contain(link);
+    }
+
+    [Fact]
+    public async Task ScannedRecord_SignedOut_ShowsOnlyProductionDateAndPrimaryProducer()
+    {
+        var (_, id) = await RecordAsync();
+
+        var response = await _app.NewBrowser().GetAsync($"/record/{id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var html = await response.Content.ReadAsStringAsync();
+        html.Should().Contain("Signed Title").And.Contain(DateTime.UtcNow.ToString("yyyy-MM-dd"))
+            .And.Contain("Example Studios").And.Contain("noindex")
+            .And.Contain($"account/login?ReturnUrl=%2Frecord%2F{id}");
+        foreach (var hidden in new[]
+        {
+            "Alex", "Quinn", "Stage", "1990-05-01", "Example Street", "X1234567", "SIG-7", "Springfield", "Distinctive",
+            "Pat Example", "Sam Example", "/productions/", "<img src=\"productions",
+        })
+        {
+            html.Should().NotContain(hidden);
+        }
+    }
+
+    [Fact]
+    public async Task ScannedRecord_AfterTheProductionChanges_StillShowsWhatWasSigned()
+    {
+        var (setup, id) = await RecordAsync();
+        await setup.Owner.SubmitAsync($"/productions/{setup.Production}", "production", new()
+        {
+            ["Input.Title"] = "Renamed Title",
+            ["Input.OriginalDate"] = "2020-01-01",
+            ["Input.Location"] = "Elsewhere",
+        });
+
+        var html = await (await _app.NewBrowser().GetAsync($"/record/{id}")).Content.ReadAsStringAsync();
+
+        html.Should().Contain("Signed Title").And.NotContain("Renamed Title").And.NotContain("2020-01-01");
+    }
+
+    [Fact]
+    public async Task ScannedRecord_ProducerMember_IsSentToTheProduction()
+    {
+        var (setup, id) = await RecordAsync();
+
+        var response = await setup.Owner.GetAsync($"/record/{id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Found);
+        response.Headers.Location!.OriginalString.Should().EndWith($"productions/{setup.Production}");
+    }
+
+    [Fact]
+    public async Task ScannedRecord_OtherAccount_SeesTheSummaryOnly()
+    {
+        var (_, id) = await RecordAsync();
+        var outsider = _app.NewBrowser();
+        await outsider.SignUpAsync(_app, "outsider@example.com");
+        await outsider.CreateCompanyAsync("Other Company");
+
+        var response = await outsider.GetAsync($"/record/{id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync())
+            .Should().Contain("Signed Title").And.NotContain("sign in to open").And.NotContain("/productions/");
+    }
+
+    [Fact]
+    public async Task ScannedRecord_UnknownOrDeleted_IsNotFound()
+    {
+        var (setup, id) = await RecordAsync();
+
+        (await _app.NewBrowser().GetAsync($"/record/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        await DatabaseAsync(db => db.Productions.ExecuteDeleteAsync());
+        (await _app.NewBrowser().GetAsync($"/record/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await setup.Owner.GetAsync($"/record/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Theory]

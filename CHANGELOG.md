@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/record-qr: QR code on PDF records
+
+- Written: 2026-11-27T18:30:08Z
+- Branch: `feature/record-qr`, base `feature/images`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added a QR code and printed link to the first page of each new PDF record
+  - Added `/record/{submissionId}`: the signed production title, date, and primary producer for anyone without access; producer members are sent to the production page
+  - Referenced QRCoder from the infrastructure project
+- Spec and docs: REQ-PDF-8, decision D-21, routes, PDF layout, README
+- Verification: 69 unit and 200 integration tests passed three times in a row; whitespace formatting and Markdown lint passed. macOS Vision read the code from a rendered record. Not run: phone camera, printed copy, the record page in a browser
+- Notes: records generated earlier have no code, since records are never regenerated. `HANDOFF.md` H-9 removed
+
 ## feature/images: signing, submission, and PDF records
 
 - Written: 2026-11-27T18:15:32Z

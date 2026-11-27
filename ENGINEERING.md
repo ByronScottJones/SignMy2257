@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T18:15:32Z
+- Last reviewed against the code: 2026-11-27T18:30:08Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -430,7 +430,12 @@ statement states the configured retention periods.
 Images are processed one at a time with a 1 GiB memory limit, so the host needs
 about that much memory free.
 
-PDF order: title; producer and custodian; production; performer; ID details;
+The QR code is drawn with error correction level M as filled shapes, 90 points
+square including its blank border, at the top right of the first page. The same
+link is printed under the title. Because the link holds the public base URL,
+changing that URL breaks the codes in records already generated.
+
+PDF order: title, QR code, and link; producer and custodian; production; performer; ID details;
 attestation and signature; ID front; ID back; face image; generation time. Each image keeps
 its aspect ratio and is not cropped.
 
@@ -525,7 +530,7 @@ recorded here in the same change.
 | Microsoft.ML.OnnxRuntime | 1.32.0 | Required by the engine for OCR, which is unused; its native libraries are excluded |
 | Magick.NET-Q8-AnyCPU | 15.1.0 | Decodes JPEG, PNG, and HEIC and re-encodes |
 | MailKit | 4.18.2 | SMTP client with TLS |
-| QRCoder | 1.6.0 | Authenticator setup QR code; this version adds no further dependencies on .NET 10 |
+| QRCoder | 1.6.0 | QR codes for authenticator setup and PDF records; this version adds no further dependencies on .NET 10 |
 | xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |
 | Microsoft.NET.Test.Sdk, xunit.runner.visualstudio, Microsoft.AspNetCore.Mvc.Testing | 17.14.1, 3.1.4, 10.0.15 | Test running and the in-memory web host |
 | markdownlint-cli2 | 0.24.0 | Markdown lint |
@@ -565,7 +570,7 @@ Deployment is manual. Warnings are treated as errors.
 | REQ-ORG-*, REQ-PROD-*, REQ-SEC-1 | Matrix of every route and role, including cross-company attempts |
 | REQ-PERF-*, REQ-SIG-* | Token reuse, expiry, concurrency, isolation, blank and undersized signatures, and touch input on phones |
 | REQ-IMG-* | Boundary sizes, wrong content with an image extension, orientation, metadata removal, HEIC |
-| REQ-PDF-* | Extract text and images from a generated PDF; verify name and hash |
+| REQ-PDF-* | Extract text and images from a generated PDF; verify name, hash, and QR code modules; request the record page with and without access |
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |

@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using KillerPdf.Engine.Authoring;
 using KillerPdf.Engine.Fonts;
+using QRCoder;
 using SignMy2257.Core;
 
 namespace SignMy2257.Infrastructure.Pdf;
@@ -28,6 +29,9 @@ public sealed class RecordPdf
     private const double UprightHeight = 600;
 
     private const double Gap = 8;
+
+    // The QR code sits at the top right of the first page, including its blank border.
+    private const double CodeSize = 90;
     private const double SignatureWidth = 300;
 
     private readonly List<PdfContentStreamBuilder> _pages = [];
@@ -37,18 +41,21 @@ public sealed class RecordPdf
     {
     }
 
+    /// <param name="link">The address the QR code opens (REQ-PDF-8).</param>
     public static byte[] Create(
-        Guid recordId, SubmissionSnapshot record, IReadOnlyDictionary<DocumentKind, byte[]> photos, GrayImage signature)
+        Guid recordId, string link, SubmissionSnapshot record, IReadOnlyDictionary<DocumentKind, byte[]> photos,
+        GrayImage signature)
     {
         var layout = new RecordPdf();
-        layout.Write(record, photos, signature);
+        layout.Write(link, record, photos, signature);
         return layout.Build(recordId);
     }
 
-    private void Write(SubmissionSnapshot record, IReadOnlyDictionary<DocumentKind, byte[]> photos, GrayImage signature)
+    private void Write(
+        string link, SubmissionSnapshot record, IReadOnlyDictionary<DocumentKind, byte[]> photos, GrayImage signature)
     {
         NewPage();
-        Lines(Title, PdfFonts.Bold, 16, 22);
+        Header(link);
 
         for (var i = 0; i < record.Producers.Count; i++)
         {
@@ -123,6 +130,51 @@ public sealed class RecordPdf
 
         Space(2 * Leading);
         Paragraph($"Generated {Time(record.SignedUtc)}");
+    }
+
+    private void Header(string link)
+    {
+        var top = _y;
+        QrCode(link, PageWidth - Margin - CodeSize, top - CodeSize);
+        Lines(Title, PdfFonts.Bold, 16, 22);
+        _y -= Leading;
+        // The address is printed too, for a reader who cannot scan the code.
+        var width = ContentWidth - CodeSize - Gap;
+        foreach (var line in Wrap("Scan the code or visit:", PdfFonts.Regular, Body, width)
+            .Concat(Wrap(link, PdfFonts.Regular, Body, width)))
+        {
+            _y -= Leading;
+            Text(line, PdfFonts.Regular, Body, Margin);
+        }
+
+        _y = Math.Min(_y, top - CodeSize);
+    }
+
+    /// <summary>Draws the code as filled shapes, so it stays sharp at any size.</summary>
+    private void QrCode(string link, double x, double y)
+    {
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(link, QRCodeGenerator.ECCLevel.M);
+        var rows = data.ModuleMatrix;
+        var module = CodeSize / rows.Count;
+        for (var row = 0; row < rows.Count; row++)
+        {
+            // Neighboring dark modules in a row are drawn as one shape.
+            for (int column = 0, run = 0; column <= rows.Count; column++)
+            {
+                if (column < rows.Count && rows[row][column])
+                {
+                    run++;
+                }
+                else if (run > 0)
+                {
+                    Page.Rectangle(x + ((column - run) * module), y + ((rows.Count - row - 1) * module), run * module, module);
+                    run = 0;
+                }
+            }
+        }
+
+        Page.Fill();
     }
 
     private void Signature(SubmissionSnapshot record, GrayImage signature)
