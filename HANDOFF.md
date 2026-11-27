@@ -2,10 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-27T16:17:34Z
+- Updated: 2026-11-27T16:27:30Z
 - In flight: none. The foundation (H-1) is on `feature/foundation`.
 - Verified 2026-11-27: 19 unit and 57 integration tests passed; whitespace
   formatting and Markdown lint passed.
+  The owner ran the full `dotnet format` check, built the arm64 container image
+  with Podman, and started the application locally.
 - Not verified: see H-7.
 
 ## Resume here
@@ -25,11 +27,11 @@ and `assets/` are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:17:34Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:27:30Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
-| H-7 | Verify the foundation: full `dotnet format`, container build on both architectures, Compose deployment, passkeys in each browser, real SMTP delivery, keyboard and screen reader review | Could not be run during development | CI passes and the manual checks are recorded | Nothing |
+| H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in each browser, real SMTP delivery, keyboard and screen reader review | Not yet run | CI passes and the manual checks are recorded | Nothing |
 | H-2 | Core workflow: productions, invitations, submission, images, signature, PDF, retention | Main product | REQ-PROD-1, REQ-PROD-2, REQ-PERF, REQ-SIG, REQ-IMG, REQ-PDF, REQ-DATA verified | H-1 |
 | H-3 | Plans, email, and administration | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 |

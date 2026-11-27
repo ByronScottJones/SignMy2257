@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Replaced `.markdownlintrc` with `.markdownlint.jsonc` and rewrote `README.md`
 - Spec and docs: REQ-AUTH-4, REQ-ORG-1, REQ-SEC-1, REQ-SEC-7, sections 3, 4, 9, and 10
 - Verification: 19 unit and 57 integration tests passed; whitespace format and Markdown lint passed. Not run: full `dotnet format`, container build, Compose, CI, browser passkeys, real SMTP
+- Update 2026-11-27T16:27:30Z: the owner ran full `dotnet format`, an arm64 image build, and a local start; cache headers now match what antiforgery sets
 - Notes: configuration file watching and parallel MSBuild hang or fail in the macOS command sandbox; remaining checks are H-7 in `HANDOFF.md`
 
 ## docs/engineering-spec: specification for the hosted multi-producer service

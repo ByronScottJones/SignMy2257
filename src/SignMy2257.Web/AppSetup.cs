@@ -141,7 +141,9 @@ public static class AppSetup
                 "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "no-referrer";
-            headers.CacheControl = "no-store";
+            // The exact values antiforgery requires, so that it does not override them with a warning.
+            headers.CacheControl = "no-cache, no-store";
+            headers.Pragma = "no-cache";
             if (!isDevelopment && !context.Request.IsHttps && !context.Request.Path.StartsWithSegments("/health"))
             {
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
