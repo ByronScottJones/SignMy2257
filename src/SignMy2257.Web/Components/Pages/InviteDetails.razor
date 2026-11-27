@@ -2,6 +2,7 @@
 @inject SubmissionService Submissions
 @inject Receipts Receipts
 @inject PerformerAccountService Accounts
+@inject ProfileService Profiles
 @inject NavigationManager Navigation
 
 <PageTitle>Your details</PageTitle>
@@ -21,7 +22,8 @@ else
     @if (hasSaved)
     {
         <p><a class="button secondary" href="invite/@Token/details?saved=true">Fill in my saved details</a></p>
-        <p class="muted">This replaces what is in the form. Check every field before you sign.</p>
+        <p class="muted">This uses details saved from an earlier record, and the stage names and social links in your profile. It
+           replaces what is in the form. Check every field before you sign.</p>
     }
     <Errors Items="errors" />
     <form method="post" @formname="performer" @onsubmit="SubmitAsync" data-readiness
@@ -122,11 +124,15 @@ else
         if (accountId is { } id && signing is not null)
         {
             var saved = await Accounts.DetailsAsync(id, HttpContext.RequestAborted);
-            hasSaved = saved is not null;
-            // Saved details are used only when asked for, and never over what was just sent.
-            if (Input is null && UseSaved && saved is not null)
+            var entries = await Profiles.ListAsync(id, HttpContext.RequestAborted);
+            var stageNames = entries.Where(e => e.Kind == ContactKind.StageName).Select(e => e.Value.Value).ToList();
+            var social = entries.Where(e => e.Kind == ContactKind.SocialLink)
+                .Select(e => new SocialAccount(e.Value.Platform, e.Value.Value, e.Value.Url)).ToList();
+            hasSaved = saved is not null || stageNames.Count > 0 || social.Count > 0;
+            // They are used only when asked for, and never over what was just sent.
+            if (Input is null && UseSaved && hasSaved)
             {
-                Input = PerformerForm.Input.From(saved.Details);
+                Input = PerformerForm.Input.From((saved?.Details ?? new PerformerDetails()).WithProfile(stageNames, social));
             }
         }
 

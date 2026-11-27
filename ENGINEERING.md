@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:15:14Z
+- Last reviewed against the code: 2026-11-27T22:37:08Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -58,6 +58,15 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-AUTH-5 | Administrators MUST use a second factor: an authenticator code or a passkey with user verification. |
 | REQ-AUTH-6 | The first administrator MUST be named by configuration. The application MUST NOT ship a default account or password. |
 | REQ-AUTH-7 | Account emails (confirmation, reset, security notices) MUST be free to everyone and MUST NOT count against any plan limit. |
+
+### User profile
+
+| ID | Requirement |
+| --- | --- |
+| REQ-PROFILE-1 | Every account, whether used to produce or to perform, MUST have a profile holding that person's own information: contact details, saved photos and details, and security settings, each reached from the profile. |
+| REQ-PROFILE-2 | A person MUST be able to add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, up to the limits in section 4, each stored as its own encrypted record belonging to the account. Only that account may see or change them. |
+| REQ-PROFILE-3 | Profile email addresses and phone numbers MUST NOT be used to sign in or to send messages, and MUST NOT be put on records. The sign-in address stays separate. |
+| REQ-PROFILE-4 | Profile stage names and social links MAY fill a performer form, only when the performer chooses, for the performer to check before signing. |
 
 ### Producers and productions
 
@@ -243,7 +252,8 @@ days; there is no producer branding.
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
-| `/me` | The signed-in account's own records, saved photos, and saved details |
+| `/me` | The signed-in account's own records |
+| `/profile`, `/profile/saved`, `/profile/security` | The signed-in account's contact details, saved photos and details, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
@@ -318,6 +328,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
+| `ProfileEntry` | Account, kind (`Email`, `Phone`, `StageName`, `SocialLink`), encrypted value, creation time |
 | `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
 | `Participation` | Production, encrypted producer reference, state; later the performer |
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason, the performer's account if signed in |
@@ -366,6 +377,17 @@ control characters. Lengths are in characters. `R` means required.
 | ID expiry date | R | On or after the date of original production |
 | Social media accounts | | Up to 20; platform 1 to 50, account 1 to 100, URL optional |
 | Signature | R | Drawn; see REQ-SIG-3 |
+
+Profile entries are trimmed and normalized like other text. An account holds at
+most 20 of each kind, and no two of a kind that match ignoring case; social links
+match on platform and account name.
+
+| Profile entry | Rule |
+| --- | --- |
+| Email address | A bare valid address of at most 254 characters |
+| Phone number | Spaces and hyphens are removed; then `+` and 8 to 15 digits |
+| Stage name | 1 to 100 characters |
+| Social media link | Platform 1 to 50 and account name 1 to 100 characters, neither with a comma; web address optional, absolute http or https, at most 2,000 |
 
 An address is: line 1 (R, 1 to 200), line 2 (0 to 200), city (R, 1 to 100),
 region (0 to 100, required for `US` and `CA`), postal code (0 to 20, required
@@ -419,7 +441,7 @@ Any signed-in account can act as a performer. Nothing here is required to submit
 
 1. `/me` lists records submitted while signed in to that account, newest first,
    each with its PDF. A record submitted without signing in is not listed later.
-2. On `/me` the owner uploads, replaces, and deletes one image of each kind.
+2. On `/profile/saved` the owner uploads, replaces, and deletes one image of each kind.
    Uploads are processed as on a form (REQ-IMG-3 to REQ-IMG-5). They are kept
    until deleted and are not removed by the 24-hour cleanup.
 3. On a form's photo page, a signed-in owner of a saved image of that kind sees
@@ -428,12 +450,18 @@ Any signed-in account can act as a performer. Nothing here is required to submit
 4. The details form offers `Save these details to my account for next time`,
    unchecked. When checked, a successful submission stores every performer field,
    replacing earlier saved details, in the same transaction.
-5. When details are saved, the form offers `Fill in my saved details`
-   (`?saved=true`), which fills the performer fields only. Statements, signature,
-   and photos are never filled. Nothing is filled without this choice.
-6. Producers cannot see saved images or saved details, or whether a performer has
+5. When details are saved, or the profile holds stage names or social links, the
+   form offers `Fill in my saved details` (`?saved=true`), which fills the
+   performer fields only. Statements, signature, and photos are never filled.
+   Nothing is filled without this choice.
+6. Filling starts from the saved details, if any. The stage name is the saved one,
+   else the oldest profile stage name. Every other profile stage name not already
+   present, ignoring case, is added to the other names, which clears `I have used
+   no other name`. Profile social links, when there are any, replace the saved
+   social accounts. Profile emails and phones are never used.
+7. Producers cannot see saved images, saved details, or profile entries, or whether a performer has
    an account. Deleting an account clears the link from its records and deletes
-   its saved images and details rows.
+   its saved images, details, and profile entry rows.
 
 ### Browser storage
 
@@ -684,3 +712,5 @@ be used.
 | D-22 | The official domain is `signmy2257.com`, so the production public base URL is `https://signmy2257.com` | Owner decision | None | Record QR codes hold this address, so it must keep serving them |
 | D-23 | Recipients can opt out of all messages except access, security, and deletion warnings | Owner decision | Opting out of everything | Deletion waits on warnings, so they cannot be refused |
 | D-24 | Declining browser storage ends the visit | Owner decision | Setting necessary cookies without asking; partial use | The site cannot be used, only read about, without accepting |
+| D-25 | A person's own information, including security settings, is in one user profile | Owner decision, for producers and performers alike | Separate security and performer pages | The security page moved to `/profile/security` |
+| D-26 | Profile contacts are stored only; stage names and social links may fill a performer form | Owner decision; addresses and numbers are unverified | Using them to sign in or send messages | The sign-in address is managed separately |

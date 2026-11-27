@@ -1,4 +1,4 @@
-@page "/account/security"
+@page "/profile/security"
 @attribute [Authorize]
 @using System.Buffers.Text
 @inject SignInManager<AppUser> SignIn
@@ -7,7 +7,8 @@
 @inject ILogger<Program> Logger
 
 <PageTitle>Security</PageTitle>
-<h1>Security</h1>
+<h1>Your profile</h1>
+<ProfileNav />
 <Errors Items="errors" />
 @if (message is not null)
 {

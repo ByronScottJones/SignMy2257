@@ -43,7 +43,7 @@ public sealed class PerformerAccountTests : IDisposable
     }
 
     private async Task SaveAsync(Browser performer, string kind) =>
-        (await performer.SubmitFilesAsync("/me", $"save-{kind}", [], ("photo", _photo))).EnsureSuccessStatusCode();
+        (await performer.SubmitFilesAsync("/profile/saved", $"save-{kind}", [], ("photo", _photo))).EnsureSuccessStatusCode();
 
     private static async Task<string> HtmlAsync(Browser browser, string path) =>
         await (await browser.GetAsync(path)).Content.ReadAsStringAsync();
@@ -81,6 +81,9 @@ public sealed class PerformerAccountTests : IDisposable
 
     [Theory]
     [InlineData("/me")]
+    [InlineData("/profile")]
+    [InlineData("/profile/saved")]
+    [InlineData("/profile/security")]
     [InlineData("/me/images/Face")]
     [InlineData("/me/records/0b0f3c52-6a0e-4c43-9a39-1c7c7a1b9a10/pdf")]
     public async Task MyRecords_SignedOut_RedirectsToSignIn(string path)
@@ -103,9 +106,9 @@ public sealed class PerformerAccountTests : IDisposable
         StoredFiles().Should().ContainSingle().Which.Should().Match(path => File.ReadAllBytes(path)[0] != 0xff);
         (await performer.GetAsync("/me/images/Face")).Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
         (await other.GetAsync("/me/images/Face")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await HtmlAsync(other, "/me")).Should().NotContain("me/images/Face");
+        (await HtmlAsync(other, "/profile/saved")).Should().NotContain("me/images/Face");
 
-        (await performer.SubmitAsync("/me", "delete-Face", [])).EnsureSuccessStatusCode();
+        (await performer.SubmitAsync("/profile/saved", "delete-Face", [])).EnsureSuccessStatusCode();
 
         StoredFiles().Should().BeEmpty();
         (await DatabaseAsync(db => db.SavedImages.CountAsync())).Should().Be(0);
@@ -116,7 +119,7 @@ public sealed class PerformerAccountTests : IDisposable
     {
         var performer = await PerformerAsync();
 
-        var response = await performer.SubmitFilesAsync("/me", "save-Face", [], ("photo", [1, 2, 3, 4]));
+        var response = await performer.SubmitFilesAsync("/profile/saved", "save-Face", [], ("photo", [1, 2, 3, 4]));
 
         (await response.Content.ReadAsStringAsync()).Should().Contain("class=\"errors\"");
         StoredFiles().Should().BeEmpty();
@@ -135,7 +138,7 @@ public sealed class PerformerAccountTests : IDisposable
 
         (await ApplyAsync(performer, link, "Face")).EnsureSuccessStatusCode();
         var applied = await DatabaseAsync(db => db.StagedImages.Select(i => new { i.FileId, i.Sha256 }).SingleAsync());
-        (await performer.SubmitAsync("/me", "delete-Face", [])).EnsureSuccessStatusCode();
+        (await performer.SubmitAsync("/profile/saved", "delete-Face", [])).EnsureSuccessStatusCode();
 
         (await performer.GetAsync($"{link}/photos/Face/image")).StatusCode.Should().Be(HttpStatusCode.OK);
         StoredFiles().Should().ContainSingle().Which.Should().Contain(applied.FileId.ToString("D"));
@@ -170,7 +173,8 @@ public sealed class PerformerAccountTests : IDisposable
         await SubmitAsync(performer, first, saveDetails: true);
 
         var mine = await HtmlAsync(performer, "/me");
-        mine.Should().Contain("Account Title").And.Contain("Alex").And.Contain("Delete saved details");
+        mine.Should().Contain("Account Title");
+        (await HtmlAsync(performer, "/profile/saved")).Should().Contain("Alex").And.Contain("Delete saved details");
         var download = Regex.Match(mine, "href=\"(me/records/[^\"]+/pdf)\"").Groups[1].Value;
         (await performer.GetAsync("/" + download)).Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
         (await other.GetAsync("/" + download)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -183,8 +187,31 @@ public sealed class PerformerAccountTests : IDisposable
             .Should().Contain("value=\"X1234567\"").And.Contain("Site, handle, https://example.com/handle");
         (await HtmlAsync(other, $"{second}/details?saved=true")).Should().NotContain("X1234567");
 
-        (await performer.SubmitAsync("/me", "delete-details", [])).EnsureSuccessStatusCode();
+        (await performer.SubmitAsync("/profile/saved", "delete-details", [])).EnsureSuccessStatusCode();
         (await DatabaseAsync(db => db.PerformerProfiles.CountAsync())).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Details_FilledOnRequest_UsesProfileStageNamesAndLinksButNoContacts()
+    {
+        var (owner, performers) = await ProductionAsync();
+        var link = await InviteAsync(owner, performers, "One");
+        var performer = await PerformerAsync();
+        foreach (var (kind, value) in new[]
+                 {
+                     ("StageName", "Profile Stage"), ("StageName", "Second Stage"), ("SocialLink", "profile-handle"),
+                     ("Email", "profile@example.org"), ("Phone", "+15550100100"),
+                 })
+        {
+            await performer.SubmitAsync("/profile", $"add-{kind}", new() { ["Value"] = value, ["Platform"] = "Site" });
+        }
+
+        (await HtmlAsync(performer, $"{link}/details")).Should().NotContain("Profile Stage");
+        var filled = await HtmlAsync(performer, $"{link}/details?saved=true");
+
+        filled.Should().Contain("value=\"Profile Stage\"").And.Contain(">Second Stage</textarea>")
+            .And.Contain(">Site, profile-handle</textarea>")
+            .And.NotContain("profile@example.org").And.NotContain("15550100100");
     }
 
     [Theory]

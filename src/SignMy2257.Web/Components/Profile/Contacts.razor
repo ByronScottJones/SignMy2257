@@ -1,0 +1,112 @@
+@page "/profile"
+@attribute [Authorize]
+@inject ProfileService Profiles
+
+<PageTitle>Profile</PageTitle>
+<h1>Your profile</h1>
+<ProfileNav />
+<p>Keep as many of each as you use. Only you can see them. Your sign-in address is separate and is managed under
+   <a href="profile/security">Security</a>. Email addresses and phone numbers here are only stored: they are not used to
+   sign in or send messages, and are not put on records. Stage names and social links can fill a performer form when you
+   choose.</p>
+@if (message is not null)
+{
+    <div class="notice" role="status"><p>@message</p></div>
+}
+@foreach (var section in Sections)
+{
+    var entries = items.Where(i => i.Kind == section.Kind).ToList();
+    <section class="card entries" id="@section.Kind" aria-labelledby="@($"heading-{section.Kind}")">
+        <h2 id="@($"heading-{section.Kind}")">@section.Title</h2>
+        @if (failedKind == section.Kind)
+        {
+            <Errors Items="errors" />
+        }
+        @if (entries.Count == 0)
+        {
+            <p class="muted">None yet.</p>
+        }
+        @foreach (var item in entries)
+        {
+            var form = $"entry-{item.Id:N}";
+            <form method="post" class="plain entry" @formname="@form" @onsubmit="() => ChangeAsync(item)">
+                <AntiforgeryToken />
+                <ContactEntryFields Kind="section.Kind" IdPrefix="@form" Value="@(failedForm == form ? sent : item.Value)" />
+                <button type="submit">Save</button>
+                <button type="submit" class="secondary" name="Action" value="delete" formnovalidate>Delete</button>
+            </form>
+        }
+        @{
+            var add = $"add-{section.Kind}";
+        }
+        <form method="post" class="plain entry" @formname="@add" @onsubmit="() => AddAsync(section.Kind)">
+            <AntiforgeryToken />
+            <h3>@section.AddTitle</h3>
+            <ContactEntryFields Kind="section.Kind" IdPrefix="@add" Value="@(failedForm == add ? sent : new ContactValue(""))" />
+            <button type="submit">Add</button>
+        </form>
+    </section>
+}
+
+@code {
+    private static readonly (ContactKind Kind, string Title, string AddTitle)[] Sections =
+    [
+        (ContactKind.Email, "Email addresses", "Add an email address"),
+        (ContactKind.Phone, "Phone numbers", "Add a phone number"),
+        (ContactKind.StageName, "Stage names", "Add a stage name"),
+        (ContactKind.SocialLink, "Social media links", "Add a social media link"),
+    ];
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private Guid userId;
+    private IReadOnlyList<ProfileItem> items = [];
+    private IReadOnlyList<ValidationError> errors = [];
+    private ContactKind? failedKind;
+    private string? failedForm;
+    private ContactValue sent = new("");
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = PerformerEndpoints.AccountId(HttpContext.User)
+            ?? throw new InvalidOperationException("The page requires a signed-in account.");
+        items = await Profiles.ListAsync(userId, HttpContext.RequestAborted);
+    }
+
+    private ContactValue Posted()
+    {
+        var form = HttpContext.Request.Form;
+        return new(form["Value"].ToString(), form["Platform"].ToString(), form["Url"].ToString());
+    }
+
+    private async Task AddAsync(ContactKind kind)
+    {
+        var value = Posted();
+        var result = await Profiles.AddAsync(userId, kind, value, HttpContext.RequestAborted);
+        await ShowAsync(result, "Added.", kind, $"add-{kind}", value);
+    }
+
+    private async Task ChangeAsync(ProfileItem item)
+    {
+        if (HttpContext.Request.Form["Action"] == "delete")
+        {
+            var deleted = await Profiles.DeleteAsync(userId, item.Id, HttpContext.RequestAborted);
+            await ShowAsync(deleted, "Deleted.", item.Kind, "", item.Value);
+            return;
+        }
+
+        var value = Posted();
+        var result = await Profiles.UpdateAsync(userId, item.Id, value, HttpContext.RequestAborted);
+        await ShowAsync(result, "Saved.", item.Kind, $"entry-{item.Id:N}", value);
+    }
+
+    private async Task ShowAsync(Result result, string success, ContactKind kind, string form, ContactValue value)
+    {
+        var ok = result.Outcome == Outcome.Ok;
+        message = ok ? success : null;
+        errors = result.Errors;
+        (failedKind, failedForm, sent) = ok ? (null, null, new("")) : ((ContactKind?)kind, (string?)form, value);
+        items = await Profiles.ListAsync(userId, HttpContext.RequestAborted);
+    }
+}

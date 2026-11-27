@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SignMy2257.Infrastructure;
+using SignMy2257.Infrastructure.Accounts;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Images;
@@ -80,6 +81,7 @@ public static class AppSetup
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<PerformerAccountService>();
+        services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
@@ -184,8 +186,8 @@ public static class AppSetup
         app.UseRateLimiter();
         app.Use((context, next) =>
         {
-            // Only invitation and performer account pages accept images; elsewhere the server default applies.
-            if ((context.Request.Path.StartsWithSegments("/invite") || context.Request.Path.StartsWithSegments("/me"))
+            // Only invitation and saved photo pages accept images; elsewhere the server default applies.
+            if ((context.Request.Path.StartsWithSegments("/invite") || context.Request.Path.StartsWithSegments("/profile/saved"))
                 && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             {
                 limit.MaxRequestBodySize = MaxUploadRequest;
@@ -271,6 +273,7 @@ public static class AppSetup
                 || request.Path.Value.Contains("/submissions/", StringComparison.OrdinalIgnoreCase)))
         || (HttpMethods.IsPost(request.Method)
             && (request.Path.StartsWithSegments("/account")
-                || request.Path.StartsWithSegments("/me")
+                || request.Path.StartsWithSegments("/profile/security")
+                || request.Path.StartsWithSegments("/profile/saved")
                 || (request.Path.StartsWithSegments("/companies") && request.Path.Value?.EndsWith("/members", StringComparison.OrdinalIgnoreCase) == true)));
 }

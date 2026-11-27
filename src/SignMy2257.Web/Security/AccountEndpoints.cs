@@ -9,6 +9,9 @@ public static class AccountEndpoints
 {
     public static void MapAccountEndpoints(this WebApplication app)
     {
+        // The security page moved into the profile; old links and bookmarks still arrive.
+        app.MapGet("/account/security", () => Results.LocalRedirect("/profile/security"));
+
         var account = app.MapGroup("/account").AddEndpointFilter(async (context, next) =>
         {
             var antiforgery = context.HttpContext.RequestServices.GetRequiredService<IAntiforgery>();

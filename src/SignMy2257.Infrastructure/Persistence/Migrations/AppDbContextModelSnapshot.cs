@@ -599,6 +599,32 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductionUrls");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProfileEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ValueProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ProfileEntries");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.SavedImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -926,6 +952,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasOne("SignMy2257.Infrastructure.Persistence.Production", null)
                         .WithMany()
                         .HasForeignKey("ProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProfileEntry", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

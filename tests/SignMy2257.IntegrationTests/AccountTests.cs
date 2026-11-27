@@ -44,7 +44,7 @@ public sealed class AccountTests : IDisposable
         var browser = app.NewBrowser();
         await browser.SignUpAsync(app, "qr@example.com");
 
-        var html = await (await browser.GetAsync("/account/security")).Content.ReadAsStringAsync();
+        var html = await (await browser.GetAsync("/profile/security")).Content.ReadAsStringAsync();
 
         html.Should().Contain("src=\"data:image/png;base64,").And.Contain("id=\"authenticator-key\"");
     }
@@ -151,9 +151,9 @@ public sealed class AccountTests : IDisposable
         await admin.SignUpAsync(_app, TestApp.AdminEmail);
         (await admin.GetAsync("/admin")).Headers.Location!.OriginalString.Should().Contain("/account/denied");
 
-        var security = await (await admin.GetAsync("/account/security")).Content.ReadAsStringAsync();
+        var security = await (await admin.GetAsync("/profile/security")).Content.ReadAsStringAsync();
         var key = Regex.Match(security, "id=\"authenticator-key\">([A-Z2-7]+)<").Groups[1].Value;
-        await admin.SubmitAsync("/account/security", "enable-2fa", new() { ["Enable.Code"] = Totp(key) });
+        await admin.SubmitAsync("/profile/security", "enable-2fa", new() { ["Enable.Code"] = Totp(key) });
 
         var signedIn = _app.NewBrowser();
         var password = await signedIn.LoginAsync(TestApp.AdminEmail);
@@ -171,7 +171,7 @@ public sealed class AccountTests : IDisposable
         (await browser.Client.PostAsync("/account/passkey/request-options", null)).StatusCode
             .Should().Be(HttpStatusCode.BadRequest);
         await browser.SignUpAsync(_app, "key@example.com");
-        var token = Browser.Token(await (await browser.GetAsync("/account/security")).Content.ReadAsStringAsync());
+        var token = Browser.Token(await (await browser.GetAsync("/profile/security")).Content.ReadAsStringAsync());
 
         using var request = new HttpRequestMessage(HttpMethod.Post, "/account/passkey/creation-options");
         request.Headers.Add("RequestVerificationToken", token);

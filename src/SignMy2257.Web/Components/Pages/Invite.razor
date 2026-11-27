@@ -17,7 +17,7 @@ else
     <AuthorizeView>
         <Authorized>
             <p class="muted">You are signed in as @context.User.Identity?.Name. A record you submit is listed under
-                <a href="me">My records</a>, and you can use photos and details saved there.</p>
+                <a href="me">My records</a>, and you can use photos and details saved in <a href="profile">your profile</a>.</p>
         </Authorized>
         <NotAuthorized>
             <p class="muted">No account is needed. If you have one, <a href="account/login?ReturnUrl=@Uri.EscapeDataString($"/invite/{Token}")">sign in</a>

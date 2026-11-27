@@ -2,12 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:15:14Z
-- In flight: none. H-15 is next and waits for the owner's answers below.
+- Updated: 2026-11-27T22:37:08Z
+- In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 253 integration tests passed.
+  - Tests: 104 unit and 265 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -17,7 +17,8 @@
   - Chrome on a desktop: accepting and declining browser storage, and the photo
     page upload confirmation and unsaved adjustment warning, and the performer
     form checks, locked signature box, and a submission, and saving photos,
-    applying them to a form, and the performer record list.
+    applying them to a form, and the performer record list, and profile contact
+    entries and the moved security page.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -25,10 +26,10 @@
 
 ## Resume here
 
-The next step is H-15, once its questions are answered, then H-2.
+The next step is H-2.
 
 ```bash
-git switch feature/performer-accounts
+git switch feature/user-profile
 dotnet test SignMy2257.slnx
 ```
 
@@ -45,7 +46,7 @@ dotnet run --project src/SignMy2257.Web
 ## In progress
 
 None. Branches are stacked and unpublished: each contains the ones before it,
-from `docs/engineering-spec` to `feature/performer-accounts`. The latter contains
+from `docs/engineering-spec` to `feature/user-profile`. The latter contains
 all completed work.
 
 ## Outstanding work
@@ -61,7 +62,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
-| H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The two H-15 decisions below | 2026-11-27T22:15:14Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators | `agents/` rules not met | Each check runs in CI and passes | Owner agreement on reformatting scripts | 2026-11-27T22:10:48Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
@@ -77,12 +77,10 @@ In priority order. Owner of every item: Byron Scott Jones.
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
-| How are an account's contact details used (H-15)? | Stored only; also offered to fill the performer form; also usable to sign in or receive messages | Offer stage names and social links to fill the performer form, for the performer to review. Keep the sign-in email separate, do not use unverified addresses or numbers for messages, and leave email addresses and phone numbers off records | 2026-11-27T21:59:28Z |
-| What validation applies to H-15 entries? | Per kind: email format and length; phone digits and country prefix; stage name length; social platform, account, and link | Emails: a valid address of at most 254 characters. Phones: international form, `+` then 8 to 15 digits, spaces and hyphens removed. Stage names: 1 to 100 characters. Social links: platform 1 to 50, account 1 to 100, optional http or https address up to 2,000. At most 20 of each, no duplicates | 2026-11-27T22:15:14Z |
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T22:15:14Z.
+Updated: 2026-11-27T22:37:08Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.

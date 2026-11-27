@@ -192,6 +192,16 @@ public sealed class PerformerProfile
     public DateTime UpdatedUtc { get; set; }
 }
 
+/// <summary>One email address, phone number, stage name, or social link of an account; encrypted.</summary>
+public sealed class ProfileEntry
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public ContactKind Kind { get; set; }
+    public required string ValueProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
 public sealed class AuditEvent
 {
     public long Id { get; set; }

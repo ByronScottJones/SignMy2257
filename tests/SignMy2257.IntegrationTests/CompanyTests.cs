@@ -66,7 +66,7 @@ public sealed class CompanyTests : IDisposable
             (anonymous, $"/companies/{id}", HttpStatusCode.Found),
             (anonymous, $"/companies/{id}/members", HttpStatusCode.Found),
             (anonymous, "/companies", HttpStatusCode.Found),
-            (anonymous, "/account/security", HttpStatusCode.Found),
+            (anonymous, "/profile/security", HttpStatusCode.Found),
             (anonymous, "/admin", HttpStatusCode.Found),
         };
         foreach (var (who, path, status) in expected)
@@ -97,7 +97,7 @@ public sealed class CompanyTests : IDisposable
         }
 
         // A valid token from another page is reused against the protected form handlers.
-        var token = Browser.Token(await (await other.GetAsync("/account/security")).Content.ReadAsStringAsync());
+        var token = Browser.Token(await (await other.GetAsync("/profile/security")).Content.ReadAsStringAsync());
         foreach (var (path, form) in new[] { ($"/companies/{id}", "company"), ($"/companies/{id}/members", "invite") })
         {
             var fields = Browser.CompanyFields("Hijacked");

@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/user-profile: profile with contact details and security
+
+- Written: 2026-11-27T22:37:08Z
+- Branch: `feature/user-profile`, base `feature/performer-accounts`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added `/profile` with email addresses, phone numbers, stage names, and social links, each added, changed, and deleted separately
+  - Moved saved photos and details to `/profile/saved` and security to `/profile/security`; the old security address redirects
+  - Filled performer forms, on request, with profile stage names and social links
+  - Migration `AddProfileEntries`
+- Spec and docs: REQ-PROFILE-1 to REQ-PROFILE-4, D-25, D-26, routes, entities, validation
+- Verification: 104 unit and 265 integration tests passed twice; whitespace formatting and Markdown lint passed. Chrome desktop in dark mode: list, refusal, add, delete, and the security redirect. Not run: phone, other browsers, passkeys at the new address
+- Notes: commas are refused in platform and account names, because the performer form separates them with commas. `HANDOFF.md` H-15 and its decisions removed
+
 ## feature/performer-accounts: saved photos, details, and own records
 
 - Written: 2026-11-27T22:15:14Z

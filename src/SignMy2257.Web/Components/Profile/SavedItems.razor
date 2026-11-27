@@ -1,42 +1,15 @@
-@page "/me"
+@page "/profile/saved"
 @attribute [Authorize]
 @inject PerformerAccountService Accounts
 
-<PageTitle>My records</PageTitle>
-<h1>My records</h1>
-<p>This is your own performer area. Only you can see what is here.</p>
+<PageTitle>Saved photos and details</PageTitle>
+<h1>Your profile</h1>
+<ProfileNav />
 @if (message is not null)
 {
     <div class="notice" role="status"><p>@message</p></div>
 }
 <Errors Items="errors" />
-
-<section class="card" aria-labelledby="records">
-    <h2 id="records">Records you signed</h2>
-    @if (records.Count == 0)
-    {
-        <p>None yet. A record is listed here when you are signed in while you submit it.</p>
-    }
-    else
-    {
-        <ul class="items">
-            @foreach (var record in records)
-            {
-                <li>
-                    <span>
-                        <strong>@record.ProductionTitle</strong><br />
-                        <span class="muted">@record.Producer, signed @record.SignedUtc.ToString("yyyy-MM-dd")</span>
-                        @if (record.Rejected)
-                        {
-                            <span class="tag">Resubmission requested</span>
-                        }
-                    </span>
-                    <a href="me/records/@(record.SubmissionId)/pdf">Download PDF</a>
-                </li>
-            }
-        </ul>
-    }
-</section>
 
 <h2>Saved photos</h2>
 <p>Keep your ID and face photos here to use on later forms. Nothing is added to a form, or shown to a producer, until you
@@ -96,7 +69,6 @@
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     private Guid userId;
-    private IReadOnlyList<OwnRecord> records = [];
     private IReadOnlyList<SavedImageInfo> images = [];
     private SavedDetails? saved;
     private IReadOnlyList<ValidationError> errors = [];
@@ -111,7 +83,6 @@
 
     private async Task LoadAsync()
     {
-        records = await Accounts.RecordsAsync(userId, HttpContext.RequestAborted);
         images = await Accounts.ImagesAsync(userId, HttpContext.RequestAborted);
         saved = await Accounts.DetailsAsync(userId, HttpContext.RequestAborted);
     }

@@ -65,8 +65,8 @@ public sealed class PasskeyTests : IDisposable
 
     private static async Task<HttpResponseMessage> AddAsync(Browser browser, SoftwareAuthenticator device, string origin)
     {
-        var options = await OptionsAsync(browser, "/account/security", "creation");
-        return await browser.SubmitAsync("/account/security", "add-passkey", new()
+        var options = await OptionsAsync(browser, "/profile/security", "creation");
+        return await browser.SubmitAsync("/profile/security", "add-passkey", new()
         {
             ["NewPasskey.Name"] = "Test key",
             ["NewPasskey.Credential"] = device.Create(options, origin),

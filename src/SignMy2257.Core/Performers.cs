@@ -59,6 +59,27 @@ public sealed record PerformerDetails
             .ToList(),
     };
 
+    /// <summary>
+    /// These details with a profile's stage names and social accounts filled in, for the performer to check.
+    /// The first stage name is used if there is none; the others join the other names, so none is left out.
+    /// Profile social accounts, when there are any, replace those here.
+    /// </summary>
+    public PerformerDetails WithProfile(
+        IReadOnlyList<string> stageNames, IReadOnlyList<SocialAccount> socialAccounts)
+    {
+        var stageName = StageName.Length > 0 || stageNames.Count == 0 ? StageName : stageNames[0];
+        var added = stageNames
+            .Where(name => !OtherNames.Append(stageName).Contains(name, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        return this with
+        {
+            StageName = stageName,
+            OtherNames = [.. OtherNames, .. added],
+            NoOtherNames = NoOtherNames && added.Count == 0,
+            SocialAccounts = socialAccounts.Count > 0 ? socialAccounts : SocialAccounts,
+        };
+    }
+
     /// <summary>Validates normalized details against the production date and today, reporting every error.</summary>
     public IReadOnlyList<ValidationError> Validate(DateOnly productionDate, DateOnly today)
     {

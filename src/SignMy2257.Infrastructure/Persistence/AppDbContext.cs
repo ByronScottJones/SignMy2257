@@ -22,6 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<GeneratedPdf> GeneratedPdfs => Set<GeneratedPdf>();
     public DbSet<SavedImage> SavedImages => Set<SavedImage>();
     public DbSet<PerformerProfile> PerformerProfiles => Set<PerformerProfile>();
+    public DbSet<ProfileEntry> ProfileEntries => Set<ProfileEntry>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -104,6 +105,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             profile.HasKey(p => p.UserId);
             profile.HasOne<AppUser>().WithOne().HasForeignKey<PerformerProfile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ProfileEntry>(entry =>
+        {
+            entry.HasIndex(e => e.UserId);
+            entry.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

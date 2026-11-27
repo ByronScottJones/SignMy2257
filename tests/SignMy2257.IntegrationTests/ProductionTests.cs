@@ -148,7 +148,7 @@ public sealed class ProductionTests : IDisposable
         }
 
         // A valid token from another page is reused against the protected handlers.
-        var token = Browser.Token(await HtmlAsync(outsider, "/account/security"));
+        var token = Browser.Token(await HtmlAsync(outsider, "/profile/security"));
         foreach (var (path, form) in new[]
         {
             ($"/productions/{production}", "production"),
