@@ -20,8 +20,9 @@ openssl rand -base64 32 > Data/dev-master.key
 dotnet run --project src/SignMy2257.Web
 ```
 
-Open <http://localhost:8080>. Without a mail server, messages such as the account
-confirmation link are written to `Data/dev-mail/`.
+Open <http://localhost:8080>. Without a mail server, new accounts need no email
+confirmation, and messages such as invitations and password resets are written to
+`Data/dev-mail/`. Production requires a mail server.
 
 ## Test
 

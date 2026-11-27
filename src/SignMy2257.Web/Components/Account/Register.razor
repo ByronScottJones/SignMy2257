@@ -1,12 +1,23 @@
 @page "/account/register"
 @inject UserManager<AppUser> Users
 @inject AccountEmails Emails
+@inject AdminRole Admin
+@inject IOptions<SignMyOptions> Settings
 
 <PageTitle>Register</PageTitle>
 <h1>Register</h1>
 @if (done)
 {
-    <div class="notice" role="status"><p>Check your email for a message that finishes setting up your account.</p></div>
+    <div class="notice" role="status">
+        @if (Settings.Value.EmailDeliveryEnabled)
+        {
+            <p>Check your email for a message that finishes setting up your account.</p>
+        }
+        else
+        {
+            <p>Registration is complete. <a href="/account/login">Sign in.</a></p>
+        }
+    </div>
 }
 else
 {
@@ -53,12 +64,15 @@ else
             return;
         }
 
+        var confirmByEmail = Settings.Value.EmailDeliveryEnabled;
         if (await Users.FindByEmailAsync(email) is { } existing)
         {
             await Emails.AlreadyRegisteredAsync(existing);
         }
         else
         {
+            // With no way to deliver a confirmation link, the account starts confirmed.
+            user.EmailConfirmed = !confirmByEmail;
             var result = await Users.CreateAsync(user, Input.Password!);
             if (!result.Succeeded)
             {
@@ -66,7 +80,14 @@ else
                 return;
             }
 
-            await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));
+            if (confirmByEmail)
+            {
+                await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));
+            }
+            else
+            {
+                await Admin.EnsureAsync(user);
+            }
         }
 
         done = true;

@@ -23,6 +23,20 @@ public sealed class AccountTests : IDisposable
         (await browser.GetAsync("/companies")).StatusCode.Should().Be(HttpStatusCode.Found);
     }
 
+    [Fact]
+    public async Task Register_WithoutSmtpServer_AllowsSignInWithoutConfirmation()
+    {
+        using var app = new TestApp(settings: new() { ["SignMy2257:Smtp:Host"] = "", ["SignMy2257:Smtp:From"] = "" });
+        var browser = app.NewBrowser();
+
+        var response = await browser.SubmitAsync("/account/register", "register",
+            new() { ["Input.Email"] = "local@example.com", ["Input.Password"] = Browser.Password });
+
+        (await response.Content.ReadAsStringAsync()).Should().Contain("Registration is complete");
+        (await browser.LoginAsync("local@example.com")).StatusCode.Should().Be(HttpStatusCode.Found);
+        app.Logs.Lines.Should().Contain(line => line.Contains("No SMTP server is configured"));
+    }
+
     [Theory]
     [InlineData(11, false)]
     [InlineData(12, true)]

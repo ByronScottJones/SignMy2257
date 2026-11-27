@@ -2,9 +2,9 @@
 
 ## Status
 
-- Updated: 2026-11-27T16:27:30Z
+- Updated: 2026-11-27T16:27:48Z
 - In flight: none. The foundation (H-1) is on `feature/foundation`.
-- Verified 2026-11-27: 19 unit and 57 integration tests passed; whitespace
+- Verified 2026-11-27: 19 unit and 59 integration tests passed; whitespace
   formatting and Markdown lint passed.
   The owner ran the full `dotnet format` check, built the arm64 container image
   with Podman, and started the application locally.
@@ -27,7 +27,7 @@ and `assets/` are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:27:30Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:27:48Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |

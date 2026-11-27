@@ -31,6 +31,9 @@ public sealed class SignMyOptions
     public string? TrustedProxies { get; set; }
     public SmtpOptions Smtp { get; set; } = new();
 
+    /// <summary>False when no SMTP server is set, which validation allows only in development.</summary>
+    public bool EmailDeliveryEnabled => !string.IsNullOrWhiteSpace(Smtp.Host);
+
     /// <summary>The trusted proxies as networks; a bare address becomes a single-host network.</summary>
     public IReadOnlyList<IPNetwork> ProxyNetworks() => SplitProxies().Select(ParseNetwork).OfType<IPNetwork>().ToList();
 

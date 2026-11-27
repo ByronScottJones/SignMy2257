@@ -126,6 +126,14 @@ public sealed class PersistenceTests : IDisposable
         }
     }
 
+    [Fact]
+    public void Options_ProductionWithoutSmtpServer_IsInvalid()
+    {
+        var options = new SignMyOptions { MasterKeyFile = "key", PublicBaseUrl = "https://signmy.example.com" };
+
+        options.Validate(isDevelopment: false).Should().Contain(error => error.Contains("Smtp:Host"));
+    }
+
     [Theory]
     [InlineData("/data", true)]
     [InlineData("/data/inner", true)]

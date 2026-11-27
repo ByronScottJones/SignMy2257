@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, storage, security, and
   deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T16:17:34Z
+- Last reviewed against the code: 2026-11-27T16:27:48Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -50,7 +50,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 
 | ID | Requirement |
 | --- | --- |
-| REQ-AUTH-1 | Users MUST register with an email address and a password of 12 to 128 characters, and MUST confirm the address before using a producer company. |
+| REQ-AUTH-1 | Users MUST register with an email address and a password of 12 to 128 characters, and MUST confirm the address before using a producer company. When no SMTP server is configured, which only development allows, accounts are created already confirmed and startup logs a warning. |
 | REQ-AUTH-2 | Users MUST be able to add, name, and remove passkeys, and sign in with them. A password remains available. |
 | REQ-AUTH-3 | Users MUST be able to reset a password by email. Responses MUST NOT reveal whether an address is registered. |
 | REQ-AUTH-4 | Five failed sign-ins, each within 15 minutes of the one before, MUST lock the account for 15 minutes. |

@@ -72,7 +72,7 @@ public static class AppSetup
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
         services.AddSingleton<EncryptedFileStore>();
-        if (string.IsNullOrWhiteSpace(options.Smtp.Host))
+        if (!options.EmailDeliveryEnabled)
         {
             services.AddSingleton<IEmailSender, FileEmailSender>();
         }
@@ -192,6 +192,12 @@ public static class AppSetup
             && !DataDirectory.IsOnMountedVolume(File.ReadLines("/proc/self/mountinfo"), data.Root))
         {
             throw new SetupException("The data directory is not a mounted volume.");
+        }
+
+        if (!app.Services.GetRequiredService<IOptions<SignMyOptions>>().Value.EmailDeliveryEnabled)
+        {
+            app.Logger.LogWarning(
+                "No SMTP server is configured: new accounts skip email confirmation and messages are written to the data directory");
         }
 
         data.Prepare();
