@@ -98,6 +98,20 @@ public sealed class Invitation
     public DateTime? RevokedUtc { get; set; }
 }
 
+/// <summary>A processed upload awaiting submission; the file is encrypted.</summary>
+public sealed class StagedImage
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public ImageKind Kind { get; set; }
+    public Guid FileId { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public DateTime UploadedUtc { get; set; }
+}
+
 public sealed class AuditEvent
 {
     public long Id { get; set; }

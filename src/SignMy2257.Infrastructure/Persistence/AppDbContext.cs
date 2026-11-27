@@ -16,6 +16,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProductionProducer> ProductionProducers => Set<ProductionProducer>();
     public DbSet<Participation> Participations => Set<Participation>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+    public DbSet<StagedImage> StagedImages => Set<StagedImage>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -65,6 +66,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasIndex(i => i.ParticipationId);
             invitation.HasOne<Participation>().WithMany().HasForeignKey(i => i.ParticipationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<StagedImage>(image =>
+        {
+            image.HasIndex(x => new { x.ParticipationId, x.Kind }).IsUnique();
+            image.HasOne<Participation>().WithMany().HasForeignKey(x => x.ParticipationId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

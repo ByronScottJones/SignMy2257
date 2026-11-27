@@ -1,5 +1,6 @@
 @page "/invite/{Token}"
 @inject InvitationService Invitations
+@inject UploadService Uploads
 @inject TimeProvider Time
 
 <PageTitle>Performer record</PageTitle>
@@ -12,7 +13,7 @@ else
 {
     <h1>Performer record</h1>
     <div class="notice warning">
-        <p>This form is not finished yet: images and signing are still being built. Nothing you enter is saved. Use made-up details only.</p>
+        <p>This form is not finished yet: signing is still being built. Use made-up details and test images only. Your entries are not saved, and uploaded images are deleted within 24 hours.</p>
     </div>
     <section class="card" aria-labelledby="about">
         <h2 id="about">Who is asking</h2>
@@ -46,11 +47,11 @@ else
     @if (passed)
     {
         <div class="notice" role="status">
-            <p>Your details passed the checks. Adding images and signing are not available yet, so nothing was saved or sent to the producer.</p>
+            <p>Your details and images passed the checks. Signing is not available yet, so nothing was sent to the producer.</p>
         </div>
     }
     <Errors Items="errors" />
-    <form method="post" @formname="performer" @onsubmit="Check">
+    <form method="post" enctype="multipart/form-data" @formname="performer" @onsubmit="CheckAsync">
         <AntiforgeryToken />
         <fieldset>
             <legend>Your names</legend>
@@ -89,6 +90,23 @@ else
             <legend>Social media (optional)</legend>
             <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
         </fieldset>
+        <fieldset>
+            <legend>Photos</legend>
+            <p id="photo-rules" class="muted">JPEG, PNG, or HEIC, at most 10 MiB each, with a longer side of at least 1,000 pixels. All text must be readable.</p>
+            @foreach (var (kind, label) in Photos)
+            {
+                var name = kind.ToString();
+                var invalid = errors.Any(e => e.Field == name);
+                <label for="@name">@label</label>
+                <input type="file" id="@name" name="@name" accept="image/jpeg,image/png,image/heic,.heic,.heif"
+                       aria-invalid="@(invalid ? "true" : null)"
+                       aria-describedby="@(invalid ? $"error-{name} photo-rules" : "photo-rules")" />
+                @if (uploaded.FirstOrDefault(u => u.Kind == kind) is { } image)
+                {
+                    <p class="muted">Received (@image.Width × @image.Height pixels). Choose another file to replace it.</p>
+                }
+            }
+        </fieldset>
         <button type="submit">Check my details</button>
     </form>
 }
@@ -101,29 +119,72 @@ else
         (nameof(IdType.NationalId), "National ID card"),
     ];
 
+    private static readonly (ImageKind Kind, string Label)[] Photos =
+    [
+        (ImageKind.IdFront, "Front of your ID"),
+        (ImageKind.IdBack, "Back of your ID (not needed for a passport)"),
+        (ImageKind.Face, "Your face together with the front of your ID"),
+    ];
+
     [Parameter] public string Token { get; set; } = "";
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
 
     private OpenInvitation? invitation;
     private IReadOnlyList<ValidationError> errors = [];
+    private IReadOnlyList<UploadedImage> uploaded = [];
     private bool passed;
 
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
         invitation = await Invitations.OpenAsync(Token, HttpContext.RequestAborted);
+        uploaded = await Uploads.ListAsync(Token, HttpContext.RequestAborted) ?? [];
     }
 
-    private void Check()
+    private async Task CheckAsync()
     {
         if (invitation?.Production.OriginalDate is not { } produced)
         {
             return;
         }
 
-        errors = Input!.ToDetails().Normalized().Validate(produced, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime));
-        passed = errors.Count == 0;
+        // Good images are kept even when something else is wrong, because a browser cannot refill file inputs.
+        var problems = new List<ValidationError>();
+        foreach (var (kind, label) in Photos)
+        {
+            if (HttpContext.Request.Form.Files.GetFile(kind.ToString()) is not { Length: > 0 } file)
+            {
+                continue;
+            }
+
+            var result = file.Length > ImageProcessor.MaxBytes
+                ? Result.Invalid(kind.ToString(), "The file is larger than 10 MiB.")
+                : await Uploads.SaveAsync(Token, kind, await ReadAsync(file), HttpContext.RequestAborted);
+            if (result.Outcome == Outcome.NotFound)
+            {
+                invitation = null;
+                return;
+            }
+
+            problems.AddRange(result.Errors.Select(e => e with { Message = $"{label}: {e.Message}" }));
+        }
+
+        uploaded = await Uploads.ListAsync(Token, HttpContext.RequestAborted) ?? [];
+        var details = Input!.ToDetails().Normalized();
+        problems.AddRange(details.Validate(produced, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime)));
+        // A refused file already has its own message.
+        problems.AddRange(RequiredImages.Check(details.IdType, uploaded.Select(u => u.Kind).ToHashSet())
+            .Where(missing => problems.All(p => p.Field != missing.Field)));
+        errors = problems;
+        passed = problems.Count == 0;
+    }
+
+    private async Task<byte[]> ReadAsync(IFormFile file)
+    {
+        using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+        return buffer.ToArray();
     }
 
     private static string Format(Address a) =>

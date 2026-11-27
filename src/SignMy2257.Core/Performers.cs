@@ -188,3 +188,37 @@ public sealed record PerformerDetails
         }
     }
 }
+
+public enum ImageKind
+{
+    IdFront = 1,
+    IdBack = 2,
+
+    /// <summary>The performer's face together with the front of the ID.</summary>
+    Face = 3,
+}
+
+public static class RequiredImages
+{
+    /// <summary>The ID back is needed unless the ID is a passport (REQ-IMG-1, REQ-IMG-2).</summary>
+    public static IReadOnlyList<ValidationError> Check(IdType? idType, IReadOnlySet<ImageKind> present)
+    {
+        var errors = new List<ValidationError>();
+        if (!present.Contains(ImageKind.IdFront))
+        {
+            errors.Add(new(nameof(ImageKind.IdFront), "Add a photo of the front of your ID."));
+        }
+
+        if (idType is not null and not IdType.Passport && !present.Contains(ImageKind.IdBack))
+        {
+            errors.Add(new(nameof(ImageKind.IdBack), "Add a photo of the back of your ID."));
+        }
+
+        if (!present.Contains(ImageKind.Face))
+        {
+            errors.Add(new(nameof(ImageKind.Face), "Add a photo showing your face with the front of your ID."));
+        }
+
+        return errors;
+    }
+}

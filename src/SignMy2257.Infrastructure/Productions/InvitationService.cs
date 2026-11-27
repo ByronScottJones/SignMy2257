@@ -7,6 +7,7 @@ using SignMy2257.Core;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Security;
+using SignMy2257.Infrastructure.Storage;
 
 namespace SignMy2257.Infrastructure.Productions;
 
@@ -27,6 +28,7 @@ public sealed class InvitationService(
     AuditLog audit,
     ProductionService productions,
     CompanyService companies,
+    EncryptedFileStore files,
     TimeProvider time,
     IOptions<SignMyOptions> options)
 {
@@ -118,15 +120,7 @@ public sealed class InvitationService(
     /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, or archived.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
     {
-        var hash = Hash(token ?? string.Empty);
-        var now = time.GetUtcNow().UtcDateTime;
-        var found = await db.Invitations.AsNoTracking()
-            .Where(i => i.TokenHash == hash && i.RevokedUtc == null && i.UsedUtc == null && i.ExpiresUtc > now)
-            .Join(db.Participations.Where(p => p.State == ParticipationState.Invited),
-                i => i.ParticipationId, p => p.Id, (i, p) => p.ProductionId)
-            .Join(db.Productions.Where(p => p.ArchivedUtc == null), id => id, p => p.Id, (id, p) => p)
-            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        if (found is null)
+        if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { Production: var found })
         {
             return null;
         }
@@ -138,6 +132,22 @@ public sealed class InvitationService(
             .AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new OpenInvitation(details, orgs.Select(companies.Details).ToList());
+    }
+
+    /// <summary>The participation and production a token currently opens.</summary>
+    internal async Task<(Guid ParticipationId, Production Production)?> FindOpenAsync(
+        string token, CancellationToken cancellationToken)
+    {
+        var hash = Hash(token ?? string.Empty);
+        var now = time.GetUtcNow().UtcDateTime;
+        var found = await db.Invitations.AsNoTracking()
+            .Where(i => i.TokenHash == hash && i.RevokedUtc == null && i.UsedUtc == null && i.ExpiresUtc > now)
+            .Join(db.Participations.Where(p => p.State == ParticipationState.Invited),
+                i => i.ParticipationId, p => p.Id, (i, p) => new { ParticipationId = p.Id, p.ProductionId })
+            .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null),
+                x => x.ProductionId, p => p.Id, (x, p) => new { x.ParticipationId, Production = p })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return found is null ? null : (found.ParticipationId, found.Production);
     }
 
     private async Task<InvitationResult> ChangeAsync(
@@ -172,9 +182,18 @@ public sealed class InvitationService(
         var now = time.GetUtcNow().UtcDateTime;
         await db.Invitations.Where(i => i.ParticipationId == participationId && i.RevokedUtc == null)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedUtc, now), cancellationToken).ConfigureAwait(false);
+        // Whoever held the old link may have uploaded images, so a new or revoked link starts empty.
+        var staged = await db.StagedImages.Where(i => i.ParticipationId == participationId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        db.StagedImages.RemoveRange(staged);
         var link = change(participation);
         audit.Add(userId, action, nameof(Participation), participationId);
         await SaveAsync(production, transaction, cancellationToken).ConfigureAwait(false);
+        foreach (var image in staged)
+        {
+            files.Delete(image.FileId);
+        }
+
         return new(Result.Ok(participationId), link);
     }
 

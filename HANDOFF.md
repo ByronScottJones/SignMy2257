@@ -2,11 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-27T17:14:11Z
-- In flight: H-2 on `feature/invitations`, stacked on `feature/productions`,
-  stacked on `feature/foundation`. Productions, invitations, and performer field
-  checks are built.
-- Verified 2026-11-27: 58 unit and 115 integration tests passed; whitespace
+- Updated: 2026-11-27T17:44:52Z
+- In flight: H-2 on `feature/images`, stacked on `feature/invitations`,
+  `feature/productions`, and `feature/foundation`. Productions, invitations,
+  performer field checks, and image uploads are built.
+- Verified 2026-11-27: 58 unit and 145 integration tests passed; whitespace
   formatting and Markdown lint passed.
 - The owner confirmed passkeys and authenticator codes in a real browser, ran the
   full `dotnet format` check, and built the arm64 image on the foundation branch.
@@ -15,26 +15,26 @@
 
 ## Resume here
 
-Continue H-2 with image uploads (REQ-IMG). The decisions below are needed before
-signing and PDF generation:
+Continue H-2 with signing and PDF generation, which needs the decisions below:
 
 ```bash
-git switch feature/invitations
+git switch feature/images
 dotnet test SignMy2257.slnx
 ```
 
 ## In progress
 
 H-2, in this order. Done: productions, deletion date display, `RetentionDays`,
-performer invitations (REQ-PERF-1, REQ-PERF-2), and the performer fields with
-their rules. The performer form checks entries and saves nothing yet. Remaining:
+performer invitations, performer fields, and image uploads (REQ-IMG-1 to
+REQ-IMG-5). The performer form saves only images, for 24 hours. Remaining:
 
-1. Image uploads, `OriginalImageDays`, and image removal (REQ-IMG).
-2. Drawn signature, statements, saving the submission, and PDF generation
-   (REQ-PERF-5, REQ-PERF-8, REQ-PERF-9, REQ-SIG, REQ-PDF).
-3. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
-4. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
-5. Retention warnings, deletion, and ZIP download (REQ-DATA).
+1. Drawn signature, statements, saving the submission, PDF generation, the
+   producer's view of images, `OriginalImageDays`, and removal of originals
+   (REQ-PERF-5, REQ-PERF-8, REQ-PERF-9, REQ-SIG, REQ-PDF, REQ-IMG-6, REQ-IMG-7).
+2. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
+3. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
+4. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
+   remove stored files as well as rows.
 
 Emailing invitations (REQ-MSG) is part of H-3; producers copy links until then.
 Prototype edits made before the rebuild are in the Git stash.
@@ -43,7 +43,7 @@ are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:14:11Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:44:52Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
@@ -68,9 +68,13 @@ Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:14:11Z.
 - Legal review is needed for the retention period, the drawn signature, the
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The audit log covers company and security changes; image and PDF access
-  arrives with H-2, as does upload rate limiting.
+  arrives when producers can view them.
 - The 90 percent coverage target for core rules has not been measured.
-- HEIC support on amd64 and arm64 is unproven.
+- HEIC decoding is tested on macOS arm64 with a generated file only. It is
+  unproven in the Linux containers and with photos from real phones (CI covers
+  Linux amd64). Part of H-7.
+- `dotnet list package --vulnerable` hangs in the macOS command sandbox; the
+  restore audit still fails the build on high severity advisories.
 - Hosting and SMTP delivery terms for adult-industry use are unchecked.
 - Nothing deletes expired productions yet, although pages show the date.
 - Review status is not part of the PDF, so downloaded copies do not show it.

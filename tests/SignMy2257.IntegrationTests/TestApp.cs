@@ -179,6 +179,30 @@ public sealed partial class Browser(HttpClient client)
         return await client.PostAsync(path, new FormUrlEncodedContent(body));
     }
 
+    public async Task<HttpResponseMessage> SubmitFilesAsync(
+        string path, string form, Dictionary<string, string> fields, params (string Name, byte[] Content)[] uploads)
+    {
+        var page = await client.GetAsync(path);
+        page.StatusCode.Should().Be(HttpStatusCode.OK, "the form at {0} must load", path);
+        using var body = new MultipartFormDataContent
+        {
+            { new StringContent(form), "_handler" },
+            { new StringContent(Token(await page.Content.ReadAsStringAsync())), "__RequestVerificationToken" },
+        };
+        foreach (var (name, value) in fields)
+        {
+            body.Add(new StringContent(value), name);
+        }
+
+        // The declared type and name are deliberately uninformative: only the content counts.
+        foreach (var (name, content) in uploads)
+        {
+            body.Add(new ByteArrayContent(content), name, "upload.bin");
+        }
+
+        return await client.PostAsync(path, body);
+    }
+
     public static string Token(string html) => TokenPattern().Match(html).Groups[1].Value;
 
     public async Task RegisterAsync(TestApp app, string email)

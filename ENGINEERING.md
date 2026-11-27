@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T17:14:11Z
+- Last reviewed against the code: 2026-11-27T17:44:52Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -311,6 +311,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
+| `StagedImage` | Participation, kind, encrypted file, size, SHA-256, upload time |
 | `GeneratedPdf` | Submission, file, SHA-256, time |
 | `Invitation` | Token hash, expiry, state |
 | `PlanLimit`, `OrgLimitOverride` | Tier and company limits |
@@ -379,7 +380,10 @@ new production date are flagged.
 2. The performer opens the link. An invalid, expired, used, or revoked token
    shows `This invitation link is not valid. Ask the producer for a new one.`
 3. The performer enters the fields, uploads the images or applies saved ones,
-   accepts the statements, draws a signature, and clicks `Submit`.
+   accepts the statements, draws a signature, and clicks `Submit`. Images that pass are kept for the invitation, one per kind, so a
+   performer need not choose them again after an error. They are never shown
+   back through the link, and are deleted after 24 hours, or when the link is
+   reissued or revoked.
 4. The server validates everything and reports all errors together. If producer
    or production details changed since the page loaded, it shows the new values
    and asks the performer to review and sign again.
@@ -498,7 +502,7 @@ recorded here in the same change.
 | Blazor Web App, ASP.NET Core Identity | 10.0.15 | Pages, accounts, passkeys |
 | Entity Framework Core with SQLite | 10.0.15 | Persistence and migrations |
 | QuestPDF | 2026.2.4 | PDF generation; license conditions apply |
-| Magick.NET | pinned when added | Decodes JPEG, PNG, and HEIC and re-encodes |
+| Magick.NET-Q8-AnyCPU | 15.1.0 | Decodes JPEG, PNG, and HEIC and re-encodes |
 | MailKit | 4.18.2 | SMTP client with TLS |
 | QRCoder | 1.6.0 | Authenticator setup QR code; this version adds no further dependencies on .NET 10 |
 | xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |

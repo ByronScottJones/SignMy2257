@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/images: performer image uploads
+
+- Written: 2026-11-27T17:44:52Z
+- Branch: `feature/images`, base `feature/invitations`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added ID front, ID back, and face uploads: content detection, size and pixel limits, orientation, metadata removal, JPEG conversion, and encrypted storage
+  - Kept uploads for the invitation for 24 hours, deleting them on replacement, reissue, revocation, or expiry
+  - Added Magick.NET-Q8-AnyCPU 15.1.0 and a database migration (`AddStagedImages`)
+- Spec and docs: section 5 submission behavior, sections 4 and 9
+- Verification: 58 unit and 145 integration tests passed; whitespace format passed. Not run: browser upload, phone photos, Linux containers
+- Notes: the vulnerability listing command hung in the sandbox; the restore audit passed
+
 ## feature/invitations: performer invitations and field checks
 
 - Written: 2026-11-27T17:14:11Z

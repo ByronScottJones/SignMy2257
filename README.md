@@ -8,7 +8,7 @@ custodian of their own records.
 
 Under development; do not use it with real data. Accounts, passkeys, producer
 companies, productions, performer invitations, and encrypted storage exist.
-Saving performer submissions, image uploads, signatures, PDF generation,
+Saving performer submissions, signatures, PDF generation,
 deletion, plans, and administration are not built yet.
 
 ## Run for development

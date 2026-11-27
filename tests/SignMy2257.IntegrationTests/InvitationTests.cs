@@ -42,7 +42,7 @@ public sealed partial class InvitationTests : IDisposable
     private async Task<string> ParticipationIdAsync(Setup setup) =>
         Regex.Match(await HtmlAsync(setup.Owner, setup.Page), "name=\"Change.Reissue\" value=\"([^\"]+)\"").Groups[1].Value;
 
-    private static Dictionary<string, string> PerformerFields() => new()
+    internal static Dictionary<string, string> PerformerFields() => new()
     {
         ["Input.FirstName"] = "Alex",
         ["Input.LastName"] = "Example",
@@ -188,9 +188,12 @@ public sealed partial class InvitationTests : IDisposable
     {
         var setup = await InviteAsync();
 
-        var response = await _app.NewBrowser().SubmitAsync(setup.Link, "performer", PerformerFields());
+        var photo = TestImages.Jpeg(1200, 800);
 
-        (await response.Content.ReadAsStringAsync()).Should().Contain("passed the checks").And.Contain("nothing was saved");
+        var response = await _app.NewBrowser().SubmitFilesAsync(setup.Link, "performer", PerformerFields(),
+            ("IdFront", photo), ("Face", photo));
+
+        (await response.Content.ReadAsStringAsync()).Should().Contain("passed the checks").And.Contain("nothing was sent");
         (await HtmlAsync(setup.Owner, setup.Page)).Should().Contain("Invited").And.NotContain("Submitted");
         _app.Logs.Lines.Should().NotContain(line => line.Contains("X1234567") || line.Contains("1990-05-01"));
     }

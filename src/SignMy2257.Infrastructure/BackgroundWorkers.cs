@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Persistence;
+using SignMy2257.Infrastructure.Productions;
 
 namespace SignMy2257.Infrastructure;
 
@@ -38,6 +39,13 @@ public sealed class OutboxWorker(IServiceScopeFactory scopes, ILogger<OutboxWork
 {
     protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
         services.GetRequiredService<OutboxProcessor>().ProcessDueAsync(cancellationToken);
+}
+
+public sealed class UploadCleanupWorker(IServiceScopeFactory scopes, ILogger<UploadCleanupWorker> logger)
+    : PeriodicWorker(scopes, TimeSpan.FromHours(1), logger)
+{
+    protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        services.GetRequiredService<UploadService>().CleanupAsync(cancellationToken);
 }
 
 public sealed class BackupWorker(IServiceScopeFactory scopes, ILogger<BackupWorker> logger)

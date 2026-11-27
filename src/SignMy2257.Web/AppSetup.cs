@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Options;
 using SignMy2257.Infrastructure;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Email;
+using SignMy2257.Infrastructure.Images;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Productions;
 using SignMy2257.Infrastructure.Security;
@@ -74,6 +76,9 @@ public static class AppSetup
         services.AddScoped<CompanyService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
+        services.AddScoped<UploadService>();
+        // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
+        services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
         services.AddSingleton<EncryptedFileStore>();
         if (!options.EmailDeliveryEnabled)
         {
@@ -86,6 +91,7 @@ public static class AppSetup
 
         services.AddHostedService<OutboxWorker>();
         services.AddHostedService<BackupWorker>();
+        services.AddHostedService<UploadCleanupWorker>();
 
         services.AddDataProtection()
             .SetApplicationName("SignMy2257")
@@ -172,6 +178,17 @@ public static class AppSetup
         app.UseStaticFiles();
         app.UseRouting();
         app.UseRateLimiter();
+        app.Use((context, next) =>
+        {
+            // Only the invitation form accepts three images; elsewhere the server default applies.
+            if (context.Request.Path.StartsWithSegments("/invite")
+                && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
+            {
+                limit.MaxRequestBodySize = MaxUploadRequest;
+            }
+
+            return next(context);
+        });
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();
@@ -229,6 +246,9 @@ public static class AppSetup
             throw;
         }
     }
+
+    // Three images and the text fields.
+    private const long MaxUploadRequest = (3L * ImageProcessor.MaxBytes) + 1_048_576;
 
     // Sign-in, registration, reset, and invitation actions (REQ-SEC-7).
     private static bool IsRateLimited(HttpRequest request) =>
