@@ -3,7 +3,17 @@
 Read this file, then [ENGINEERING.md](ENGINEERING.md), then
 [HANDOFF.md](HANDOFF.md), then the newest [CHANGELOG.md](CHANGELOG.md) entries.
 
-`ENGINEERING.md` is the source of truth. The current code predates it.
+`ENGINEERING.md` is the source of truth. `HANDOFF.md` lists what is not built.
+
+## Commands
+
+```bash
+dotnet test SignMy2257.slnx
+```
+
+Create a migration with `dotnet ef migrations add <Name>`, using
+`src/SignMy2257.Infrastructure` as both project and startup project, with
+`--output-dir Persistence/Migrations`.
 
 ## Topic routing
 

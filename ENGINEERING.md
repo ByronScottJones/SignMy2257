@@ -1,8 +1,8 @@
 # SignMy2257 engineering specification
 
-- Status: proposed. This describes the system to be built. The current code
-  does not implement it; see [HANDOFF.md](HANDOFF.md).
-- Last reviewed against the code: 2026-11-27T15:14:13Z
+- Status: partly built. Accounts, producer companies, storage, security, and
+  deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
+- Last reviewed against the code: 2026-11-27T16:17:34Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -53,7 +53,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-AUTH-1 | Users MUST register with an email address and a password of 12 to 128 characters, and MUST confirm the address before using a producer company. |
 | REQ-AUTH-2 | Users MUST be able to add, name, and remove passkeys, and sign in with them. A password remains available. |
 | REQ-AUTH-3 | Users MUST be able to reset a password by email. Responses MUST NOT reveal whether an address is registered. |
-| REQ-AUTH-4 | Five failed sign-ins within 15 minutes MUST lock the account for 15 minutes. |
+| REQ-AUTH-4 | Five failed sign-ins, each within 15 minutes of the one before, MUST lock the account for 15 minutes. |
 | REQ-AUTH-5 | Administrators MUST use a second factor: an authenticator code or a passkey with user verification. |
 | REQ-AUTH-6 | The first administrator MUST be named by configuration. The application MUST NOT ship a default account or password. |
 | REQ-AUTH-7 | Account emails (confirmation, reset, security notices) MUST be free to everyone and MUST NOT count against any plan limit. |
@@ -62,7 +62,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 
 | ID | Requirement |
 | --- | --- |
-| REQ-ORG-1 | A user MUST be able to create a producer company and invite members. Roles are `Owner` and `Member`. Only owners manage members and company details. |
+| REQ-ORG-1 | A user MUST be able to create a producer company and invite members. Roles are `Owner` and `Member`. Only owners manage members and company details, and a company keeps at least one owner. Member invitations are account emails (REQ-AUTH-7), work once for the invited confirmed address, expire after 14 days, and are limited to 3 per address per 24 hours. |
 | REQ-ORG-2 | A company MUST record the fields in section 4, including its custodian of records. |
 | REQ-PROD-1 | A company MUST be able to create, edit, and archive productions. |
 | REQ-PROD-2 | The company that creates a production is its primary producer. A production has exactly one primary producer. |
@@ -184,13 +184,13 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 
 | ID | Requirement |
 | --- | --- |
-| REQ-SEC-1 | Every read and write of company data MUST be authorized on the server against the signed-in user's company and role. Unauthorized requests return 404. |
+| REQ-SEC-1 | Every read and write of company data MUST be authorized on the server against the signed-in user's company and role. Signed-out visitors are redirected to sign in; a signed-in user without access receives 404. |
 | REQ-SEC-2 | Images, signatures, PDFs, performer personal data, and session keys MUST be encrypted at rest as described in section 7. |
 | REQ-SEC-3 | File paths MUST be built only from server-generated identifiers. |
 | REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. |
 | REQ-SEC-5 | Logs MUST NOT contain names, addresses, dates of birth, ID numbers, email addresses, tokens, or image content. |
 | REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
-| REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited. Forwarded client addresses are trusted only from configured proxies. |
+| REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
 
 ### Compatibility, accessibility, and performance
 
@@ -210,9 +210,10 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | --- | --- |
 | `/` | Public |
 | `/account/*` | Public or signed in, as appropriate |
-| `/invite/{token}` | Holder of a valid invitation |
+| `/invite/{token}` | Holder of a valid performer invitation |
+| `/join/{token}` | Signed-in user holding a member invitation |
 | `/me` | Performer account |
-| `/companies/{companyId}/*` | Company members |
+| `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers |
 | `/admin/*` | Administrators |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
@@ -221,7 +222,8 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 
 The executable accepts `-h`, `-H`, `--help`, `--HELP`, `-?`, `-V`, `--version`,
 `--about`, `--format=<text|yaml|json>`, `-c <path>`, and `--config=<path>`.
-`--version` prints `signmy2257 <version>`. `--about` follows the project copy of
+`--version` prints `signmy2257 <version>`. The ASP.NET Core options `--urls` and
+`--environment`, and `--SignMy2257:<Key>=<value>` overrides, are also accepted. `--about` follows the project copy of
 [the CLI guidance](agents/cli.md). Exit codes are 0 for success, 1 for failure,
 2 for invalid arguments, and 128 plus the signal number when terminated.
 
@@ -239,7 +241,8 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__MasterKeyFile` | none | Required. File holding 32 random bytes in Base64 |
 | `SignMy2257__PublicBaseUrl` | none | Required. Absolute HTTPS URL used in links; HTTP allowed in development |
 | `SignMy2257__AdminEmail` | none | Account granted the administrator role once its email is confirmed |
-| `SignMy2257__TrustedProxies` | empty | Addresses or CIDR ranges |
+| `SignMy2257__TrustedProxies` | empty | Addresses or CIDR ranges, separated by commas |
+| `SignMy2257__RateLimitPerMinute` | `20` | A positive integer |
 | `SignMy2257__Smtp__Host` | none | Required in production |
 | `SignMy2257__Smtp__Port` | `587` | 1 to 65535 |
 | `SignMy2257__Smtp__Security` | `StartTls` | `StartTls` or `Tls` |
@@ -247,7 +250,9 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__Smtp__PasswordFile` | none | Required when a username is set |
 | `SignMy2257__Smtp__From` | none | Required in production; an email address |
 
-Secrets are read from files and MUST NOT be passed as arguments.
+Secrets are read from files and MUST NOT be passed as arguments. In development
+without an SMTP host, messages are written to `dev-mail/` in the data directory.
+The container turns off configuration file reloading.
 
 ## 4. Data
 
@@ -270,6 +275,8 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `User`, `Passkey` | Sign-in identity |
 | `ProducerOrg` | Company and custodian details, suspension state |
 | `OrgMember` | User, company, role |
+| `OrgInvitation` | Company, invited address, role, token hash, expiry |
+| `OutboxMessage` | Encrypted queued email and delivery state |
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
@@ -456,14 +463,16 @@ recorded here in the same change.
 
 | Item | Version | Reason |
 | --- | --- | --- |
-| .NET and ASP.NET Core | 10.0 | Long-term support release |
-| Blazor Web App, ASP.NET Core Identity | 10.0 | Pages, accounts, passkeys |
-| Entity Framework Core with SQLite | 10.0 | Persistence and migrations |
+| .NET and ASP.NET Core | 10.0 | Long-term support release; built-in JSON console logging |
+| Blazor Web App, ASP.NET Core Identity | 10.0.15 | Pages, accounts, passkeys |
+| Entity Framework Core with SQLite | 10.0.15 | Persistence and migrations |
 | QuestPDF | 2026.2.4 | PDF generation; license conditions apply |
 | Magick.NET | pinned when added | Decodes JPEG, PNG, and HEIC and re-encodes |
-| MailKit | pinned when added | SMTP client with TLS |
-| Serilog.AspNetCore | 8.0.2 | Structured logging |
-| xUnit, FluentAssertions, NSubstitute | pinned when added | Tests; check license terms |
+| MailKit | 4.18.2 | SMTP client with TLS |
+| xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |
+| Microsoft.NET.Test.Sdk, xunit.runner.visualstudio, Microsoft.AspNetCore.Mvc.Testing | 17.14.1, 3.1.4, 10.0.15 | Test running and the in-memory web host |
+| markdownlint-cli2 | 0.24.0 | Markdown lint |
+| Caddy | 2.10 | HTTPS reverse proxy |
 
 HEIC decoding on both container architectures MUST be proven by a test before
 release.
@@ -474,8 +483,10 @@ release.
 dotnet restore
 dotnet build -c Release
 dotnet test -c Release
-dotnet format --verify-no-changes
-npx --yes markdownlint-cli2 '**/*.md' '#.git/**'
+dotnet format SignMy2257.slnx --verify-no-changes \
+  --exclude src/SignMy2257.Infrastructure/Persistence/Migrations
+npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md \
+  AGENTS.md CHANGELOG.md "agents/*.md"
 ```
 
 Development run: `dotnet run --project src/SignMy2257.Web`.

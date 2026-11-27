@@ -26,3 +26,6 @@ packages/
 *.nupkg
 *.snupkg
 cert.pfx
+
+# Deployment secrets
+/secrets/

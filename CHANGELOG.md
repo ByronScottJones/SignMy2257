@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/foundation: rebuild the foundation
+
+- Written: 2026-11-27T16:17:34Z
+- Branch: `feature/foundation`, base `docs/engineering-spec`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Removed the prototype application (breaking change; its data is not migrated)
+  - Added accounts with passkeys and second factor, producer companies and members, encrypted storage, migrations with backups, an email queue, the command line, startup and health checks, container, Compose, and CI
+  - Replaced `.markdownlintrc` with `.markdownlint.jsonc` and rewrote `README.md`
+- Spec and docs: REQ-AUTH-4, REQ-ORG-1, REQ-SEC-1, REQ-SEC-7, sections 3, 4, 9, and 10
+- Verification: 19 unit and 57 integration tests passed; whitespace format and Markdown lint passed. Not run: full `dotnet format`, container build, Compose, CI, browser passkeys, real SMTP
+- Notes: configuration file watching and parallel MSBuild hang or fail in the macOS command sandbox; remaining checks are H-7 in `HANDOFF.md`
+
 ## docs/engineering-spec: specification for the hosted multi-producer service
 
 - Written: 2026-11-27T15:07:02Z

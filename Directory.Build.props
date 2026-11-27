@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>2.0.0</Version>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>high</NuGetAuditLevel>
     <Authors>Byron Scott Jones</Authors>
     <RepositoryUrl>https://github.com/ByronScottJones/SignMy2257</RepositoryUrl>
   </PropertyGroup>
