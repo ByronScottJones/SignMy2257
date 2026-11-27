@@ -469,6 +469,7 @@ recorded here in the same change.
 | QuestPDF | 2026.2.4 | PDF generation; license conditions apply |
 | Magick.NET | pinned when added | Decodes JPEG, PNG, and HEIC and re-encodes |
 | MailKit | 4.18.2 | SMTP client with TLS |
+| QRCoder | 1.6.0 | Authenticator setup QR code; this version adds no further dependencies on .NET 10 |
 | xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |
 | Microsoft.NET.Test.Sdk, xunit.runner.visualstudio, Microsoft.AspNetCore.Mvc.Testing | 17.14.1, 3.1.4, 10.0.15 | Test running and the in-memory web host |
 | markdownlint-cli2 | 0.24.0 | Markdown lint |

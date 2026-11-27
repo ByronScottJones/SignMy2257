@@ -4,6 +4,7 @@
 @inject SignInManager<AppUser> SignIn
 @inject UserManager<AppUser> Users
 @inject AccountEmails Emails
+@inject ILogger<Program> Logger
 
 <PageTitle>Security</PageTitle>
 <h1>Security</h1>
@@ -57,8 +58,13 @@
 }
 else
 {
-    <p>Add this key to your authenticator app, then enter the code it shows.</p>
-    <p><code id="authenticator-key">@authenticatorKey</code></p>
+    <p>Scan this QR code with your authenticator app, then enter the code the app shows.</p>
+    @if (authenticatorKey is not null)
+    {
+        var setup = AuthenticatorSetup.Uri(user?.Email ?? "", authenticatorKey);
+        <p><img src="@AuthenticatorSetup.QrCodeImage(setup)" alt="QR code containing the setup key shown below" class="qr-code" /></p>
+    }
+    <p>If you cannot scan it, enter this key in the app: <code id="authenticator-key">@authenticatorKey</code></p>
     <form method="post" @formname="enable-2fa" @onsubmit="EnableAsync">
         <AntiforgeryToken />
         <Field Name="Code" Prefix="Enable" Label="Six-digit code" Autocomplete="one-time-code" MaxLength="10" />
@@ -124,6 +130,7 @@ else
         var attestation = await SignIn.PerformPasskeyAttestationAsync(NewPasskey.Credential);
         if (!attestation.Succeeded || attestation.UserEntity.Id != user.Id.ToString())
         {
+            Logger.LogWarning("Passkey registration failed: {Reason}", attestation.Failure?.Message ?? "wrong user");
             errors.Add(new("Name", "The passkey could not be added."));
             return;
         }

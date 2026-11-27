@@ -13,6 +13,9 @@
     <AssemblyMetadata Include="BuildProfile" Value="$(Configuration)" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../SignMy2257.Core/SignMy2257.Core.csproj" />
     <ProjectReference Include="../SignMy2257.Infrastructure/SignMy2257.Infrastructure.csproj" />
   </ItemGroup>

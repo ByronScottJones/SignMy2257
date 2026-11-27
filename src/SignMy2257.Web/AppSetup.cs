@@ -140,7 +140,8 @@ public static class AppSetup
             headers.ContentSecurityPolicy =
                 "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
             headers.XContentTypeOptions = "nosniff";
-            headers["Referrer-Policy"] = "no-referrer";
+            // Not "no-referrer": browsers would then post forms with "Origin: null", which passkeys reject.
+            headers["Referrer-Policy"] = "same-origin";
             // The exact values antiforgery requires, so that it does not override them with a warning.
             headers.CacheControl = "no-cache, no-store";
             headers.Pragma = "no-cache";

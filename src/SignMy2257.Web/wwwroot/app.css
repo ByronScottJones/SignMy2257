@@ -15,3 +15,9 @@ fieldset { margin-top: 1rem; }
 .skip:focus { position: static; }
 .table { overflow-x: auto; }
 td, th { padding: 0.25rem 0.75rem 0.25rem 0; text-align: left; }
+
+.qr-code {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+}

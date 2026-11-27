@@ -37,6 +37,26 @@ public sealed class AccountTests : IDisposable
         app.Logs.Lines.Should().Contain(line => line.Contains("No SMTP server is configured"));
     }
 
+    [Fact]
+    public async Task Security_AuthenticatorSetup_ShowsQrCodeAndKey()
+    {
+        using var app = new TestApp();
+        var browser = app.NewBrowser();
+        await browser.SignUpAsync(app, "qr@example.com");
+
+        var html = await (await browser.GetAsync("/account/security")).Content.ReadAsStringAsync();
+
+        html.Should().Contain("src=\"data:image/png;base64,").And.Contain("id=\"authenticator-key\"");
+    }
+
+    [Fact]
+    public void AuthenticatorSetup_Uri_CarriesAccountKeyAndIssuer()
+    {
+        var uri = SignMy2257.Web.Security.AuthenticatorSetup.Uri("a+b@example.com", "ABCD2345");
+
+        uri.Should().Be("otpauth://totp/SignMy2257:a%2Bb%40example.com?secret=ABCD2345&issuer=SignMy2257&digits=6");
+    }
+
     [Theory]
     [InlineData(11, false)]
     [InlineData(12, true)]
