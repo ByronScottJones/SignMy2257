@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:47:59Z
+- Updated: 2026-11-27T22:51:10Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
@@ -14,11 +14,12 @@
     The signed-out record page was checked over HTTP.
   - Review, rejection, resubmission, and change flags are covered by automated
     tests only.
-  - Chrome on a desktop: accepting and declining browser storage, and the photo
-    page upload confirmation and unsaved adjustment warning, and the performer
-    form checks, locked signature box, and a submission, and saving photos,
-    applying them to a form, and the performer record list, and profile contact
-    entries and the moved security page.
+  - Chrome on a desktop: accepting and declining browser storage; the photo page
+    upload confirmation and unsaved adjustment warning; the performer form
+    checks, locked signature box, and a submission; saving photos, applying them
+    to a form, and the performer record list; the contact grid (edit, save,
+    delete, and its stacked layout with the page narrowed to 360 pixels); and the
+    redirect to the moved security page.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -26,7 +27,9 @@
 
 ## Resume here
 
-The next step is H-2.
+The next step is H-2. It deletes records permanently, so first consider pushing
+the branches: that backs up the work, runs CI for the first time, and allows
+review. Pushing waits for the owner.
 
 ```bash
 git switch feature/profile-grid
@@ -37,7 +40,8 @@ To try the current work, run the application, create a new invitation, open it
 in a private window, add photos, enter details, sign, and submit. Then choose
 "View record" on the production's performers page. Use made-up details and test
 pictures only. Starting the application applies pending database migrations
-after copying the database to `Data/backups/`.
+after copying the database to `Data/backups/`. No application or test server was
+left running by the agent.
 
 ```bash
 dotnet run --project src/SignMy2257.Web
@@ -57,7 +61,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | --- | --- | --- | --- | --- | --- |
 | H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T20:57:59Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
@@ -77,10 +81,13 @@ In priority order. Owner of every item: Byron Scott Jones.
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
+| Should deleting a profile entry ask for confirmation? | Keep immediate deletion; add a confirmation step | Add one, because deletion cannot be undone | 2026-11-27T22:51:10Z |
+| Should social platform and account names be allowed to contain commas? | Keep refusing them; change the performer form so it no longer separates them with commas | Keep refusing them unless a real name needs one | 2026-11-27T22:51:10Z |
+| May the browser scripts be reformatted with Prettier (H-16)? | Reformat in a separate change; keep the current formatting and record an exception | Reformat in a separate change | 2026-11-27T22:51:10Z |
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T22:47:59Z.
+Updated: 2026-11-27T22:51:10Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -127,12 +134,14 @@ Updated: 2026-11-27T22:47:59Z.
   vector original would be sharper at large sizes; its usage rights were not
   checked.
 - Deleting a profile entry takes effect at once, with no confirmation step.
+- Passkeys have not been tried since the security page moved to
+  `/profile/security`.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 
 ## Environment and access notes
 
-Updated: 2026-11-27T20:58:16Z.
+Updated: 2026-11-27T22:51:10Z.
 
 - The owner pushes, or asks for a push. Nothing has been pushed, so this work
   exists only in the local repository.
