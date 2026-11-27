@@ -1,0 +1,20 @@
+@inject NavigationManager Navigation
+
+<form method="post" action="/theme" class="plain theme-switch" aria-label="Color theme">
+    <AntiforgeryToken />
+    <input type="hidden" name="returnUrl" value="@($"/{Navigation.ToBaseRelativePath(Navigation.Uri)}")" />
+    <span aria-hidden="true">Theme</span>
+    @foreach (var (value, label) in Choices)
+    {
+        <button type="submit" class="secondary" name="theme" value="@value"
+                aria-pressed="@(value == Current ? "true" : "false")">@label</button>
+    }
+</form>
+
+@code {
+    private static readonly (string Value, string Label)[] Choices = [("system", "System"), ("light", "Light"), ("dark", "Dark")];
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string Current => SignMy2257.Web.Theme.Parse(HttpContext?.Request.Cookies[SignMy2257.Web.Theme.Cookie]) ?? "system";
+}

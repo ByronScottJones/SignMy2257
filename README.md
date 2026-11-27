@@ -25,6 +25,12 @@ Open <http://localhost:8080>. Without a mail server, new accounts need no email
 confirmation, and messages such as invitations and password resets are written to
 `Data/dev-mail/`. Production requires a mail server.
 
+## Appearance
+
+Colors, fonts, spacing, and shape are named values at the top of
+`src/SignMy2257.Web/wwwroot/app.css`. The logos are `logo-mark.svg` and
+`logo.svg` beside it.
+
 ## Test
 
 ```bash

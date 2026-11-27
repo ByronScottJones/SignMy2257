@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Spec and docs: REQ-PROD-1, REQ-PROD-5, REQ-PERF-4, REQ-PERF-8, REQ-PERF-10, REQ-PERF-11, REQ-IMG-5 to REQ-IMG-7, REQ-DATA-1, REQ-DATA-2, REQ-DATA-8, D-15 to D-19
 - Verification: 35 unit and 74 integration tests passed; whitespace format and Markdown lint passed. Not run: browser check of the new pages
 - Update 2026-11-27T16:54:39Z: dates are entered as `YYYY-MM-DD` (REQ-UI-1); specified a visual theme (REQ-UI-2 to REQ-UI-5, not built); the owner confirmed the production form in a browser; 35 unit and 77 integration tests passed
+- Update 2026-11-27T16:59:40Z: built the theme and the `Sign My 2257` logo with a light, dark, or system choice (REQ-UI-2 to REQ-UI-5). 35 unit and 104 integration tests passed, including contrast checks; pages were viewed in Chrome in light, dark, and 406 pixel widths
 - Notes: deletion itself is not built; the date is only displayed
 
 ## feature/foundation: rebuild the foundation

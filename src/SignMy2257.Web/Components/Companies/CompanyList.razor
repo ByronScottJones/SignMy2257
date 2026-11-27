@@ -7,18 +7,18 @@
 <h1>Your producer companies</h1>
 @if (companies.Count == 0)
 {
-    <p>You do not belong to a company yet.</p>
+    <p class="card">You do not belong to a company yet.</p>
 }
 else
 {
-    <ul>
+    <ul class="items">
         @foreach (var company in companies)
         {
-            <li><a href="/companies/@company.Id">@company.LegalName</a> (@company.Role)</li>
+            <li><a href="/companies/@company.Id">@company.LegalName</a> <span class="tag">@company.Role</span></li>
         }
     </ul>
 }
-<p><a href="/companies/new">Create a company</a></p>
+<p><a class="button" href="/companies/new">Create a company</a></p>
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;

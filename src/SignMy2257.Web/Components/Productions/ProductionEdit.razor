@@ -17,7 +17,7 @@
     }
     @if (production is not null)
     {
-        <div class="notice">
+        <div class="notice warning">
             <p>
                 This production and all its records are deleted on
                 <strong>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</strong> (UTC) unless it is updated.
@@ -51,9 +51,9 @@
     </form>
     @if (production is { CanEdit: true })
     {
-        <form method="post" @formname="archive" @onsubmit="ToggleArchiveAsync">
+        <form method="post" class="plain" @formname="archive" @onsubmit="ToggleArchiveAsync">
             <AntiforgeryToken />
-            <button type="submit">@(production.Archived ? "Restore production" : "Archive production")</button>
+            <button type="submit" class="secondary">@(production.Archived ? "Restore production" : "Archive production")</button>
         </form>
     }
 }

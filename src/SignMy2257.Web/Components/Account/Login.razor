@@ -15,7 +15,7 @@
 <form method="post" @formname="passkey-login" @onsubmit="PasskeyAsync">
     <AntiforgeryToken />
     <input type="hidden" name="Passkey.Credential" data-passkey-credential />
-    <button type="button" data-passkey="get">Sign in with a passkey</button>
+    <button type="button" class="secondary" data-passkey="get">Sign in with a passkey</button>
     <p role="status" data-passkey-status></p>
 </form>
 <p><a href="/account/forgot-password">Forgot your password?</a> <a href="/account/resend">Resend confirmation</a></p>

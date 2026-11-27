@@ -1,21 +1,21 @@
 @inherits LayoutComponentBase
 
 <a class="skip" href="#content">Skip to content</a>
-<header>
-    <nav aria-label="Main">
-        <a href="/"><strong>SignMy2257</strong></a>
+<header class="site-header">
+    <nav class="bar" aria-label="Main">
+        <a class="brand" href="/"><img src="logo-mark.svg" alt="" width="36" height="36" /> Sign My 2257</a>
         <AuthorizeView>
             <Authorized>
-                <a href="/companies">Companies</a>
-                <a href="/account/security">Security</a>
-                <form method="post" action="/account/logout">
+                <NavLink href="/companies">Companies</NavLink>
+                <NavLink href="/account/security">Security</NavLink>
+                <form method="post" action="/account/logout" class="plain">
                     <AntiforgeryToken />
-                    <button type="submit">Sign out</button>
+                    <button type="submit" class="secondary">Sign out</button>
                 </form>
             </Authorized>
             <NotAuthorized>
-                <a href="/account/login">Sign in</a>
-                <a href="/account/register">Register</a>
+                <NavLink href="/account/login">Sign in</NavLink>
+                <NavLink href="/account/register">Register</NavLink>
             </NotAuthorized>
         </AuthorizeView>
     </nav>
@@ -23,3 +23,9 @@
 <main id="content">
     @Body
 </main>
+<footer class="site-footer">
+    <div class="bar">
+        <span>Sign My 2257</span>
+        <ThemeSwitch />
+    </div>
+</footer>

@@ -11,11 +11,11 @@
     <p><a href="/companies/@CompanyId">Company details</a></p>
     @if (productions.Count == 0)
     {
-        <p>This company has no productions yet.</p>
+        <p class="card">This company has no productions yet.</p>
     }
     else
     {
-        <div class="table">
+        <div class="card table">
         <table>
             <caption>Dates are UTC</caption>
             <thead>
@@ -27,7 +27,7 @@
                     <tr>
                         <td><a href="/productions/@production.Id">@production.Title</a></td>
                         <td>@production.OriginalDate.ToString("yyyy-MM-dd")</td>
-                        <td>@(production.Archived ? "Archived" : "Active")</td>
+                        <td><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
                         <td>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
                     </tr>
                 }
@@ -35,7 +35,7 @@
         </table>
         </div>
     }
-    <p><a href="/companies/@CompanyId/productions/new">Create a production</a></p>
+    <p><a class="button" href="/companies/@CompanyId/productions/new">Create a production</a></p>
 }
 
 @code {

@@ -177,6 +177,7 @@ public static class AppSetup
 
         app.MapRazorComponents<App>();
         app.MapAccountEndpoints();
+        app.MapTheme();
         app.MapGet("/health/live", () => Results.Text("Healthy"));
         app.MapGet("/health/ready", async (AppDbContext db, DataDirectory directory, EnvelopeCipher key, CancellationToken token) =>
             await ReadinessCheck.IsReadyAsync(db, directory, key, token)
