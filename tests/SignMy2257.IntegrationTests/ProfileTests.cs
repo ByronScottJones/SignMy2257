@@ -84,7 +84,16 @@ public sealed class ProfileTests : IDisposable
         html.Should().Contain("Changes saved.").And.Contain($">{shownAfter}</td>").And.NotContain($">{shown}</td>")
             .And.NotContain("Save changes");
 
-        html = await PostAsync(browser, $"delete-{kind}", new() { ["Delete"] = id.ToString() });
+        // Delete leads to a confirmation that names the entry; nothing is removed until it is confirmed.
+        html.Should().Contain($"href=\"profile?delete={id}#{kind}\"").And.NotContain("cannot be undone");
+        var deletePage = $"/profile?delete={id}";
+        var asked = WebUtility.HtmlDecode(await (await browser.GetAsync(deletePage)).Content.ReadAsStringAsync());
+        asked.Should().Contain("This cannot be undone.").And.Contain("Cancel").And.Contain(shownAfter);
+        (await ServiceAsync<AppDbContext, int>(db => db.ProfileEntries.CountAsync())).Should().Be(1);
+
+        html = await PostAsync(browser, $"delete-{kind}", new() { ["Delete"] = id.ToString() }, deletePage);
+        // Sending it again, as with the back button, is harmless.
+        await PostAsync(browser, $"delete-{kind}", new() { ["Delete"] = id.ToString() }, deletePage);
 
         html.Should().Contain("Deleted.").And.NotContain(shownAfter + "</td>");
         (await ServiceAsync<AppDbContext, int>(db => db.ProfileEntries.CountAsync())).Should().Be(0);
@@ -103,7 +112,34 @@ public sealed class ProfileTests : IDisposable
 
         Count(html, "id=\"entry-StageName-Value\"").Should().Be(1);
         Count(html, "<table class=\"grid\"").Should().Be(1);
-        Count(html, "name=\"Delete\"").Should().Be(3);
+        Count(html, "href=\"profile?delete=").Should().Be(3);
+    }
+
+    [Fact]
+    public async Task Entries_EveryKind_AllowsSeveralRecordsPerAccount()
+    {
+        await SignedInAsync();
+        var user = await UserIdAsync("person@example.com");
+        (ContactKind Kind, ContactValue Value)[] entries =
+        [
+            (ContactKind.Email, new("one@example.org")),
+            (ContactKind.Email, new("two@example.org")),
+            (ContactKind.Phone, new("+15550100100")),
+            (ContactKind.Phone, new("+15550100101")),
+            // Several accounts on one platform, and one account name on several platforms.
+            (ContactKind.SocialLink, new("first", "SiteOne")),
+            (ContactKind.SocialLink, new("second", "SiteOne")),
+            (ContactKind.SocialLink, new("first", "SiteTwo")),
+        ];
+
+        foreach (var (kind, value) in entries)
+        {
+            (await ServiceAsync<ProfileService, Result>(p => p.AddAsync(user, kind, value, default)))
+                .Outcome.Should().Be(Outcome.Ok);
+        }
+
+        (await ServiceAsync<ProfileService, IReadOnlyList<ProfileItem>>(p => p.ListAsync(user, default)))
+            .Select(i => (i.Kind, i.Value)).Should().BeEquivalentTo(entries);
     }
 
     [Fact]

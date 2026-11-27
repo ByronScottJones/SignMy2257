@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/profile-delete-confirm: confirm profile deletions
+
+- Written: 2026-11-27T22:55:34Z
+- Branch: `feature/profile-delete-confirm`, base `feature/profile-grid`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Asked for confirmation, naming the entry, before deleting it
+  - Added a test that every kind of entry allows several records per account
+- Spec and docs: REQ-PROFILE-2, REQ-PROFILE-5, D-27 to D-29; `HANDOFF.md` decisions closed, H-17 added, H-16 unblocked
+- Verification: 104 unit and 267 integration tests passed twice; whitespace formatting and Markdown lint passed. Chrome desktop in a window about 400 pixels wide, dark mode: ask, cancel, and confirm. Not run: a phone, other browsers, screen reader
+- Notes: none
+
 ## feature/profile-grid: profile entries in a grid
 
 - Written: 2026-11-27T22:47:59Z

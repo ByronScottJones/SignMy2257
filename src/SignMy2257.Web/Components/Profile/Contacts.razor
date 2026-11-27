@@ -25,51 +25,64 @@
         {
             <Errors Items="errors" />
         }
+        @{
+            var doomed = entries.FirstOrDefault(i => i.Id == Delete);
+        }
+        @* Always present, so that sending it twice finds the form even after the entry has gone. *@
+        <form method="post" class="plain" @formname="@($"delete-{section.Kind}")" @onsubmit="() => DeleteAsync(section.Kind)">
+            <AntiforgeryToken />
+            @if (doomed is not null)
+            {
+                <div class="confirm" role="group" aria-labelledby="@($"confirm-{section.Kind}")">
+                    <p id="@($"confirm-{section.Kind}")">Delete <strong>@Describe(doomed)</strong>? This cannot be undone.</p>
+                    <input type="hidden" name="Delete" value="@doomed.Id" />
+                    <button type="submit">Yes, delete it</button>
+                    <a class="button secondary" href="profile#@section.Kind">Cancel</a>
+                </div>
+            }
+        </form>
         @if (entries.Count == 0)
         {
             <p class="muted">None yet.</p>
         }
         else
         {
-            <form method="post" class="plain" @formname="@($"delete-{section.Kind}")" @onsubmit="() => DeleteAsync(section.Kind)">
-                <AntiforgeryToken />
-                <div class="table grid-box">
-                    <table class="grid" aria-labelledby="@($"heading-{section.Kind}")">
-                        <thead>
-                            <tr>
-                                @foreach (var column in Columns(section.Kind))
-                                {
-                                    <th scope="col">@column</th>
-                                }
-                                <th scope="col" class="actions-column">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in entries)
+            <div class="table grid-box">
+                <table class="grid" aria-labelledby="@($"heading-{section.Kind}")">
+                    <thead>
+                        <tr>
+                            @foreach (var column in Columns(section.Kind))
                             {
-                                <tr class="@(item.Id == editing?.Id ? "editing" : null)">
-                                    @if (section.Kind == ContactKind.SocialLink)
-                                    {
-                                        <td data-label="Platform">@item.Value.Platform</td>
-                                        <td data-label="Account name">@item.Value.Value</td>
-                                        <td class="long" data-label="Web address">@item.Value.Url</td>
-                                    }
-                                    else
-                                    {
-                                        <td class="long">@item.Value.Value</td>
-                                    }
-                                    <td class="actions-column">
-                                        <a class="button secondary" href="profile?edit=@(item.Id)#@section.Kind"
-                                           aria-label="Edit @Describe(item)">Edit</a>
-                                        <button type="submit" class="secondary" name="Delete" value="@item.Id"
-                                                aria-label="Delete @Describe(item)">Delete</button>
-                                    </td>
-                                </tr>
+                                <th scope="col">@column</th>
                             }
-                        </tbody>
-                    </table>
-                </div>
-            </form>
+                            <th scope="col" class="actions-column">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in entries)
+                        {
+                            <tr class="@(item.Id == editing?.Id || item.Id == Delete ? "selected" : null)">
+                                @if (section.Kind == ContactKind.SocialLink)
+                                {
+                                    <td data-label="Platform">@item.Value.Platform</td>
+                                    <td data-label="Account name">@item.Value.Value</td>
+                                    <td class="long" data-label="Web address">@item.Value.Url</td>
+                                }
+                                else
+                                {
+                                    <td class="long">@item.Value.Value</td>
+                                }
+                                <td class="actions-column">
+                                    <a class="button secondary" href="profile?edit=@(item.Id)#@section.Kind"
+                                       aria-label="Edit @Describe(item)">Edit</a>
+                                    <a class="button secondary" href="profile?delete=@(item.Id)#@section.Kind"
+                                       aria-label="Delete @Describe(item)">Delete</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
         @* One form for the kind: it adds a new entry, or changes the one chosen with Edit. *@
         @{
@@ -105,6 +118,7 @@
 
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "edit")] private Guid? Edit { get; set; }
+    [SupplyParameterFromQuery(Name = "delete")] private Guid? Delete { get; set; }
     [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
     [SupplyParameterFromQuery(Name = "kind")] private string? DoneKind { get; set; }
 

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:47:59Z
+- Last reviewed against the code: 2026-11-27T22:55:34Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -64,10 +64,10 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | ID | Requirement |
 | --- | --- |
 | REQ-PROFILE-1 | Every account, whether used to produce or to perform, MUST have a profile holding that person's own information: contact details, saved photos and details, and security settings, each reached from the profile. |
-| REQ-PROFILE-2 | A person MUST be able to add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, up to the limits in section 4, each stored as its own encrypted record belonging to the account. Only that account may see or change them. |
+| REQ-PROFILE-2 | A person MUST be able to add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, up to the limits in section 4, each stored as its own encrypted record belonging to the account. Every kind MUST allow several records per account, including several social accounts on one platform and one account name on several platforms; only an exact repeat, ignoring case, is refused. Only that account may see or change them. |
 | REQ-PROFILE-3 | Profile email addresses and phone numbers MUST NOT be used to sign in or to send messages, and MUST NOT be put on records. The sign-in address stays separate. |
 | REQ-PROFILE-4 | Profile stage names and social links MAY fill a performer form, only when the performer chooses, for the performer to check before signing. |
-| REQ-PROFILE-5 | Saved entries of each kind MUST be shown in a grid with `Edit` and `Delete` for each row. Entry fields MUST NOT be repeated per entry: each kind has one form, which adds an entry, or changes the one chosen with `Edit` (`?edit={id}`) and offers `Cancel`. A successful change redirects, so reloading does not repeat it; a refused one keeps what was typed. In a narrow space each row MUST stack, keeping its actions visible without sideways scrolling. |
+| REQ-PROFILE-5 | Saved entries of each kind MUST be shown in a grid with `Edit` and `Delete` for each row. Entry fields MUST NOT be repeated per entry: each kind has one form, which adds an entry, or changes the one chosen with `Edit` (`?edit={id}`) and offers `Cancel`. `Delete` MUST first ask for confirmation, naming the entry and saying it cannot be undone (`?delete={id}`), with `Cancel`; only the confirmation removes it, and sending that again is harmless. A successful change redirects, so reloading does not repeat it; a refused one keeps what was typed. In a narrow space each row MUST stack, keeping its actions visible without sideways scrolling. |
 
 ### Producers and productions
 
@@ -715,3 +715,6 @@ be used.
 | D-24 | Declining browser storage ends the visit | Owner decision | Setting necessary cookies without asking; partial use | The site cannot be used, only read about, without accepting |
 | D-25 | A person's own information, including security settings, is in one user profile | Owner decision, for producers and performers alike | Separate security and performer pages | The security page moved to `/profile/security` |
 | D-26 | Profile contacts are stored only; stage names and social links may fill a performer form | Owner decision; addresses and numbers are unverified | Using them to sign in or send messages | The sign-in address is managed separately |
+| D-27 | Deleting a profile entry needs confirmation | Owner decision; it cannot be undone | Immediate deletion | One more step to delete |
+| D-28 | Social platform and account names cannot contain commas | Owner decision; the performer form separates the parts with commas | Changing the performer form | A name containing a comma cannot be entered |
+| D-29 | A lawyer reviews the statement wording before any real data | Owner decision | Review at launch; no review | Real use waits for the review |
