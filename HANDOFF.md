@@ -15,7 +15,8 @@
 
 ## Resume here
 
-Continue H-2 with image uploads (REQ-IMG), after the decisions below:
+Continue H-2 with image uploads (REQ-IMG). The decisions below are needed before
+signing and PDF generation:
 
 ```bash
 git switch feature/invitations
