@@ -121,6 +121,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PDF-5 | PDFs are immutable, with one per submission, and the SHA-256 of each is stored. They are never regenerated; a correction needs a new signed submission. |
 | REQ-PDF-6 | The file name MUST be `{participationId}_{yyyyMMddTHHmmssfffZ}.pdf` and MUST NOT contain personal data. |
 | REQ-PDF-7 | The producer, co-producers, and the performer's account MAY download it, subject to access rules. |
+| REQ-PDF-8 | Each PDF MUST carry a QR code holding the link `{PublicBaseUrl}/record/{submissionId}`. Without signing in, that page MUST show only the production title, the date of original production, and the primary producer's legal name, as signed. A signed-in member of a producer company on the production MUST be sent to the production page; any other signed-in visitor sees the same three values. A record that does not exist or has been deleted is not found. |
 
 ### Plans, payments, and messaging
 
@@ -238,6 +239,7 @@ days; there is no producer branding.
 | `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
+| `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
 | `/me` | Performer account |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}` |
@@ -600,3 +602,4 @@ be used.
 | D-18 | Performer accounts can save and reuse identity images | Less repeated uploading | Upload on every form | The service holds images outside any production |
 | D-19 | The retention period is configuration, 365 days by default | Operators can match their obligations | Fixed period | Shortening it affects existing productions, after warnings |
 | D-20 | Generate PDFs with KillerPdf.Engine | Owner decision; permissive for this use | QuestPDF | A young library with a large unused OCR dependency |
+| D-21 | A scanned record shows the production title, date, and primary producer to anyone | Owner decision: identifies a document without performer details | Record number and status only; sign-in required | Anyone with the code learns which producer made which production |

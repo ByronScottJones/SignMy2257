@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T18:19:08Z
+- Updated: 2026-11-27T18:25:29Z
 - In flight: H-2 on `feature/images`. A performer can upload and adjust photos,
   sign, and submit; the producer can view the record and download the PDF.
   Review, performer accounts, and retention remain.
@@ -62,7 +62,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-9 | Put a QR code on each PDF that opens the record online: the record page for a signed-in producer member, otherwise a limited summary. Requested by the owner. QRCoder is already a dependency | Check a printed or copied record against the service | The requirement is in `ENGINEERING.md`; a scanned code opens the right page for each kind of visitor; the summary shows only what the decision below allows | The summary decision; H-2 step 1 for review status | 2026-11-27T18:19:08Z |
+| H-9 | Add the QR code and its public summary page to PDF records. QRCoder is already a dependency. Records generated earlier stay without a code | Requested by the owner | REQ-PDF-8 verified | Nothing | 2026-11-27T18:25:29Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -79,12 +79,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
-
-Decision for H-9:
-
-| Question | Options | Recommendation | Updated |
-| --- | --- | --- | --- |
-| What does someone who is not signed in see after scanning a record's QR code? | Record ID, signing date, and review status; the same plus producer and production names; nothing beyond a sign-in page | Record ID, signing date, and review status only. A code can be photographed, and names would reveal who took part in what. Say how deleted records appear, and keep the link working only on the configured public address | 2026-11-27T18:19:08Z |
 
 ## Known issues, risks, and unverified areas
 
