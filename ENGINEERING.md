@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T16:59:40Z
+- Last reviewed against the code: 2026-11-27T17:08:26Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -217,9 +217,11 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-UI-4 | Both variants MUST meet REQ-A11Y-1, including contrast and visible focus, and MUST work from 320 pixels wide without horizontal page scrolling. |
 | REQ-UI-5 | Styles, fonts, and images MUST be served by the application, with no external hosts, within the content security policy. |
 
-The product is shown as `Sign My 2257`. The logo mark is `wwwroot/logo-mark.svg`,
-also the page icon, and the mark with the name is `wwwroot/logo.svg`. The theme
-lives in `wwwroot/app.css`. The choice in REQ-UI-3 is a `theme` cookie lasting 365
+The product is shown as `Sign My 2257`. The owner's logo mark is
+`wwwroot/logo-mark.png`, shown on a white tile, with a small copy in
+`wwwroot/favicon.png`; the name beside it is page text. The logo MUST NOT name or
+imitate a government agency (see REQ-PDF-4). The theme lives in
+`wwwroot/app.css`. The choice in REQ-UI-3 is a `theme` cookie lasting 365
 days; there is no producer branding.
 
 ## 3. External interfaces

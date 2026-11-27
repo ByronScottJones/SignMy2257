@@ -22,6 +22,9 @@
     --color-warning: light-dark(#8a5a00, #f0c05a);
     --color-warning-surface: light-dark(#fdf4e0, #2e2412);
 
+    /* The logo artwork is drawn for a white background in both variants. */
+    --color-logo-tile: #ffffff;
+
     --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --font-code: ui-monospace, "SF Mono", Consolas, monospace;
 
@@ -92,6 +95,7 @@ code { font-family: var(--font-code); overflow-wrap: anywhere; }
 }
 
 .brand img { display: block; }
+.logo { max-width: 100%; height: auto; padding: var(--space-1); background: var(--color-logo-tile); border-radius: var(--radius); }
 .site-header button { margin: 0; padding: var(--space-1) var(--space-3); }
 
 .bar a:not(.brand) {

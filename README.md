@@ -28,8 +28,8 @@ confirmation, and messages such as invitations and password resets are written t
 ## Appearance
 
 Colors, fonts, spacing, and shape are named values at the top of
-`src/SignMy2257.Web/wwwroot/app.css`. The logos are `logo-mark.svg` and
-`logo.svg` beside it.
+`src/SignMy2257.Web/wwwroot/app.css`. The logo is `logo-mark.png` and the page
+icon `favicon.png` beside it.
 
 ## Test
 

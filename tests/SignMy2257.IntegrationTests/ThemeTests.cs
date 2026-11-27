@@ -58,8 +58,8 @@ public sealed partial class ThemeTests : IDisposable
     }
 
     [Theory]
-    [InlineData("/logo-mark.svg", "image/svg+xml")]
-    [InlineData("/logo.svg", "image/svg+xml")]
+    [InlineData("/logo-mark.png", "image/png")]
+    [InlineData("/favicon.png", "image/png")]
     [InlineData("/app.css", "text/css")]
     public async Task Theme_Assets_AreServedByTheApplication(string path, string type)
     {

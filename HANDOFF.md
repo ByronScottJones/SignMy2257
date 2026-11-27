@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T16:59:40Z
+- Updated: 2026-11-27T17:08:26Z
 - In flight: H-2 on `feature/productions` (stacked on `feature/foundation`).
   Productions and the retention period setting are built.
 - Verified 2026-11-27: 35 unit and 104 integration tests passed; whitespace
@@ -39,7 +39,7 @@ are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:59:40Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:08:26Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
@@ -68,6 +68,9 @@ None.
 - Hosting and SMTP delivery terms for adult-industry use are unchecked.
 - Nothing deletes expired productions yet, although pages show the date.
 - Review status is not part of the PDF, so downloaded copies do not show it.
+- The logo is a raster crop of artwork supplied by the owner (550 by 480). A
+  vector original would be sharper at large sizes; its usage rights were not
+  checked.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 
