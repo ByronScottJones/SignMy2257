@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using SignMy2257.Core;
 
 namespace SignMy2257.Infrastructure;
 
@@ -30,6 +31,9 @@ public sealed class SignMyOptions
     public string? AdminEmail { get; set; }
     public string? TrustedProxies { get; set; }
     public SmtpOptions Smtp { get; set; } = new();
+
+    /// <summary>Days after its last update that a production is deleted.</summary>
+    public int RetentionDays { get; set; } = Retention.DefaultDays;
 
     /// <summary>False when no SMTP server is set, which validation allows only in development.</summary>
     public bool EmailDeliveryEnabled => !string.IsNullOrWhiteSpace(Smtp.Host);
@@ -67,6 +71,11 @@ public sealed class SignMyOptions
         if (SplitProxies().Any(p => ParseNetwork(p) is null))
         {
             Fail(nameof(TrustedProxies), "must list addresses or CIDR ranges separated by commas.");
+        }
+
+        if (RetentionDays is < Retention.MinDays or > Retention.MaxDays)
+        {
+            Fail(nameof(RetentionDays), $"must be {Retention.MinDays} to {Retention.MaxDays}.");
         }
 
         var hasHost = !string.IsNullOrWhiteSpace(Smtp.Host);

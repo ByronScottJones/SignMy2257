@@ -40,6 +40,41 @@ public sealed class OrgInvitation
     public DateTime? UsedUtc { get; set; }
 }
 
+public enum ProducerRole
+{
+    Primary = 0,
+    CoProducer = 1,
+}
+
+public sealed class Production
+{
+    public Guid Id { get; set; }
+    public required string Title { get; set; }
+    public required string Identifier { get; set; }
+    public DateOnly OriginalDate { get; set; }
+    public required string LocationProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+
+    /// <summary>The retention period counts from here (REQ-DATA-2).</summary>
+    public DateTime LastUpdateUtc { get; set; }
+
+    public DateTime? ArchivedUtc { get; set; }
+}
+
+public sealed class ProductionUrl
+{
+    public Guid ProductionId { get; set; }
+    public int Position { get; set; }
+    public required string Url { get; set; }
+}
+
+public sealed class ProductionProducer
+{
+    public Guid ProductionId { get; set; }
+    public Guid OrgId { get; set; }
+    public ProducerRole Role { get; set; }
+}
+
 public sealed class AuditEvent
 {
     public long Id { get; set; }

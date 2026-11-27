@@ -3,7 +3,7 @@ body { margin: 0; }
 header, main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
 header nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 label { display: block; font-weight: 600; margin-top: 0.75rem; }
-input, select { box-sizing: border-box; font: inherit; padding: 0.5rem; width: 100%; }
+input, select, textarea { box-sizing: border-box; font: inherit; padding: 0.5rem; width: 100%; }
 input[type="checkbox"] { width: auto; }
 button { font: inherit; margin-top: 1rem; padding: 0.5rem 1rem; }
 header button { margin-top: 0; }

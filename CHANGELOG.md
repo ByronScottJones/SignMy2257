@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/productions: productions and performer records
+
+- Written: 2026-11-27T16:46:20Z
+- Branch: `feature/productions`, base `feature/foundation`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Specified saved performer images, review status, naming co-producers at signing, removal of original images, and a configurable retention period
+  - Added productions: create, edit, archive, restore, company authorization, encrypted location, deletion date, and `SignMy2257__RetentionDays`
+  - Added a database migration (`AddProductions`)
+- Spec and docs: REQ-PROD-1, REQ-PROD-5, REQ-PERF-4, REQ-PERF-8, REQ-PERF-10, REQ-PERF-11, REQ-IMG-5 to REQ-IMG-7, REQ-DATA-1, REQ-DATA-2, REQ-DATA-8, D-15 to D-19
+- Verification: 35 unit and 74 integration tests passed; whitespace format and Markdown lint passed. Not run: browser check of the new pages
+- Notes: deletion itself is not built; the date is only displayed
+
 ## feature/foundation: rebuild the foundation
 
 - Written: 2026-11-27T16:17:34Z

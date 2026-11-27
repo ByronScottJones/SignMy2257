@@ -10,6 +10,7 @@ using SignMy2257.Infrastructure;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Persistence;
+using SignMy2257.Infrastructure.Productions;
 using SignMy2257.Infrastructure.Security;
 using SignMy2257.Infrastructure.Storage;
 using SignMy2257.Web.Components;
@@ -71,6 +72,7 @@ public static class AppSetup
         services.AddScoped<Outbox>();
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
+        services.AddScoped<ProductionService>();
         services.AddSingleton<EncryptedFileStore>();
         if (!options.EmailDeliveryEnabled)
         {

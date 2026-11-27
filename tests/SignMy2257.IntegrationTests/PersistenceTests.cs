@@ -76,6 +76,8 @@ public sealed class PersistenceTests : IDisposable
     [InlineData("SignMy2257:MasterKeyFile", "")]
     [InlineData("SignMy2257:TrustedProxies", "nonsense")]
     [InlineData("SignMy2257:RateLimitPerMinute", "0")]
+    [InlineData("SignMy2257:RetentionDays", "30")]
+    [InlineData("SignMy2257:RetentionDays", "soon")]
     public async Task Startup_InvalidSetting_FailsAndNamesTheKey(string key, string value)
     {
         var start = () => StartAsync((key, value));

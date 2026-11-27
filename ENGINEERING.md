@@ -1,8 +1,8 @@
 # SignMy2257 engineering specification
 
-- Status: partly built. Accounts, producer companies, storage, security, and
-  deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T16:44:18Z
+- Status: partly built. Accounts, producer companies, productions, storage,
+  security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
+- Last reviewed against the code: 2026-11-27T16:46:20Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.

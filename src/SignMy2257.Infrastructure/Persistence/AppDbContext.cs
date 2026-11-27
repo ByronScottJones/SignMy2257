@@ -11,6 +11,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProducerOrg> ProducerOrgs => Set<ProducerOrg>();
     public DbSet<OrgMember> OrgMembers => Set<OrgMember>();
     public DbSet<OrgInvitation> OrgInvitations => Set<OrgInvitation>();
+    public DbSet<Production> Productions => Set<Production>();
+    public DbSet<ProductionUrl> ProductionUrls => Set<ProductionUrl>();
+    public DbSet<ProductionProducer> ProductionProducers => Set<ProductionProducer>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -34,6 +37,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasOne<ProducerOrg>().WithMany().HasForeignKey(i => i.OrgId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ProductionUrl>(url =>
+        {
+            url.HasKey(u => new { u.ProductionId, u.Position });
+            url.HasOne<Production>().WithMany().HasForeignKey(u => u.ProductionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ProductionProducer>(producer =>
+        {
+            producer.HasKey(p => new { p.ProductionId, p.OrgId });
+            producer.HasIndex(p => p.OrgId);
+            // A production has exactly one primary producer (REQ-PROD-2).
+            producer.HasIndex(p => p.ProductionId).IsUnique().HasFilter($"\"Role\" = {(int)ProducerRole.Primary}");
+            producer.HasOne<Production>().WithMany().HasForeignKey(p => p.ProductionId).OnDelete(DeleteBehavior.Cascade);
+            // Removing a company must first deal with its productions.
+            producer.HasOne<ProducerOrg>().WithMany().HasForeignKey(p => p.OrgId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

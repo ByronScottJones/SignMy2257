@@ -390,6 +390,80 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("ProducerOrgs");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Production", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ArchivedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Identifier")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastUpdateUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LocationProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("OriginalDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Productions");
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProductionProducer", b =>
+                {
+                    b.Property<Guid>("ProductionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrgId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProductionId", "OrgId");
+
+                    b.HasIndex("OrgId");
+
+                    b.HasIndex("ProductionId")
+                        .IsUnique()
+                        .HasFilter("\"Role\" = 0");
+
+                    b.ToTable("ProductionProducers");
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProductionUrl", b =>
+                {
+                    b.Property<Guid>("ProductionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ProductionId", "Position");
+
+                    b.ToTable("ProductionUrls");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -512,6 +586,30 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProductionProducer", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
+                        .WithMany()
+                        .HasForeignKey("OrgId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.Production", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProductionUrl", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.Production", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

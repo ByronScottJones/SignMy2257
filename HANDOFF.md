@@ -2,33 +2,43 @@
 
 ## Status
 
-- Updated: 2026-11-27T16:39:10Z
-- In flight: none. The foundation (H-1) is on `feature/foundation`.
-- Verified 2026-11-27: 19 unit and 64 integration tests passed; whitespace
+- Updated: 2026-11-27T16:46:20Z
+- In flight: H-2 on `feature/productions` (stacked on `feature/foundation`).
+  Productions and the retention period setting are built.
+- Verified 2026-11-27: 35 unit and 74 integration tests passed; whitespace
   formatting and Markdown lint passed.
-  The owner ran the full `dotnet format` check, built the arm64 container image
-  with Podman, and started the application locally.
-  The owner confirmed a passkey and an authenticator code in a real browser.
-- Not verified: see H-7.
+- The owner confirmed passkeys and authenticator codes in a real browser, ran the
+  full `dotnet format` check, and built the arm64 image on the foundation branch.
+- Not verified: see H-7. The production pages have not been tried in a browser.
 
 ## Resume here
 
-Complete H-7, then start H-2:
+Continue H-2 with performer invitations (REQ-PERF-1, REQ-PERF-2):
 
 ```bash
-git switch feature/foundation
+git switch feature/productions
 dotnet test SignMy2257.slnx
 ```
 
 ## In progress
 
-No other branch is in progress. Prototype edits made before the rebuild are in
-the Git stash. `ENGINEERING_PROMPT.md`, `Full_Chat_History.md`, `TODO_LIST.md`,
-and `assets/` are untracked.
+H-2, in this order. Done: productions (REQ-PROD-1, REQ-PROD-2), deletion date
+display, `RetentionDays`. Remaining:
+
+1. Performer invitations and the submission form with performer fields.
+2. Image uploads, `OriginalImageDays`, and image removal (REQ-IMG).
+3. Drawn signature and PDF generation (REQ-SIG, REQ-PDF).
+4. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
+5. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
+6. Retention warnings, deletion, and ZIP download (REQ-DATA).
+
+Prototype edits made before the rebuild are in the Git stash.
+`ENGINEERING_PROMPT.md`, `Full_Chat_History.md`, `TODO_LIST.md`, and `assets/`
+are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:39:10Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:46:20Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
@@ -54,6 +64,10 @@ None.
 - Confirm QuestPDF license eligibility.
 - HEIC support on amd64 and arm64 is unproven.
 - Hosting and SMTP delivery terms for adult-industry use are unchecked.
+- Nothing deletes expired productions yet, although pages show the date.
+- Review status is not part of the PDF, so downloaded copies do not show it.
+- Saved performer images will be held with no expiry; cover this in the privacy
+  policy.
 
 ## Environment and access notes
 
@@ -61,8 +75,8 @@ None.
 - In the macOS command sandbox, build with `-m:1`; set
   `DOTNET_hostBuilder__reloadConfigOnChange=false` to run the application there.
   Full `dotnet format` and Docker do not run in it.
-- Repository visibility was not checked. If public, review the commit email
-  setting and untracked files before pushing.
+- The GitHub repository is private, and the owner accepts the commit email
+  address (confirmed by the owner 2026-11-27). Nothing has been pushed.
 
 ## Cleanup debt
 

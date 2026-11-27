@@ -7,8 +7,9 @@ custodian of their own records.
 ## Status
 
 Under development; do not use it with real data. Accounts, passkeys, producer
-companies, and encrypted storage exist. Productions, performer submissions,
-signatures, PDF generation, plans, and administration are not built yet.
+companies, productions, and encrypted storage exist. Performer submissions,
+signatures, PDF generation, deletion, plans, and administration are not built
+yet.
 
 ## Run for development
 
@@ -47,7 +48,9 @@ npx --yes markdownlint-cli2 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGE
 2. Set `SIGNMY_DOMAIN`, `SIGNMY_SMTP_HOST`, `SIGNMY_SMTP_FROM`, and
    `SIGNMY_ADMIN_EMAIL`, plus `SIGNMY_SMTP_USERNAME` if the server needs a
    password, which goes in `secrets/smtp_password`.
-3. Run `docker compose up -d --build`.
+3. Optionally set `SIGNMY_RETENTION_DAYS` (default 365, at least 31): the days
+   after its last update that a production is due for deletion.
+4. Run `docker compose up -d --build`.
 
 **Back up `secrets/master.key` somewhere separate. Without it the stored records
 cannot be read.**
