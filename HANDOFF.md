@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T20:57:59Z
+- Updated: 2026-11-27T20:58:16Z
 - In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
   and resubmission work. Performer accounts and retention remain. The review work
   on `feature/review` is complete.
@@ -89,7 +89,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T20:57:59Z.
+Updated: 2026-11-27T20:58:16Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -101,8 +101,10 @@ Updated: 2026-11-27T20:57:59Z.
   performer accounts exist; the producer can download it.
 - If the process stops between writing a submission's files and committing it,
   the encrypted files remain with nothing referring to them.
-- A QR code holds the public base URL, so changing that URL breaks the codes in
-  existing records. Settle the address before real records are made.
+- A QR code holds the public base URL. Real records must be made with
+  `https://signmy2257.com` (D-22), which must then keep serving them. DNS, the
+  certificate, and a deployment at that address have not been set up or checked
+  here.
 - Anyone holding a record's code or link sees the production title, date, and
   primary producer (D-21). Cover this in the privacy policy and statement review.
 - The QR code has not been scanned with a phone camera or from paper.
@@ -131,7 +133,7 @@ Updated: 2026-11-27T20:57:59Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-27T18:16:19Z.
+Updated: 2026-11-27T20:58:16Z.
 
 - The owner pushes, or asks for a push. Nothing has been pushed, so this work
   exists only in the local repository.
@@ -139,6 +141,8 @@ Updated: 2026-11-27T18:16:19Z.
   address (confirmed by the owner 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
   Git). Deployment secrets are read from files in `secrets/` (ignored by Git).
+- The official domain is `signmy2257.com`; deploy with
+  `SIGNMY_DOMAIN=signmy2257.com`.
 - The owner may self-host the SMTP server.
 - In the macOS command sandbox, build with `-m:1`; set
   `DOTNET_hostBuilder__reloadConfigOnChange=false` to run the application there.

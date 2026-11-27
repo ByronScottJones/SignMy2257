@@ -55,6 +55,8 @@ npx --yes markdownlint-cli2 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGE
 2. Set `SIGNMY_DOMAIN`, `SIGNMY_SMTP_HOST`, `SIGNMY_SMTP_FROM`, and
    `SIGNMY_ADMIN_EMAIL`, plus `SIGNMY_SMTP_USERNAME` if the server needs a
    password, which goes in `secrets/smtp_password`.
+   The official service uses `SIGNMY_DOMAIN=signmy2257.com`. The domain is
+   printed into each record's QR code, so choose it before making real records.
 3. Optionally set `SIGNMY_RETENTION_DAYS` (default 365, at least 31), the days
    after its last update that a production is due for deletion, and
    `SIGNMY_ORIGINAL_IMAGE_DAYS` (default 30), the days after submission that

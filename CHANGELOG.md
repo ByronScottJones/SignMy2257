@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## feature/review: review, rejection, and resubmission
 
-- Written: 2026-11-27T20:57:59Z
+- Written: 2026-11-27T20:58:16Z
 - Branch: `feature/review`, base `feature/record-qr`
 - Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
 - What it did:
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Rate limited review actions with other invitation actions
   - Added a database migration (`AddReview`)
   - Added `HANDOFF.md` items H-10 (message opt-out), H-11 (storage acceptance), and H-12 (PDF image grid)
+  - Recorded the official domain, `signmy2257.com` (decision D-22)
 - Spec and docs: REQ-PROD-5, REQ-PERF-7, section 5, routes, README
 - Verification: 73 unit and 211 integration tests passed five times in a row; whitespace formatting and Markdown lint passed. Not run: any browser check of the new pages
 - Notes: H-2 step 1 removed from `HANDOFF.md`

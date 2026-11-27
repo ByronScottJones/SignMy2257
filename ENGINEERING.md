@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T20:57:59Z
+- Last reviewed against the code: 2026-11-27T20:58:16Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -628,3 +628,4 @@ be used.
 | D-19 | The retention period is configuration, 365 days by default | Operators can match their obligations | Fixed period | Shortening it affects existing productions, after warnings |
 | D-20 | Generate PDFs with KillerPdf.Engine | Owner decision; permissive for this use | QuestPDF | A young library with a large unused OCR dependency |
 | D-21 | A scanned record shows the production title, date, and primary producer to anyone | Owner decision: identifies a document without performer details | Record number and status only; sign-in required | Anyone with the code learns which producer made which production |
+| D-22 | The official domain is `signmy2257.com`, so the production public base URL is `https://signmy2257.com` | Owner decision | None | Record QR codes hold this address, so it must keep serving them |
