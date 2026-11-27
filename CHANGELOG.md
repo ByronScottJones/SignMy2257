@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Update 2026-11-27T16:27:30Z: the owner ran full `dotnet format`, an arm64 image build, and a local start; cache headers now match what antiforgery sets
 - Update 2026-11-27T16:27:48Z: accounts skip email confirmation when no SMTP server is configured (REQ-AUTH-1); 19 unit and 59 integration tests passed
 - Update 2026-11-27T16:34:40Z: passkeys failed in real browsers because `Referrer-Policy: no-referrer` made forms post `Origin: null`; the policy is now `same-origin`. Authenticator setup shows a QR code (QRCoder 1.6.0, MIT). Software authenticator tests cover passkey registration and sign-in
+- Update 2026-11-27T16:39:10Z: the owner confirmed that passkey and authenticator code setup work in a real browser
 - Notes: configuration file watching and parallel MSBuild hang or fail in the macOS command sandbox; remaining checks are H-7 in `HANDOFF.md`
 
 ## docs/engineering-spec: specification for the hosted multi-producer service
