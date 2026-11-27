@@ -157,6 +157,8 @@ input, select, textarea {
 }
 
 textarea { resize: vertical; }
+.check { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; }
+.check input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent); }
 input::placeholder { color: var(--color-muted); }
 [aria-invalid="true"] { border: 2px solid var(--color-danger); }
 fieldset:disabled :is(input, select, textarea) { background: var(--color-page); color: var(--color-muted); }

@@ -260,6 +260,41 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditEvents");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Invitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ParticipationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RevokedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UsedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipationId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("Invitations");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgInvitation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -350,6 +385,32 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasIndex("NextAttemptUtc");
 
                     b.ToTable("Outbox");
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Participation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LabelProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ProductionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("State")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductionId");
+
+                    b.ToTable("Participations");
                 });
 
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProducerOrg", b =>
@@ -566,6 +627,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Invitation", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.Participation", null)
+                        .WithMany()
+                        .HasForeignKey("ParticipationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgInvitation", b =>
                 {
                     b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
@@ -586,6 +656,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Participation", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.Production", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

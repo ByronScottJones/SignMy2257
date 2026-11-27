@@ -43,21 +43,12 @@ public sealed record ProductionDetails
         {
             errors.Add(new(nameof(Urls), $"Enter at most {MaxUrls} URLs."));
         }
-        else if (Urls.Any(url => !IsWebUrl(url)))
+        else if (Urls.Any(url => !WebUrl.IsValid(url)))
         {
             errors.Add(new(nameof(Urls), "Each URL must be an absolute http or https address of at most 2,000 characters."));
         }
 
         return errors;
-    }
-
-    private static bool IsWebUrl(string value)
-    {
-        var errors = new List<ValidationError>();
-        TextRules.Check(errors, nameof(Urls), "URL", value, 1, 2000);
-        return errors.Count == 0
-            && Uri.TryCreate(value, UriKind.Absolute, out var url)
-            && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
     }
 }
 

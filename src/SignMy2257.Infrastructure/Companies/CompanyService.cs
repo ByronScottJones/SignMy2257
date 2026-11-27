@@ -58,16 +58,19 @@ public sealed class CompanyService(
         }
 
         var org = await db.ProducerOrgs.AsNoTracking().SingleAsync(o => o.Id == orgId, cancellationToken).ConfigureAwait(false);
-        return new CompanyView(org.Id, role.Value, new CompanyDetails
-        {
-            LegalName = org.LegalName,
-            ContactLegalName = org.ContactLegalName,
-            CustodianName = org.CustodianName,
-            CustodianTitle = org.CustodianTitle,
-            Address = Open(org.AddressProtected, org.Id, "address"),
-            CustodianAddress = Open(org.CustodianAddressProtected, org.Id, "custodian-address"),
-        });
+        return new CompanyView(org.Id, role.Value, Details(org));
     }
+
+    /// <summary>Decrypts a company. Callers must already have authorized the reader.</summary>
+    internal CompanyDetails Details(ProducerOrg org) => new()
+    {
+        LegalName = org.LegalName,
+        ContactLegalName = org.ContactLegalName,
+        CustodianName = org.CustodianName,
+        CustodianTitle = org.CustodianTitle,
+        Address = Open(org.AddressProtected, org.Id, "address"),
+        CustodianAddress = Open(org.CustodianAddressProtected, org.Id, "custodian-address"),
+    };
 
     public async Task<Result> CreateAsync(Guid userId, CompanyDetails details, CancellationToken cancellationToken)
     {

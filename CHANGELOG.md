@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/invitations: performer invitations and field checks
+
+- Written: 2026-11-27T17:14:11Z
+- Branch: `feature/invitations`, base `feature/productions`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added performer invitations: create, copy once, reissue, revoke, expiry, hashed tokens, encrypted producer reference, and rate limiting
+  - Added the invitation page naming the producers and production, and the performer fields with validation; it saves nothing yet
+  - Required performers to be 18 both on the production date and on the day of submission
+  - Added a database migration (`AddInvitations`)
+- Spec and docs: REQ-PERF-1, REQ-PERF-2, section 4
+- Verification: 58 unit and 115 integration tests passed. Not run: browser check of the new pages
+- Notes: invitation email is left to H-3
+
 ## feature/productions: productions and performer records
 
 - Written: 2026-11-27T16:46:20Z

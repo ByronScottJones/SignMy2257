@@ -73,6 +73,7 @@ public static class AppSetup
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
         services.AddScoped<ProductionService>();
+        services.AddScoped<InvitationService>();
         services.AddSingleton<EncryptedFileStore>();
         if (!options.EmailDeliveryEnabled)
         {
@@ -232,6 +233,9 @@ public static class AppSetup
     // Sign-in, registration, reset, and invitation actions (REQ-SEC-7).
     private static bool IsRateLimited(HttpRequest request) =>
         request.Path.StartsWithSegments("/join")
+        || request.Path.StartsWithSegments("/invite")
+        || (HttpMethods.IsPost(request.Method)
+            && request.Path.Value?.EndsWith("/performers", StringComparison.OrdinalIgnoreCase) == true)
         || (HttpMethods.IsPost(request.Method)
             && (request.Path.StartsWithSegments("/account")
                 || (request.Path.StartsWithSegments("/companies") && request.Path.Value?.EndsWith("/members", StringComparison.OrdinalIgnoreCase) == true)));

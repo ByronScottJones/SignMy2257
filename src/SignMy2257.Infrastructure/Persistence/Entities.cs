@@ -75,6 +75,29 @@ public sealed class ProductionProducer
     public ProducerRole Role { get; set; }
 }
 
+public sealed class Participation
+{
+    public Guid Id { get; set; }
+    public Guid ProductionId { get; set; }
+
+    /// <summary>The producer's encrypted reference for the performer.</summary>
+    public required string LabelProtected { get; set; }
+
+    public ParticipationState State { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public sealed class Invitation
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? UsedUtc { get; set; }
+    public DateTime? RevokedUtc { get; set; }
+}
+
 public sealed class AuditEvent
 {
     public long Id { get; set; }

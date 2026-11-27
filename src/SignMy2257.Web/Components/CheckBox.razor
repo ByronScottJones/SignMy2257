@@ -1,0 +1,11 @@
+<label class="check">
+    <input type="checkbox" name="@($"{Prefix}.{Name}")" value="true" checked="@Checked" />
+    <span>@Label</span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Prefix { get; set; } = "Input";
+    [Parameter] public bool Checked { get; set; }
+}

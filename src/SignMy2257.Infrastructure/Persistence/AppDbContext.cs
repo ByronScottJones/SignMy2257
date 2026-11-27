@@ -14,6 +14,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Production> Productions => Set<Production>();
     public DbSet<ProductionUrl> ProductionUrls => Set<ProductionUrl>();
     public DbSet<ProductionProducer> ProductionProducers => Set<ProductionProducer>();
+    public DbSet<Participation> Participations => Set<Participation>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -52,6 +54,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             producer.HasOne<Production>().WithMany().HasForeignKey(p => p.ProductionId).OnDelete(DeleteBehavior.Cascade);
             // Removing a company must first deal with its productions.
             producer.HasOne<ProducerOrg>().WithMany().HasForeignKey(p => p.OrgId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Participation>(participation =>
+        {
+            participation.HasIndex(p => p.ProductionId);
+            participation.HasOne<Production>().WithMany().HasForeignKey(p => p.ProductionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Invitation>(invitation =>
+        {
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+            invitation.HasIndex(i => i.ParticipationId);
+            invitation.HasOne<Participation>().WithMany().HasForeignKey(i => i.ParticipationId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

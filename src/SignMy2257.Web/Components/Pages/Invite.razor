@@ -1,0 +1,131 @@
+@page "/invite/{Token}"
+@inject InvitationService Invitations
+@inject TimeProvider Time
+
+<PageTitle>Performer record</PageTitle>
+@if (invitation is null)
+{
+    <h1>Performer record</h1>
+    <div class="errors" role="alert"><p>This invitation link is not valid. Ask the producer for a new one.</p></div>
+}
+else
+{
+    <h1>Performer record</h1>
+    <div class="notice warning">
+        <p>This form is not finished yet: images and signing are still being built. Nothing you enter is saved. Use made-up details only.</p>
+    </div>
+    <section class="card" aria-labelledby="about">
+        <h2 id="about">Who is asking</h2>
+        @foreach (var (producer, index) in invitation.Producers.Select((p, i) => (p, i)))
+        {
+            <p>
+                <strong>@producer.LegalName</strong> (@(index == 0 ? "producer" : "co-producer"))<br />
+                @Format(producer.Address)<br />
+                Contact: @producer.ContactLegalName<br />
+                Custodian of records: @producer.CustodianName, @producer.CustodianTitle, @Format(producer.CustodianAddress)
+            </p>
+        }
+        <p>These companies can see what you submit. Co-producers added later can see it too.</p>
+        <h2>Production</h2>
+        <p>
+            <strong>@invitation.Production.Title</strong>
+            @if (invitation.Production.Identifier.Length > 0)
+            {
+                <text> (@invitation.Production.Identifier)</text>
+            }
+            <br />
+            Date of original production: @invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")<br />
+            Location: @invitation.Production.Location
+            @foreach (var url in invitation.Production.Urls)
+            {
+                <br />
+                <span>@url</span>
+            }
+        </p>
+    </section>
+    @if (passed)
+    {
+        <div class="notice" role="status">
+            <p>Your details passed the checks. Adding images and signing are not available yet, so nothing was saved or sent to the producer.</p>
+        </div>
+    }
+    <Errors Items="errors" />
+    <form method="post" @formname="performer" @onsubmit="Check">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>Your names</legend>
+            <Field Name="FirstName" Label="Legal first name" Value="@Input!.FirstName" Autocomplete="given-name" MaxLength="100" Required="false" Errors="errors" />
+            <CheckBox Name="NoFirstName" Label="I have no first name" Checked="Input.NoFirstName" />
+            <Field Name="MiddleName" Label="Middle name (optional)" Value="@Input.MiddleName" Autocomplete="additional-name" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="LastName" Label="Legal last name" Value="@Input.LastName" Autocomplete="family-name" MaxLength="100" Errors="errors" />
+            <Field Name="StageName" Label="Stage name" Value="@Input.StageName" MaxLength="100" Errors="errors" />
+            <TextArea Name="OtherNames" Label="Every other name you have used, one per line (maiden names, aliases, nicknames)" Value="@Input.OtherNames" Errors="errors" />
+            <CheckBox Name="NoOtherNames" Label="I have used no other name" Checked="Input.NoOtherNames" />
+        </fieldset>
+        <fieldset>
+            <legend>About you</legend>
+            <Field Name="DateOfBirth" Label="Date of birth (YYYY-MM-DD)" Value="@Input.DateOfBirth" Autocomplete="bday"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+            <AddressFields Name="Address" Legend="Home address" Value="Input.Address" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Identity document</legend>
+            <label for="IdType">Type of ID</label>
+            <select id="IdType" name="Input.IdType" required
+                    aria-invalid="@(errors.Any(e => e.Field == "IdType") ? "true" : null)"
+                    aria-describedby="@(errors.Any(e => e.Field == "IdType") ? "error-IdType" : null)">
+                <option value="">Choose one</option>
+                @foreach (var (value, label) in IdTypes)
+                {
+                    <option value="@value" selected="@(Input.IdType == value)">@label</option>
+                }
+            </select>
+            <Field Name="IdNumber" Label="ID number" Value="@Input.IdNumber" MaxLength="50" Errors="errors" />
+            <Field Name="IdCountry" Label="Issuing country code (two letters, such as US)" Value="@Input.IdCountry" MaxLength="2" Errors="errors" />
+            <Field Name="IdExpiry" Label="Expiry date (YYYY-MM-DD)" Value="@Input.IdExpiry"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Social media (optional)</legend>
+            <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
+        </fieldset>
+        <button type="submit">Check my details</button>
+    </form>
+}
+
+@code {
+    private static readonly (string Value, string Label)[] IdTypes =
+    [
+        (nameof(IdType.Passport), "Passport"),
+        (nameof(IdType.DriverLicense), "Driver license"),
+        (nameof(IdType.NationalId), "National ID card"),
+    ];
+
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
+
+    private OpenInvitation? invitation;
+    private IReadOnlyList<ValidationError> errors = [];
+    private bool passed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        invitation = await Invitations.OpenAsync(Token, HttpContext.RequestAborted);
+    }
+
+    private void Check()
+    {
+        if (invitation?.Production.OriginalDate is not { } produced)
+        {
+            return;
+        }
+
+        errors = Input!.ToDetails().Normalized().Validate(produced, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime));
+        passed = errors.Count == 0;
+    }
+
+    private static string Format(Address a) =>
+        string.Join(", ", new[] { a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country }.Where(part => part.Length > 0));
+}

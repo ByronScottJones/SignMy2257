@@ -52,24 +52,26 @@ public sealed class ProductionService(
             .Where(p => p.ProductionId == productionId && p.Role == ProducerRole.Primary)
             .Select(p => p.OrgId)
             .SingleAsync(cancellationToken).ConfigureAwait(false);
-        var urls = await db.ProductionUrls.Where(u => u.ProductionId == productionId)
-            .OrderBy(u => u.Position).Select(u => u.Url)
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new ProductionView(
             production.Id,
             primary,
             roles.Contains(ProducerRole.Primary),
             production.ArchivedUtc is not null,
             Due(production),
-            new ProductionDetails
-            {
-                Title = production.Title,
-                Identifier = production.Identifier,
-                OriginalDate = production.OriginalDate,
-                Location = cipher.Unprotect(production.LocationProtected, LocationContext(production.Id)),
-                Urls = urls,
-            });
+            await DetailsAsync(production, cancellationToken).ConfigureAwait(false));
     }
+
+    /// <summary>Reads and decrypts a production. Callers must already have authorized the reader.</summary>
+    internal async Task<ProductionDetails> DetailsAsync(Production production, CancellationToken cancellationToken) => new()
+    {
+        Title = production.Title,
+        Identifier = production.Identifier,
+        OriginalDate = production.OriginalDate,
+        Location = cipher.Unprotect(production.LocationProtected, LocationContext(production.Id)),
+        Urls = await db.ProductionUrls.Where(u => u.ProductionId == production.Id)
+            .OrderBy(u => u.Position).Select(u => u.Url)
+            .ToListAsync(cancellationToken).ConfigureAwait(false),
+    };
 
     public async Task<Result> CreateAsync(Guid userId, Guid orgId, ProductionDetails details, CancellationToken cancellationToken)
     {

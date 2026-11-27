@@ -1,0 +1,15 @@
+@* A labelled multi-line input whose errors are announced with it. *@
+<label for="@Field.IdFor(Name)">@Label</label>
+<textarea id="@Field.IdFor(Name)" name="@($"{Prefix}.{Name}")" rows="3"
+          aria-invalid="@(Invalid ? "true" : null)"
+          aria-describedby="@(Invalid ? $"error-{Field.IdFor(Name)}" : null)">@Value</textarea>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Prefix { get; set; } = "Input";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public IReadOnlyList<ValidationError> Errors { get; set; } = [];
+
+    private bool Invalid => Errors.Any(e => e.Field == Name);
+}

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T17:08:26Z
+- Last reviewed against the code: 2026-11-27T17:14:11Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -75,8 +75,8 @@ Engineers and coding agents building or maintaining the service, and the owner.
 
 | ID | Requirement |
 | --- | --- |
-| REQ-PERF-1 | The primary producer MUST be able to create one invitation per performer per production. |
-| REQ-PERF-2 | An invitation link MUST be single-use for submission, expire after 14 days, be revocable and reissuable, and contain at least 128 bits of randomness. Only a hash of the token is stored. |
+| REQ-PERF-1 | The primary producer MUST be able to create one invitation per performer per production, identified by a reference only that production's producers see. A second unrevoked invitation with the same reference, ignoring case, is refused. |
+| REQ-PERF-2 | An invitation link MUST be single-use for submission, expire after 14 days, be revocable and reissuable until submitted, and contain at least 128 bits of randomness. Only a hash of the token is stored, so the link is shown once; reissuing replaces it. Links do not work while the production is archived. |
 | REQ-PERF-3 | A performer MUST be able to submit without creating an account. |
 | REQ-PERF-4 | A performer MAY create an account to prefill later submissions, save identity images (REQ-PERF-10), and download their own PDFs. They MUST see only their own data. |
 | REQ-PERF-5 | Each submission MUST be stored as a snapshot of the producer, custodian, production, and performer data shown at signing. Later edits MUST NOT change it. |
@@ -236,7 +236,7 @@ days; there is no producer branding.
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/me` | Performer account |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only |
 | `/admin/*` | Administrators |
 | `/theme` | Public form post that stores the theme choice |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
@@ -307,7 +307,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
 | `Performer` | Optional account link and reusable profile |
-| `Participation` | Performer in a production and its state |
+| `Participation` | Production, encrypted producer reference, state; later the performer |
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
@@ -345,7 +345,7 @@ control characters. Lengths are in characters. `R` means required.
 | Performer middle name | | 0 to 100 |
 | Stage name | R | 1 to 100 |
 | Every other name used | R | Up to 50 of 1 to 200 each, or an explicit "none" |
-| Date of birth | R | After 1900-01-01; age at least 18 on the date of original production |
+| Date of birth | R | After 1900-01-01 and not in the future; age at least 18 both on the date of original production and on the day of submission |
 | Performer address | R | Address |
 | ID type | R | `Passport`, `DriverLicense`, or `NationalId` |
 | ID number | R | 1 to 50 letters, digits, spaces, and hyphens |
@@ -360,7 +360,11 @@ for `US` and `CA`), and country (R, ISO 3166-1 alpha-2).
 
 Age is computed on calendar dates. A person born 2008-12-15 is rejected for a
 production dated 2026-12-14 and accepted for 2026-12-15. A 29 February birthday
-counts from 1 March in a common year.
+counts from 1 March in a common year. A person under 18 on the day of submission
+is rejected even if the production date is later.
+
+Social media accounts are entered one per line as platform, account name, and
+optional URL, separated by commas.
 
 If the producer changes any producer, custodian, or production detail, existing
 submissions keep their signed values. The producer is told which submissions

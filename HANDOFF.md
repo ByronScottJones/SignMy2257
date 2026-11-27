@@ -2,10 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-27T17:08:26Z
-- In flight: H-2 on `feature/productions` (stacked on `feature/foundation`).
-  Productions and the retention period setting are built.
-- Verified 2026-11-27: 35 unit and 104 integration tests passed; whitespace
+- Updated: 2026-11-27T17:14:11Z
+- In flight: H-2 on `feature/invitations`, stacked on `feature/productions`,
+  stacked on `feature/foundation`. Productions, invitations, and performer field
+  checks are built.
+- Verified 2026-11-27: 58 unit and 115 integration tests passed; whitespace
   formatting and Markdown lint passed.
 - The owner confirmed passkeys and authenticator codes in a real browser, ran the
   full `dotnet format` check, and built the arm64 image on the foundation branch.
@@ -14,32 +15,34 @@
 
 ## Resume here
 
-Continue H-2 with performer invitations (REQ-PERF-1, REQ-PERF-2):
+Continue H-2 with image uploads (REQ-IMG), after the decisions below:
 
 ```bash
-git switch feature/productions
+git switch feature/invitations
 dotnet test SignMy2257.slnx
 ```
 
 ## In progress
 
-H-2, in this order. Done: productions (REQ-PROD-1, REQ-PROD-2), deletion date
-display, `RetentionDays`. Remaining:
+H-2, in this order. Done: productions, deletion date display, `RetentionDays`,
+performer invitations (REQ-PERF-1, REQ-PERF-2), and the performer fields with
+their rules. The performer form checks entries and saves nothing yet. Remaining:
 
-1. Performer invitations and the submission form with performer fields.
-2. Image uploads, `OriginalImageDays`, and image removal (REQ-IMG).
-3. Drawn signature and PDF generation (REQ-SIG, REQ-PDF).
-4. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
-5. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
-6. Retention warnings, deletion, and ZIP download (REQ-DATA).
+1. Image uploads, `OriginalImageDays`, and image removal (REQ-IMG).
+2. Drawn signature, statements, saving the submission, and PDF generation
+   (REQ-PERF-5, REQ-PERF-8, REQ-PERF-9, REQ-SIG, REQ-PDF).
+3. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
+4. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
+5. Retention warnings, deletion, and ZIP download (REQ-DATA).
 
+Emailing invitations (REQ-MSG) is part of H-3; producers copy links until then.
 Prototype edits made before the rebuild are in the Git stash.
 `ENGINEERING_PROMPT.md`, `Full_Chat_History.md`, `TODO_LIST.md`, and `assets/`
 are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:08:26Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:14:11Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
@@ -53,7 +56,10 @@ Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:08:26Z.
 
 ## Decisions needed
 
-None.
+- Confirm that the service qualifies for the QuestPDF Community license, or
+  choose a paid license or another PDF library, before PDF generation is built.
+- Supply or approve the data-handling statement and accuracy attestation that
+  performers accept (REQ-PERF-8). Legal text should be reviewed by a lawyer.
 
 ## Known issues and risks
 
@@ -63,7 +69,6 @@ None.
 - The audit log covers company and security changes; image and PDF access
   arrives with H-2, as does upload rate limiting.
 - The 90 percent coverage target for core rules has not been measured.
-- Confirm QuestPDF license eligibility.
 - HEIC support on amd64 and arm64 is unproven.
 - Hosting and SMTP delivery terms for adult-industry use are unchecked.
 - Nothing deletes expired productions yet, although pages show the date.
