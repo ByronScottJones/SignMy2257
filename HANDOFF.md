@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T18:30:08Z
+- Updated: 2026-11-27T20:55:48Z
 - In flight: H-2, last worked on in `feature/images`. A performer can upload and
   adjust photos, sign, and submit; the producer can view the record and download
   the PDF. Review, performer accounts, and retention remain. The QR code work on
@@ -65,6 +65,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
+| H-10 | Let recipients opt out of email and SMS messages. REQ-MSG-6 already asks for a way to stop invitations and reminders by email; SMS is not yet in scope | Requested by the owner | Requirements cover both channels in `ENGINEERING.md`; an opted-out address or number receives nothing further of the kinds covered | H-3; the opt-out decision below | 2026-11-27T20:55:48Z |
+| H-11 | Ask visitors to accept before the site stores any cookie or secret in their browser: sign-in, anti-forgery, theme, upload and receipt cookies, and passkeys. The anti-forgery cookie is currently set on the first page view | Requested by the owner | The requirement is in `ENGINEERING.md`; a first visit stores nothing before acceptance; each kind of storage is listed to the visitor | The acceptance decision below | 2026-11-27T20:55:48Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -81,6 +83,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
+| Which messages can be opted out of (H-10)? | Invitations and reminders only; also completion and retention notices; every message including account security | Everything except messages the account holder needs for access and security, and retention warnings before records are deleted. Confirm what the law requires for SMS | 2026-11-27T20:55:48Z |
+| What happens when a visitor declines storage (H-11)? | Block the whole site; allow reading but no forms; set strictly necessary cookies without asking and ask only for the rest | Allow reading, and explain that forms, sign-in, and uploads need the necessary cookies. Remember the answer itself in one cookie. Offer no optional storage until there is some | 2026-11-27T20:55:48Z |
 
 ## Known issues, risks, and unverified areas
 
