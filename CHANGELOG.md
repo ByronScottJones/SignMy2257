@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/signing-readiness: local form checks before signing
+
+- Written: 2026-11-27T22:10:48Z
+- Branch: `feature/signing-readiness`, base `feature/photo-upload-clarity`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Checked the performer form in the browser as fields change, with the problem shown under each field
+  - Locked the signature box until nothing is unfinished, listing the remaining items with links
+  - Added the JavaScript and HTML guidance copies to `agents/` and `AGENTS.md`
+- Spec and docs: REQ-SIG-5, `AGENTS.md`
+- Verification: 73 unit and 243 integration tests passed; script syntax checked. Chrome desktop: empty form, locked box, under-age date, completion, signing, and submission. Not run: phone, other browsers, Prettier, ESLint
+- Notes: some server rules are repeated in the script, by the owner's choice of local checks. `HANDOFF.md` H-13 removed and H-16 added
+
 ## feature/photo-upload-clarity: clearer photo upload
 
 - Written: 2026-11-27T22:07:29Z

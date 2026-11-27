@@ -113,6 +113,21 @@ public sealed partial class SubmissionTests : IDisposable
     }
 
     [Fact]
+    public async Task DetailsPage_CarriesWhatTheSignatureChecksNeed()
+    {
+        var setup = await PrepareAsync();
+
+        var html = await (await setup.Performer.GetAsync($"{setup.Link}/details")).Content.ReadAsStringAsync();
+
+        html.Should().Contain("data-readiness").And.Contain("data-blockers")
+            .And.Contain($"data-production-date=\"{DateTime.UtcNow:yyyy-MM-dd}\"")
+            .And.MatchRegex("data-countries=\"[A-Z ]*\\bUS\\b").And.Contain("data-photos=\"IdFront Face\"")
+            .And.Contain($"data-photo-page=\"invite/{setup.Link.Split('/')[^1]}/photos\"")
+            .And.Contain("id=\"AcceptDataHandling\"").And.Contain("readiness.js");
+        (await setup.Performer.GetAsync("/readiness.js")).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
     public async Task Submit_Valid_StoresEncryptedRecordAndEndsTheInvitation()
     {
         var setup = await SubmittedAsync();

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:07:29Z
+- Last reviewed against the code: 2026-11-27T22:10:48Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -95,6 +95,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-SIG-2 | The signature area MUST work on phones, offer a clear button, and state what is being signed. |
 | REQ-SIG-3 | The server MUST accept only a PNG of 600 to 2,400 by 200 to 800 pixels, at most 1,048,576 bytes, whose marked pixels span at least 100 pixels horizontally and 20 vertically. It re-encodes the image without metadata. |
 | REQ-SIG-4 | Changing any field or image after signing MUST clear the signature. |
+| REQ-SIG-5 | In the browser, the performer form MUST be checked as each field changes, showing a field's problem beneath it once the performer has changed or left it. The signature area MUST stay disabled while any required field, statement, or photo is missing or fails these checks, and a list above it MUST name each unfinished item and link to it. The checks cover required values, dates, age, ID expiry, country codes, ID number characters, other names, and social media lines. The server MUST still validate everything on submission, including rules the browser does not check, such as whether the record font can print the text. |
 
 ### Images
 

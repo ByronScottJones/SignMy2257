@@ -5,6 +5,10 @@
        statements, and attestation shown. Draw with your finger, a stylus, or a mouse. Sign last: changing the form clears it.</p>
     <noscript><p class="notice warning">Signing needs JavaScript. Turn it on and reload the page.</p></noscript>
     <div class="script-only">
+        <div class="notice warning" data-blockers hidden>
+            <p role="status" data-blockers-summary></p>
+            <ul></ul>
+        </div>
         <canvas id="Signature" width="1200" height="400" role="img" aria-label="Signature box"></canvas>
         <input type="hidden" name="@Name" />
         <button type="button" class="secondary">Clear signature</button>

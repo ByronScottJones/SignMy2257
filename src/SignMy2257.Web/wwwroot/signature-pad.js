@@ -25,6 +25,10 @@ for (const pad of document.querySelectorAll("[data-signature]")) {
     };
 
     canvas.addEventListener("pointerdown", (event) => {
+        // The form checks lock the box while something is still unfinished.
+        if (pad.classList.contains("locked")) {
+            return;
+        }
         event.preventDefault();
         canvas.setPointerCapture(event.pointerId);
         drawing = true;
@@ -51,7 +55,7 @@ for (const pad of document.querySelectorAll("[data-signature]")) {
         }
     });
     pad.closest("form").addEventListener("submit", () => {
-        field.value = signed ? canvas.toDataURL("image/png") : "";
+        field.value = signed && !pad.classList.contains("locked") ? canvas.toDataURL("image/png") : "";
     });
     clear("");
     pad.classList.add("scripted");

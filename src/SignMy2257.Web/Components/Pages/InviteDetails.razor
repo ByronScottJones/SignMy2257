@@ -18,7 +18,11 @@ else
     </div>
     <InvitationSummary Invitation="signing.Invitation" />
     <Errors Items="errors" />
-    <form method="post" @formname="performer" @onsubmit="SubmitAsync">
+    <form method="post" @formname="performer" @onsubmit="SubmitAsync" data-readiness
+          data-production-date="@signing.Invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")"
+          data-countries="@string.Join(' ', Countries.All)"
+          data-photos="@string.Join(' ', signing.Images.Where(i => i.Mine).Select(i => i.Kind))"
+          data-photo-page="invite/@Token/photos">
         <AntiforgeryToken />
         <fieldset>
             <legend>Your names</legend>

@@ -2,13 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:07:29Z
-- In flight: H-13, then performer accounts (H-2 step 1) and H-15. The photo
-  upload page changes on `feature/photo-upload-clarity` are complete.
+- Updated: 2026-11-27T22:10:48Z
+- In flight: none. Performer accounts (H-2 step 1) are next, then H-15.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 242 integration tests passed.
+  - Tests: 73 unit and 243 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -16,7 +15,8 @@
   - Review, rejection, resubmission, and change flags are covered by automated
     tests only.
   - Chrome on a desktop: accepting and declining browser storage, and the photo
-    page upload confirmation and unsaved adjustment warning.
+    page upload confirmation and unsaved adjustment warning, and the performer
+    form checks, locked signature box, and a submission.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -24,10 +24,10 @@
 
 ## Resume here
 
-The next step is H-13, followed by item 1 under H-2 and then H-15.
+The next step is item 1 under H-2, then H-15 once its questions are answered.
 
 ```bash
-git switch feature/photo-upload-clarity
+git switch feature/signing-readiness
 dotnet test SignMy2257.slnx
 ```
 
@@ -43,20 +43,9 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and
-`feature/photo-upload-clarity` contains them all. None has an upstream branch.
-
-| Branch | State | Left to do |
-| --- | --- | --- |
-| `docs/engineering-spec` | Specification and agent guidance, committed | Nothing |
-| `feature/foundation` | Accounts, companies, encrypted storage, committed | H-7 checks |
-| `feature/productions` | Productions and theme, committed | H-8 checks |
-| `feature/invitations` | Performer invitations and field checks, committed | Nothing |
-| `feature/images` | Photos, signing, and PDF records, committed | Nothing |
-| `feature/record-qr` | QR code and public record summary, committed | H-8 phone scan |
-| `feature/review` | Review and resubmission, committed | H-8 browser check |
-| `feature/pdf-image-grid` | PDF images on one page, committed | Nothing |
-| `feature/storage-consent` | Storage acceptance, committed | Nothing |
+None. Branches are stacked and unpublished: each contains the ones before it,
+from `docs/engineering-spec` to `feature/signing-readiness`. The latter contains
+all completed work.
 
 ## Outstanding work
 
@@ -71,8 +60,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
-| H-13 | Keep the signature box disabled until every field, photo, and statement on the performer form is valid, and list above it what is still unfinished. Check in the browser, updating as each field changes | Requested by the owner | The box cannot be drawn on while anything is invalid; the list names each item, links to it, and updates as items are finished; the server still validates everything on submit | Nothing | 2026-11-27T22:07:29Z |
 | H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The contact details decision below; performers get accounts in H-2 step 1 | 2026-11-27T21:59:28Z |
+| H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators | `agents/` rules not met | Each check runs in CI and passes | Owner agreement on reformatting scripts | 2026-11-27T22:10:48Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -91,7 +80,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T21:43:38Z.
+Updated: 2026-11-27T22:10:48Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -126,6 +115,9 @@ Updated: 2026-11-27T21:43:38Z.
 - HEIC decoding is tested on macOS arm64 with a generated file only (H-7).
 - Legal review is needed for the retention period, the drawn signature, the
   form content, privacy obligations, and the effect of court rulings on 2257.
+- The performer form checks run in the browser repeat some server rules, so a
+  rule changed in `Performers.cs` must also be changed in `readiness.js`.
+- The browser checks have no automated tests.
 - The 90 percent coverage target for core rules has not been measured.
 - `dotnet list package --vulnerable` hangs in the macOS command sandbox; the
   restore audit still fails the build on high severity advisories.
