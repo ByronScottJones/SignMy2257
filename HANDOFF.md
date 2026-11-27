@@ -2,14 +2,14 @@
 
 ## Status
 
-- Updated: 2026-11-27T21:31:07Z
+- Updated: 2026-11-27T21:40:06Z
 - In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
-  and resubmission work. Performer accounts and retention remain. The review work
-  on `feature/review` is complete.
+  and resubmission work. Performer accounts and retention remain. The PDF image
+  grid on `feature/pdf-image-grid` is complete.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 211 integration tests passed.
+  - Tests: 73 unit and 215 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -23,11 +23,10 @@
 
 ## Resume here
 
-The next step is item 1 under H-2: performer accounts and saved images. H-12 is
-small and independent, if a quick change is preferred.
+The next step is item 1 under H-2: performer accounts and saved images.
 
 ```bash
-git switch feature/review
+git switch feature/pdf-image-grid
 dotnet test SignMy2257.slnx
 ```
 
@@ -43,8 +42,8 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and `feature/review` contains
-them all. None has an upstream branch.
+Each branch below contains the one before it, and `feature/pdf-image-grid`
+contains them all. None has an upstream branch.
 
 | Branch | State | Left to do |
 | --- | --- | --- |
@@ -54,6 +53,7 @@ them all. None has an upstream branch.
 | `feature/invitations` | Performer invitations and field checks, committed | Nothing |
 | `feature/images` | Photos, signing, and PDF records, committed | Nothing |
 | `feature/record-qr` | QR code and public record summary, committed | H-8 phone scan |
+| `feature/review` | Review and resubmission, committed | H-8 browser check |
 
 ## Outstanding work
 
@@ -69,7 +69,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
 | H-11 | Build the storage acceptance request and the declined page. The anti-forgery cookie is currently set on the first page view | Requested by the owner | REQ-SEC-8 verified | Nothing | 2026-11-27T21:31:07Z |
-| H-12 | In the PDF, put the ID front, ID back, and face images together on one page, in a grid with a header above each, every image scaled to fit a quarter-page block. This changes the PDF order in `ENGINEERING.md`; earlier records are not regenerated | Requested by the owner | All images of a record are on one page, uncropped, with proportions kept and still legible (REQ-PDF-2), with or without an ID back | Nothing | 2026-11-27T20:57:59Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps

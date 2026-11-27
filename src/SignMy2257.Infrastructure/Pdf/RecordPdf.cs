@@ -23,11 +23,6 @@ public sealed class RecordPdf
     private const double LabelWidth = 150;
     private const double Body = 10;
     private const double Leading = 14;
-    // A landscape picture, such as an ID card, fits two to a page; an upright one may use more height.
-    private const double LandscapeWidth = 420;
-    private const double LandscapeHeight = 285;
-    private const double UprightHeight = 600;
-
     private const double Gap = 8;
 
     // The QR code sits at the top right of the first page, including its blank border.
@@ -115,19 +110,7 @@ public sealed class RecordPdf
         Paragraph($"Statement version: {record.StatementVersion}");
         Signature(record, signature);
 
-        foreach (var (kind, caption) in new[]
-        {
-            (DocumentKind.IdFront, "ID front"),
-            (DocumentKind.IdBack, "ID back"),
-            (DocumentKind.Face, "Face with ID"),
-        })
-        {
-            if (photos.TryGetValue(kind, out var jpeg))
-            {
-                Photo(caption, PdfImage.FromJpeg(jpeg));
-            }
-        }
-
+        Photos(photos);
         Space(2 * Leading);
         Paragraph($"Generated {Time(record.SignedUtc)}");
     }
@@ -192,19 +175,36 @@ public sealed class RecordPdf
         Paragraph($"Signed by {record.LegalName} on {Time(record.SignedUtc)}");
     }
 
-    private void Photo(string caption, PdfImage image)
+    /// <summary>
+    /// Puts every photo on one new page: two columns and two rows of quarter-page blocks, each with a header
+    /// above its picture (REQ-PDF-2).
+    /// </summary>
+    private void Photos(IReadOnlyDictionary<DocumentKind, byte[]> photos)
     {
-        var landscape = image.Width >= image.Height;
-        var scale = Math.Min(
-            (landscape ? LandscapeWidth : ContentWidth) / image.Width,
-            (landscape ? LandscapeHeight : UprightHeight) / image.Height);
-        double width = image.Width * scale, height = image.Height * scale;
-        Space(height + (4 * Leading));
-        Heading(caption);
-        _y -= height + Gap;
-        // The whole picture is shown with its own proportions.
-        Page.DrawImage(image, Margin, _y, width, height);
-        _y -= Leading;
+        NewPage();
+        const double headerHeight = 18;
+        // Room stays below the grid for the generation time.
+        var blockWidth = (ContentWidth - Gap) / 2;
+        var blockHeight = (_y - Margin - (2 * Leading) - Gap) / 2;
+        var shown = new[]
+        {
+            (Kind: DocumentKind.IdFront, Caption: "ID front"),
+            (Kind: DocumentKind.IdBack, Caption: "ID back"),
+            (Kind: DocumentKind.Face, Caption: "Face with ID"),
+        }.Where(photo => photos.ContainsKey(photo.Kind)).ToList();
+        var top = _y;
+        for (var i = 0; i < shown.Count; i++)
+        {
+            var x = Margin + ((i % 2) * (blockWidth + Gap));
+            var blockTop = top - ((i / 2) * (blockHeight + Gap));
+            var image = PdfImage.FromJpeg(photos[shown[i].Kind]);
+            // The whole picture is shown with its own proportions.
+            var scale = Math.Min(blockWidth / image.Width, (blockHeight - headerHeight) / image.Height);
+            double width = image.Width * scale, height = image.Height * scale;
+            Draw(Page, shown[i].Caption, PdfFonts.Bold, 12, x, blockTop - 12);
+            Page.DrawImage(image, x, blockTop - headerHeight - height, width, height);
+            _y = Math.Min(_y, blockTop - headerHeight - height);
+        }
     }
 
     private PdfContentStreamBuilder Page => _pages[^1];

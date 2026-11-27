@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T21:31:07Z
+- Last reviewed against the code: 2026-11-27T21:40:06Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -115,7 +115,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | ID | Requirement |
 | --- | --- |
 | REQ-PDF-1 | A PDF MUST be generated as soon as the performer submits valid fields, images, and a signature. No producer approval is required. |
-| REQ-PDF-2 | It MUST embed the ID front image, the face image, the ID back image when present, and the drawn signature, each legible at Letter size. |
+| REQ-PDF-2 | It MUST embed the ID front image, the face image, the ID back image when present, and the drawn signature, each legible at Letter size. The ID and face images MUST be together on one page, in a grid of quarter-page blocks with a header above each image. |
 | REQ-PDF-3 | It MUST contain every producer, custodian, production, and performer field in section 4, the attestation, the performer name and signing time beside the signature, the generation time in UTC, and page numbers as `Page N of M`. |
 | REQ-PDF-4 | The title MUST be `18 U.S.C. § 2257 Performer Record`. It MUST NOT present itself as a government-issued form or mention the FBI. |
 | REQ-PDF-5 | PDFs are immutable, with one per submission, and the SHA-256 of each is stored. They are never regenerated; a correction needs a new signed submission. |
@@ -458,8 +458,11 @@ link is printed under the title. Because the link holds the public base URL,
 changing that URL breaks the codes in records already generated.
 
 PDF order: title, QR code, and link; producer and custodian; production; performer; ID details;
-attestation and signature; ID front; ID back; face image; generation time. Each image keeps
-its aspect ratio and is not cropped.
+attestation and signature; the image page; generation time. The image page starts
+a new page and has two columns and two rows of equal blocks inside the margins,
+filled left to right, then top to bottom: `ID front`, `ID back` when present, and
+`Face with ID`. Each image is scaled to fit its block below its header, keeps its
+aspect ratio, and is not cropped. The generation time is below the grid.
 
 ## 6. Architecture
 

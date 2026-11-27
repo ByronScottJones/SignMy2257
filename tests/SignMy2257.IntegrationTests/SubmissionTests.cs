@@ -435,6 +435,78 @@ public sealed partial class SubmissionTests : IDisposable
         (await setup.Owner.GetAsync($"/record/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    private sealed record Placement(int Page, double X, double Y, double Width, double Height);
+
+    /// <summary>Where each picture is drawn: the transformation set just before it.</summary>
+    private static List<Placement> Pictures(byte[] pdf)
+    {
+        var reader = new PdfPageContentReader(PdfDocument.Open(pdf));
+        var placements = new List<Placement>();
+        for (var page = 0; page < reader.PageCount; page++)
+        {
+            double[] matrix = [];
+            foreach (var instruction in reader.ReadInstructions(page, default))
+            {
+                if (instruction.Operator == "cm")
+                {
+                    matrix = instruction.Operands
+                        .Select(v => v is PdfInteger whole ? whole.Value : (double)((PdfReal)v).Value).ToArray();
+                }
+                else if (instruction.Operator == "Do")
+                {
+                    placements.Add(new(page, matrix[4], matrix[5], matrix[0], matrix[3]));
+                }
+            }
+        }
+
+        return placements;
+    }
+
+    [Theory]
+    [InlineData(false, 1600, 1000)]
+    [InlineData(true, 1600, 1000)]
+    [InlineData(true, 1000, 1600)]
+    [InlineData(true, 2400, 700)]
+    public async Task Pdf_Photos_ShareOnePageInQuarterPageBlocks(bool withBack, int width, int height)
+    {
+        var setup = await PrepareAsync();
+        string[] kinds = withBack ? ["IdFront", "IdBack", "Face"] : ["IdFront", "Face"];
+        foreach (var kind in kinds)
+        {
+            await setup.Performer.SubmitFilesAsync(
+                $"{setup.Link}/photos/{kind}", "upload", [], ("photo", TestImages.Jpeg((uint)width, (uint)height)));
+        }
+
+        var fields = await FieldsAsync(setup);
+        fields["Input.IdType"] = withBack ? "DriverLicense" : "Passport";
+        (await SubmitAsync(setup, fields)).StatusCode.Should().Be(HttpStatusCode.Found);
+        var pdf = await (await setup.Owner.GetAsync($"{await RecordPathAsync(setup)}/pdf")).Content.ReadAsByteArrayAsync();
+
+        var (pages, _) = Read(pdf);
+        // The first picture drawn is the signature.
+        var photos = Pictures(pdf).Skip(1).ToList();
+        photos.Should().HaveCount(kinds.Length).And.OnlyContain(p => p.Page == pages - 1);
+        // A quarter of a Letter page inside its margins.
+        photos.Should().OnlyContain(p => p.Width <= 248.01 && p.Height <= 320
+            && p.X >= 53.99 && p.X + p.Width <= 558.01 && p.Y >= 53.99 && p.Y + p.Height <= 738.01);
+        photos.Should().OnlyContain(p => Math.Abs((p.Width / p.Height) - ((double)width / height)) < 0.01);
+        // As large as its block allows in at least one direction.
+        photos.Should().OnlyContain(p => p.Width > 247.9 || p.Height > 290);
+        foreach (var (first, second) in photos.SelectMany((a, i) => photos.Skip(i + 1).Select(b => (a, b))))
+        {
+            var apart = first.X + first.Width <= second.X || second.X + second.Width <= first.X
+                || first.Y + first.Height <= second.Y || second.Y + second.Height <= first.Y;
+            apart.Should().BeTrue();
+        }
+
+        // Two across, then the next row.
+        photos[1].X.Should().BeGreaterThan(photos[0].X);
+        (photos[1].Y + photos[1].Height).Should().BeApproximately(photos[0].Y + photos[0].Height, 0.01);
+        var last = new PdfPageContentReader(PdfDocument.Open(pdf)).Read(pages - 1, default).Text;
+        last.Should().Contain("ID front").And.Contain("Face with ID").And.Contain("Generated");
+        last.Contains("ID back").Should().Be(withBack);
+    }
+
     [Theory]
     [InlineData(29, 3)]
     [InlineData(31, 0)]

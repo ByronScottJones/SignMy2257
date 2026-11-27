@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/pdf-image-grid: images on one PDF page
+
+- Written: 2026-11-27T21:40:06Z
+- Branch: `feature/pdf-image-grid`, base `feature/review`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Placed the ID front, ID back, and face images on one new page, in a grid of quarter-page blocks with a header above each
+- Spec and docs: REQ-PDF-2, PDF order
+- Verification: 73 unit and 215 integration tests passed; a rendered record was inspected. Not run: printing on paper
+- Notes: records generated earlier keep the old layout. `HANDOFF.md` H-12 removed
+
 ## feature/review: review, rejection, and resubmission
 
 - Written: 2026-11-27T21:31:07Z
