@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T21:43:38Z
+- Updated: 2026-11-27T21:59:28Z
 - In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
   and resubmission work. Performer accounts and retention remain. The storage
   acceptance work on `feature/storage-consent` is complete.
@@ -70,6 +70,9 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
+| H-13 | Keep the signature box disabled until every field, photo, and statement on the performer form is valid, and list above it what is still unfinished. Check with the server's rules rather than a second copy in script, allowing for the invitation rate limit | Requested by the owner | The box cannot be drawn on while anything is invalid; the list names each item, links to it, and updates as items are finished; the server still validates everything on submit | Nothing | 2026-11-27T21:59:28Z |
+| H-14 | On the photo page, make clear what the upload button does. When it is used with no file chosen and a photo is already uploaded, say the earlier upload succeeded and ask whether to go back to the photo list, one level up. Do not lose unsaved adjustments without saying so | Requested by the owner | Verified with and without an earlier upload, saved adjustments, and unsaved ones | Nothing | 2026-11-27T21:59:28Z |
+| H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The contact details decision below; performers get accounts in H-2 step 1 | 2026-11-27T21:59:28Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -84,6 +87,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
+| How are an account's contact details used (H-15)? | Stored only; also offered to fill the performer form; also usable to sign in or receive messages | Offer stage names and social links to fill the performer form, for the performer to review. Keep the sign-in email separate, do not use unverified addresses or numbers for messages, and leave email addresses and phone numbers off records | 2026-11-27T21:59:28Z |
 
 ## Known issues, risks, and unverified areas
 
