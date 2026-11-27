@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T21:40:06Z
+- Last reviewed against the code: 2026-11-27T21:43:38Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -246,7 +246,9 @@ days; there is no producer branding.
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
 | `/admin/*` | Administrators |
-| `/theme` | Public form post that stores the theme choice |
+| `/theme` | Form post that stores the theme choice |
+| `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
+| `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
 
 ### Command line
@@ -408,6 +410,27 @@ new production date are flagged.
    and the invitation stays usable.
 7. The confirmation page offers the PDF download. Unsubmitted uploads are
    deleted after 24 hours.
+
+### Browser storage
+
+Acceptance is the cookie `signmy-storage=accepted`: one year, HTTP-only,
+same-site `Lax`, and secure in production. Without it:
+
+1. Every request other than `GET`, `HEAD`, and the answer is redirected to
+   `/storage` with status 303, and no response carries `Set-Cookie`.
+2. Every page shows the request, which lists what is stored. Only the home,
+   record summary, error, and not-found pages also show their content; other
+   pages are not run. The header sign-out form and theme switch are left out.
+
+The answer carries no antiforgery token. It is accepted only when
+`Sec-Fetch-Site` is `same-origin`, or, if that header is absent, when `Origin`
+matches the site; otherwise it is refused with 400. Accepting returns to a local
+`returnUrl` outside `/storage`, else `/`. Declining signs out, expires the cookies
+the browser sent and the upload cookie, sends
+`Clear-Site-Data: "cookies", "storage"` to remove cookies limited to other paths,
+and redirects to `/storage/declined`, which has no forms or account links. The
+refusal is not remembered, so a later visit asks again. A passkey stays with the
+visitor's device or password manager.
 
 ### Review, rejection, and resubmission
 

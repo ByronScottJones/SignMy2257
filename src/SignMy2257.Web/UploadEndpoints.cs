@@ -32,6 +32,9 @@ public static class UploadEndpoints
         return key;
     }
 
+    public static void DeleteBrowserKey(HttpContext http) =>
+        http.Response.Cookies.Delete(Cookie, new CookieOptions { Path = "/invite" });
+
     public static void MapUploads(this WebApplication app) =>
         app.MapGet("/invite/{token}/photos/{kind}/image",
             async (string token, string kind, bool? original, HttpContext http, UploadService uploads) =>

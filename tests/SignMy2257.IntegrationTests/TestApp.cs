@@ -4,12 +4,14 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SignMy2257.Infrastructure.Email;
+using SignMy2257.Web;
 
 namespace SignMy2257.IntegrationTests;
 
@@ -133,7 +135,17 @@ public sealed class TestApp : WebApplicationFactory<Program>
         });
     }
 
-    public Browser NewBrowser() => new(CreateClient());
+    /// <summary>A browser that has already accepted storage, unless asked for a first-time visitor.</summary>
+    public Browser NewBrowser(bool accepted = true)
+    {
+        var cookies = new CookieContainer();
+        if (accepted)
+        {
+            cookies.Add(ClientOptions.BaseAddress, new Cookie(StorageConsent.Cookie, StorageConsent.Value));
+        }
+
+        return new(CreateDefaultClient(ClientOptions.BaseAddress, new CookieContainerHandler(cookies)));
+    }
 
     /// <summary>Delivers queued email and returns the newest message to an address.</summary>
     public async Task<EmailMessage> LatestEmailAsync(string to)

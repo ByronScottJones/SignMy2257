@@ -368,6 +368,9 @@ public sealed partial class SubmissionTests : IDisposable
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var html = await response.Content.ReadAsStringAsync();
+        var first = await _app.NewBrowser(accepted: false).GetAsync($"/record/{id}");
+        first.Headers.Contains("Set-Cookie").Should().BeFalse();
+        (await first.Content.ReadAsStringAsync()).Should().Contain("Signed Title").And.Contain("value=\"accept\"");
         html.Should().Contain("Signed Title").And.Contain(DateTime.UtcNow.ToString("yyyy-MM-dd"))
             .And.Contain("Example Studios").And.Contain("noindex")
             .And.Contain($"account/login?ReturnUrl=%2Frecord%2F{id}");

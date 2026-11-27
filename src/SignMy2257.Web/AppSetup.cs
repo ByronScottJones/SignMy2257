@@ -192,6 +192,7 @@ public static class AppSetup
 
             return next(context);
         });
+        app.UseStorageConsent();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseAntiforgery();
@@ -199,6 +200,7 @@ public static class AppSetup
         app.MapRazorComponents<App>();
         app.MapAccountEndpoints();
         app.MapTheme();
+        app.MapStorageConsent();
         app.MapUploads();
         app.MapRecords();
         app.MapGet("/health/live", () => Results.Text("Healthy"));

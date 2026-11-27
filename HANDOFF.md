@@ -2,20 +2,21 @@
 
 ## Status
 
-- Updated: 2026-11-27T21:40:06Z
+- Updated: 2026-11-27T21:43:38Z
 - In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
-  and resubmission work. Performer accounts and retention remain. The PDF image
-  grid on `feature/pdf-image-grid` is complete.
+  and resubmission work. Performer accounts and retention remain. The storage
+  acceptance work on `feature/storage-consent` is complete.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 215 integration tests passed.
+  - Tests: 73 unit and 240 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
     The signed-out record page was checked over HTTP.
   - Review, rejection, resubmission, and change flags are covered by automated
     tests only.
+  - Chrome on a desktop: accepting and declining browser storage.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -26,7 +27,7 @@
 The next step is item 1 under H-2: performer accounts and saved images.
 
 ```bash
-git switch feature/pdf-image-grid
+git switch feature/storage-consent
 dotnet test SignMy2257.slnx
 ```
 
@@ -42,7 +43,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and `feature/pdf-image-grid`
+Each branch below contains the one before it, and `feature/storage-consent`
 contains them all. None has an upstream branch.
 
 | Branch | State | Left to do |
@@ -54,6 +55,7 @@ contains them all. None has an upstream branch.
 | `feature/images` | Photos, signing, and PDF records, committed | Nothing |
 | `feature/record-qr` | QR code and public record summary, committed | H-8 phone scan |
 | `feature/review` | Review and resubmission, committed | H-8 browser check |
+| `feature/pdf-image-grid` | PDF images on one page, committed | Nothing |
 
 ## Outstanding work
 
@@ -68,7 +70,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
-| H-11 | Build the storage acceptance request and the declined page. The anti-forgery cookie is currently set on the first page view | Requested by the owner | REQ-SEC-8 verified | Nothing | 2026-11-27T21:31:07Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
@@ -86,10 +87,14 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T20:58:16Z.
+Updated: 2026-11-27T21:43:38Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
+- The wording of the storage request has not had legal review. Include it with
+  the statements, privacy policy, and terms.
+- Declining relies on `Clear-Site-Data` to remove download receipt cookies; a
+  browser that ignores it keeps them until the browser closes.
 - A new invitation link after a rejection is not emailed; the producer copies it
   (H-3).
 - The data handling statement says the record is deleted after the retention

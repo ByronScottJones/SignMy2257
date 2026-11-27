@@ -1,31 +1,65 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Navigation
 
 <a class="skip" href="#content">Skip to content</a>
 <header class="site-header">
     <nav class="bar" aria-label="Main">
         <a class="brand" href="/"><img class="logo" src="logo-mark.png" alt="" width="55" height="48" /> Sign My 2257</a>
-        <AuthorizeView>
-            <Authorized>
-                <NavLink href="/companies">Companies</NavLink>
-                <NavLink href="/account/security">Security</NavLink>
-                <form method="post" action="/account/logout" class="plain">
-                    <AntiforgeryToken />
-                    <button type="submit" class="secondary">Sign out</button>
-                </form>
-            </Authorized>
-            <NotAuthorized>
-                <NavLink href="/account/login">Sign in</NavLink>
-                <NavLink href="/account/register">Register</NavLink>
-            </NotAuthorized>
-        </AuthorizeView>
+        @if (!Declined)
+        {
+            <AuthorizeView>
+                <Authorized>
+                    <NavLink href="/companies">Companies</NavLink>
+                    <NavLink href="/account/security">Security</NavLink>
+                    @if (Accepted)
+                    {
+                        <form method="post" action="/account/logout" class="plain">
+                            <AntiforgeryToken />
+                            <button type="submit" class="secondary">Sign out</button>
+                        </form>
+                    }
+                </Authorized>
+                <NotAuthorized>
+                    <NavLink href="/account/login">Sign in</NavLink>
+                    <NavLink href="/account/register">Register</NavLink>
+                </NotAuthorized>
+            </AuthorizeView>
+        }
     </nav>
 </header>
 <main id="content">
-    @Body
+    @if (!Accepted && !Declined && Path != "storage")
+    {
+        <StorageRequest ReturnUrl="@($"/{Relative}")" />
+    }
+    @* Before an answer, only pages without forms are shown; the others are not even run. *@
+    @if (Accepted || NeedsNoStorage)
+    {
+        @Body
+    }
 </main>
 <footer class="site-footer">
     <div class="bar">
         <span>Sign My 2257</span>
-        <ThemeSwitch />
+        @if (!Declined)
+        {
+            <a href="/storage">Cookies and storage</a>
+        }
+        @if (Accepted && !Declined)
+        {
+            <ThemeSwitch />
+        }
     </div>
 </footer>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private bool Accepted => HttpContext is not null && StorageConsent.Accepted(HttpContext);
+    private string Relative => Navigation.ToBaseRelativePath(Navigation.Uri);
+    private string Path => Relative.Split('?', '#')[0].TrimEnd('/').ToLowerInvariant();
+    private bool Declined => Path == "storage/declined";
+
+    private bool NeedsNoStorage =>
+        Path is "" or "storage" or "storage/declined" or "error" or "not-found" || Path.StartsWith("record/");
+}

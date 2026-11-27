@@ -22,7 +22,8 @@ openssl rand -base64 32 > Data/dev-master.key
 dotnet run --project src/SignMy2257.Web
 ```
 
-Open <http://localhost:8080>. Without a mail server, new accounts need no email
+Open <http://localhost:8080> and accept the cookies and storage request; no form
+works until then. Without a mail server, new accounts need no email
 confirmation, and messages such as invitations and password resets are written to
 `Data/dev-mail/`. Production requires a mail server.
 

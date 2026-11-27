@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/storage-consent: acceptance before browser storage
+
+- Written: 2026-11-27T21:43:38Z
+- Branch: `feature/storage-consent`, base `feature/pdf-image-grid`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added the cookies and storage request, shown until the visitor accepts, and blocked forms and cookies before then
+  - Added declining: sign-out, removal of cookies, and a closing page without forms
+  - Added a footer link to change the answer
+- Spec and docs: REQ-SEC-8, routes, section 5, README
+- Verification: 73 unit and 240 integration tests passed three times in a row; whitespace formatting and Markdown lint passed. Chrome desktop: first visit, accept, decline. Not run: other browsers, phone
+- Notes: existing visitors, including signed-in ones, are asked once. `HANDOFF.md` H-11 removed
+
 ## feature/pdf-image-grid: images on one PDF page
 
 - Written: 2026-11-27T21:40:06Z
