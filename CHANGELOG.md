@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/images: photo preview and adjustments
+
+- Written: 2026-11-27T18:01:13Z
+- Branch: `feature/images`, base `feature/invitations`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Split the performer pages into photos, a page per photo, and details
+  - Added previews, brightness, contrast, zoom, rectangle crop, and four-corner straightening, applied by the server from the processed upload
+  - Limited previews and changes to the browser that uploaded the image
+  - Added a database migration (`AddImageEditing`)
+- Spec and docs: REQ-IMG-8, REQ-IMG-9, routes, entities, submission behavior
+- Verification: 69 unit and 160 integration tests passed. In Chrome on a desktop, uploaded a drawn sample card, dragged four corners, zoomed, brightened, and saved. Not run: touch devices, keyboard-only use, other browsers
+- Notes: images uploaded before this change are no longer shown and expire within 24 hours
+
 ## feature/images: performer image uploads
 
 - Written: 2026-11-27T17:44:52Z

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T17:44:52Z
+- Last reviewed against the code: 2026-11-27T18:01:13Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -107,6 +107,8 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-IMG-5 | The application MUST apply the orientation tag, remove all metadata, convert to JPEG at quality 90, and limit the longer side to 2,400 pixels. The upload as received is not kept. Saved images are processed the same way. |
 | REQ-IMG-6 | The producer MUST be able to view all submitted images and the signature: separately until they are removed under REQ-IMG-7, and in the PDF afterwards. Whether the face and ID are legible is judged by the producer, who can request resubmission. |
 | REQ-IMG-7 | A submission's separate image and signature files MUST be deleted a configured number of days after it is submitted, 30 by default. The PDF, which embeds them, is kept. Saved images are not affected. |
+| REQ-IMG-8 | The performer MUST see a preview of each upload and be able to change brightness and contrast (each -50 to 50 percent), zoom the editing view, crop to a rectangle, and crop by placing four corners, which straightens the area they enclose. The corners are clockwise from the intended top left, so they can also turn a sideways image upright. The longer side of a crop MUST be at least 600 pixels. Each change starts from the processed upload and can be undone. |
+| REQ-IMG-9 | Before submission an image MUST be shown to and changed by only the browser that uploaded it, identified by a cookie holding a random key whose hash is stored. A submission uses only images uploaded by the submitting browser. |
 
 ### PDF
 
@@ -232,7 +234,8 @@ days; there is no producer branding.
 | --- | --- |
 | `/` | Public |
 | `/account/*` | Public or signed in, as appropriate |
-| `/invite/{token}` | Holder of a valid performer invitation |
+| `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
+| `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/me` | Performer account |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
@@ -311,7 +314,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
-| `StagedImage` | Participation, kind, encrypted file, size, SHA-256, upload time |
+| `StagedImage` | Participation, kind, encrypted processed upload and adjusted file, adjustments, size, SHA-256, browser key hash, upload time |
 | `GeneratedPdf` | Submission, file, SHA-256, time |
 | `Invitation` | Token hash, expiry, state |
 | `PlanLimit`, `OrgLimitOverride` | Tier and company limits |
@@ -379,11 +382,11 @@ new production date are flagged.
 1. The producer creates an invitation, then copies the link or emails it.
 2. The performer opens the link. An invalid, expired, used, or revoked token
    shows `This invitation link is not valid. Ask the producer for a new one.`
-3. The performer enters the fields, uploads the images or applies saved ones,
-   accepts the statements, draws a signature, and clicks `Submit`. Images that pass are kept for the invitation, one per kind, so a
-   performer need not choose them again after an error. They are never shown
-   back through the link, and are deleted after 24 hours, or when the link is
-   reissued or revoked.
+3. The performer first uploads or applies saved images, one page each, and
+   previews and adjusts them. On the details page the performer then enters the
+   fields, accepts the statements, draws a signature, and clicks `Submit`.
+   Uploads are kept for the invitation, one per kind, and are deleted after 24
+   hours, or when the link is reissued or revoked.
 4. The server validates everything and reports all errors together. If producer
    or production details changed since the page loaded, it shows the new values
    and asks the performer to review and sign again.

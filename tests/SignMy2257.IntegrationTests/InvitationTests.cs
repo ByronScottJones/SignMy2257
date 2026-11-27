@@ -188,10 +188,13 @@ public sealed partial class InvitationTests : IDisposable
     {
         var setup = await InviteAsync();
 
-        var photo = TestImages.Jpeg(1200, 800);
+        var performer = _app.NewBrowser();
+        foreach (var kind in new[] { "IdFront", "Face" })
+        {
+            await performer.SubmitFilesAsync($"{setup.Link}/photos/{kind}", "upload", [], ("photo", TestImages.Jpeg(1200, 800)));
+        }
 
-        var response = await _app.NewBrowser().SubmitFilesAsync(setup.Link, "performer", PerformerFields(),
-            ("IdFront", photo), ("Face", photo));
+        var response = await performer.SubmitAsync($"{setup.Link}/details", "performer", PerformerFields());
 
         (await response.Content.ReadAsStringAsync()).Should().Contain("passed the checks").And.Contain("nothing was sent");
         (await HtmlAsync(setup.Owner, setup.Page)).Should().Contain("Invited").And.NotContain("Submitted");
@@ -205,7 +208,7 @@ public sealed partial class InvitationTests : IDisposable
         var fields = PerformerFields();
         fields["Input.DateOfBirth"] = DateTime.UtcNow.AddYears(-17).ToString("yyyy-MM-dd");
 
-        var response = await _app.NewBrowser().SubmitAsync(setup.Link, "performer", fields);
+        var response = await _app.NewBrowser().SubmitAsync($"{setup.Link}/details", "performer", fields);
 
         var html = await response.Content.ReadAsStringAsync();
         html.Should().Contain("at least 18").And.Contain("value=\"X1234567\"").And.NotContain("passed the checks");

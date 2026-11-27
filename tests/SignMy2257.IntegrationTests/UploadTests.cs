@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.RegularExpressions;
+using ImageMagick;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SignMy2257.Infrastructure.Persistence;
@@ -32,10 +34,46 @@ public sealed partial class UploadTests : IDisposable
         return new(owner, page, link.Groups[1].Value);
     }
 
-    private async Task<string> SubmitAsync(Setup setup, Dictionary<string, string> fields, params (string, byte[])[] files)
+    private static async Task<string> UploadAsync(Browser browser, Setup setup, string kind, byte[] content)
     {
-        var response = await _app.NewBrowser().SubmitFilesAsync(setup.Link, "performer", fields, files);
+        var response = await browser.SubmitFilesAsync($"{setup.Link}/photos/{kind}", "upload", [], ("photo", content));
         return await response.Content.ReadAsStringAsync();
+    }
+
+    private static async Task<string> CheckAsync(Browser browser, Setup setup, Dictionary<string, string> fields)
+    {
+        var response = await browser.SubmitAsync($"{setup.Link}/details", "performer", fields);
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    private static async Task<string> EditAsync(Browser browser, Setup setup, Dictionary<string, string> changes)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["Edit.X0"] = "0",
+            ["Edit.Y0"] = "0",
+            ["Edit.X1"] = "100",
+            ["Edit.Y1"] = "0",
+            ["Edit.X2"] = "100",
+            ["Edit.Y2"] = "100",
+            ["Edit.X3"] = "0",
+            ["Edit.Y3"] = "100",
+        };
+        foreach (var (key, value) in changes)
+        {
+            fields[key] = value;
+        }
+
+        var response = await browser.SubmitAsync($"{setup.Link}/photos/IdFront", "edit", fields);
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    private static async Task<byte[]> DownloadAsync(Browser browser, Setup setup, string query = "")
+    {
+        var response = await browser.GetAsync($"{setup.Link}/photos/IdFront/image{query}");
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        return await response.Content.ReadAsByteArrayAsync();
     }
 
     private async Task<List<StagedImage>> StagedAsync()
@@ -48,29 +86,43 @@ public sealed partial class UploadTests : IDisposable
         Directory.GetFiles(Path.Combine(_app.Volume.DataPath, "files"), "*", SearchOption.AllDirectories);
 
     [Fact]
-    public async Task Upload_Valid_IsStoredEncryptedAndKeptAcrossAttempts()
+    public async Task Upload_Valid_IsStoredEncryptedAndShownToThatBrowser()
     {
         var setup = await InviteAsync();
-        var incomplete = InvitationTests.PerformerFields();
-        incomplete["Input.StageName"] = "";
+        var performer = _app.NewBrowser();
 
-        var first = await SubmitAsync(setup, incomplete, ("IdFront", _photo), ("Face", _photo));
-        var second = await SubmitAsync(setup, InvitationTests.PerformerFields());
+        var html = await UploadAsync(performer, setup, "IdFront", _photo);
 
-        first.Should().Contain("Stage name is required").And.Contain("Received (1200");
-        second.Should().Contain("passed the checks");
-        (await StagedAsync()).Should().HaveCount(2);
-        StoredFiles().Should().HaveCount(2).And.OnlyContain(path => File.ReadAllBytes(path)[0] != 0xff);
+        html.Should().Contain("Photo uploaded").And.Contain("1200 × 800");
+        new MagickImageInfo(await DownloadAsync(performer, setup)).Width.Should().Be(1200);
+        StoredFiles().Should().ContainSingle().Which.Should().Match(path => File.ReadAllBytes(path)[0] != 0xff);
     }
 
     [Fact]
-    public async Task Upload_NothingChosen_AsksForEveryRequiredPhoto()
+    public async Task Upload_AnotherBrowserWithTheLink_CannotSeeOrChangeTheImage()
+    {
+        var setup = await InviteAsync();
+        await UploadAsync(_app.NewBrowser(), setup, "IdFront", _photo);
+        var other = _app.NewBrowser();
+
+        var page = await (await other.GetAsync($"{setup.Link}/photos/IdFront")).Content.ReadAsStringAsync();
+
+        page.Should().Contain("another browser").And.NotContain("/image?");
+        (await other.GetAsync($"{setup.Link}/photos/IdFront/image")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await CheckAsync(other, setup, InvitationTests.PerformerFields())).Should().Contain("front of your ID.");
+        // Even with an upload of its own, the other browser gains nothing of the first image.
+        await UploadAsync(other, setup, "Face", _photo);
+        (await other.GetAsync($"{setup.Link}/photos/IdFront/image")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Upload_RequiredPhotos_AreAskedFor()
     {
         var setup = await InviteAsync();
         var fields = InvitationTests.PerformerFields();
         fields["Input.IdType"] = "DriverLicense";
 
-        var html = await SubmitAsync(setup, fields);
+        var html = await CheckAsync(_app.NewBrowser(), setup, fields);
 
         html.Should().Contain("front of your ID.").And.Contain("back of your ID.").And.Contain("your face with");
     }
@@ -79,37 +131,94 @@ public sealed partial class UploadTests : IDisposable
     public async Task Upload_Passport_NeedsNoBack()
     {
         var setup = await InviteAsync();
+        var performer = _app.NewBrowser();
+        await UploadAsync(performer, setup, "IdFront", _photo);
+        await UploadAsync(performer, setup, "Face", _photo);
 
-        var html = await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", _photo), ("Face", _photo));
-
-        html.Should().Contain("passed the checks");
+        (await CheckAsync(performer, setup, InvitationTests.PerformerFields())).Should().Contain("passed the checks");
     }
 
     [Fact]
-    public async Task Upload_Replaced_LeavesOneFile()
+    public async Task Upload_Replaced_LeavesOneImage()
     {
         var setup = await InviteAsync();
-        await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", _photo));
-        var before = (await StagedAsync()).Single().FileId;
+        var performer = _app.NewBrowser();
+        await UploadAsync(performer, setup, "IdFront", _photo);
+        await EditAsync(performer, setup, new() { ["Edit.Brightness"] = "10" });
 
-        await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", TestImages.Jpeg(1500, 900)));
+        await UploadAsync(performer, setup, "IdFront", TestImages.Jpeg(1500, 900));
 
         var after = (await StagedAsync()).Single();
-        after.FileId.Should().NotBe(before);
-        after.Width.Should().Be(1500);
+        (after.Width, after.Edit).Should().Be((1500, ""));
         StoredFiles().Should().ContainSingle();
     }
 
     [Fact]
-    public async Task Upload_Refused_NamesTheFileAndStoresNothing()
+    public async Task Upload_Refused_ExplainsAndStoresNothing()
     {
         var setup = await InviteAsync();
 
-        var html = await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", "not an image"u8.ToArray()));
+        var html = await UploadAsync(_app.NewBrowser(), setup, "IdFront", "not an image"u8.ToArray());
 
-        html.Should().Contain("Front of your ID: Use a JPEG, PNG, or HEIC image.").And.NotContain("Add a photo of the front");
+        html.Should().Contain("Use a JPEG, PNG, or HEIC image.");
         (await StagedAsync()).Should().BeEmpty();
         StoredFiles().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Edit_CropAndBrightness_ChangeTheUsedImageAndKeepTheOriginal()
+    {
+        var setup = await InviteAsync();
+        var performer = _app.NewBrowser();
+        await UploadAsync(performer, setup, "IdFront", _photo);
+        var original = await DownloadAsync(performer, setup);
+
+        var html = await EditAsync(performer, setup,
+            new() { ["Edit.X1"] = "75", ["Edit.X2"] = "75", ["Edit.Brightness"] = "-20" });
+
+        html.Should().Contain("Adjustments saved").And.Contain("900 × 800");
+        new MagickImageInfo(await DownloadAsync(performer, setup)).Width.Should().Be(900);
+        (await DownloadAsync(performer, setup, "?original=true")).Should().Equal(original);
+        StoredFiles().Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Edit_Repeated_StartsFromTheOriginalAndCanBeUndone()
+    {
+        var setup = await InviteAsync();
+        var performer = _app.NewBrowser();
+        await UploadAsync(performer, setup, "IdFront", _photo);
+        await EditAsync(performer, setup, new() { ["Edit.X1"] = "60", ["Edit.X2"] = "60" });
+
+        // Wider than the first crop, which is possible only from the original.
+        (await EditAsync(performer, setup, new() { ["Edit.X1"] = "90", ["Edit.X2"] = "90" })).Should().Contain("1080 × 800");
+        var undone = await EditAsync(performer, setup, new() { ["Edit.Reset"] = "true", ["Edit.Contrast"] = "30" });
+
+        undone.Should().Contain("1200 × 800");
+        StoredFiles().Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("Edit.X1", "40", "too small")]
+    [InlineData("Edit.X1", "101", "inside the image")]
+    [InlineData("Edit.Brightness", "51", "from -50 to 50")]
+    public async Task Edit_Invalid_IsRefusedAndChangesNothing(string field, string value, string message)
+    {
+        var setup = await InviteAsync();
+        var performer = _app.NewBrowser();
+        await UploadAsync(performer, setup, "IdFront", _photo);
+        var changes = new Dictionary<string, string> { [field] = value };
+        if (value == "40")
+        {
+            changes["Edit.X2"] = value;
+            changes["Edit.Y2"] = "60";
+            changes["Edit.Y3"] = "60";
+        }
+
+        (await EditAsync(performer, setup, changes)).Should().Contain(message);
+
+        (await StagedAsync()).Single().Edit.Should().BeEmpty();
+        StoredFiles().Should().ContainSingle();
     }
 
     [Theory]
@@ -118,7 +227,7 @@ public sealed partial class UploadTests : IDisposable
     public async Task Upload_LinkRevokedOrReissued_DeletesTheImages(string action)
     {
         var setup = await InviteAsync();
-        await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", _photo));
+        await UploadAsync(_app.NewBrowser(), setup, "IdFront", _photo);
         var page = await (await setup.Owner.GetAsync(setup.Page)).Content.ReadAsStringAsync();
         var participation = Regex.Match(page, $"name=\"{action}\" value=\"([^\"]+)\"").Groups[1].Value;
 
@@ -134,7 +243,7 @@ public sealed partial class UploadTests : IDisposable
     public async Task Upload_Unsubmitted_IsDeletedAfterADay(int hours, int remaining)
     {
         var setup = await InviteAsync();
-        await SubmitAsync(setup, InvitationTests.PerformerFields(), ("IdFront", _photo));
+        await UploadAsync(_app.NewBrowser(), setup, "IdFront", _photo);
         await using var scope = _app.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().StagedImages
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.UploadedUtc, DateTime.UtcNow.AddHours(-hours)));
@@ -152,7 +261,7 @@ public sealed partial class UploadTests : IDisposable
         await using var scope = _app.Services.CreateAsyncScope();
 
         var result = await scope.ServiceProvider.GetRequiredService<UploadService>()
-            .SaveAsync("not-a-token", SignMy2257.Core.ImageKind.IdFront, _photo, CancellationToken.None);
+            .SaveAsync("not-a-token", "browser", SignMy2257.Core.ImageKind.IdFront, _photo, CancellationToken.None);
 
         result.Outcome.Should().Be(SignMy2257.Infrastructure.Companies.Outcome.NotFound);
         StoredFiles().Should().BeEmpty();

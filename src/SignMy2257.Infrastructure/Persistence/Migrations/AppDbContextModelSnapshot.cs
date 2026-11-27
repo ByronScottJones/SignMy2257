@@ -531,6 +531,14 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BrowserHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Edit")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("FileId")
                         .HasColumnType("TEXT");
 
@@ -549,6 +557,9 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("Size")
                         .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SourceFileId")
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime>("UploadedUtc")
                         .HasColumnType("TEXT");

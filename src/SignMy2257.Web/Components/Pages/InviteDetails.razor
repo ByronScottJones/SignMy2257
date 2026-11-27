@@ -1,0 +1,111 @@
+@page "/invite/{Token}/details"
+@inject InvitationService Invitations
+@inject UploadService Uploads
+@inject TimeProvider Time
+
+<PageTitle>Your details</PageTitle>
+@if (invitation is null)
+{
+    <h1>Performer record</h1>
+    <InvalidInvitation />
+}
+else
+{
+    <h1>Your details</h1>
+    <p><a href="invite/@Token">Back to your photos</a></p>
+    <div class="notice warning">
+        <p>This form is not finished yet: signing is still being built. Use made-up details and test images only. Your entries are not saved.</p>
+    </div>
+    <InvitationSummary Invitation="invitation" />
+    @if (passed)
+    {
+        <div class="notice" role="status">
+            <p>Your details and images passed the checks. Signing is not available yet, so nothing was sent to the producer.</p>
+        </div>
+    }
+    <Errors Items="errors" />
+    <form method="post" @formname="performer" @onsubmit="CheckAsync">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>Your names</legend>
+            <Field Name="FirstName" Label="Legal first name" Value="@Input!.FirstName" Autocomplete="given-name" MaxLength="100" Required="false" Errors="errors" />
+            <CheckBox Name="NoFirstName" Label="I have no first name" Checked="Input.NoFirstName" />
+            <Field Name="MiddleName" Label="Middle name (optional)" Value="@Input.MiddleName" Autocomplete="additional-name" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="LastName" Label="Legal last name" Value="@Input.LastName" Autocomplete="family-name" MaxLength="100" Errors="errors" />
+            <Field Name="StageName" Label="Stage name" Value="@Input.StageName" MaxLength="100" Errors="errors" />
+            <TextArea Name="OtherNames" Label="Every other name you have used, one per line (maiden names, aliases, nicknames)" Value="@Input.OtherNames" Errors="errors" />
+            <CheckBox Name="NoOtherNames" Label="I have used no other name" Checked="Input.NoOtherNames" />
+        </fieldset>
+        <fieldset>
+            <legend>About you</legend>
+            <Field Name="DateOfBirth" Label="Date of birth (YYYY-MM-DD)" Value="@Input.DateOfBirth" Autocomplete="bday"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+            <AddressFields Name="Address" Legend="Home address" Value="Input.Address" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Identity document</legend>
+            <label for="IdType">Type of ID</label>
+            <select id="IdType" name="Input.IdType" required
+                    aria-invalid="@(errors.Any(e => e.Field == "IdType") ? "true" : null)"
+                    aria-describedby="@(errors.Any(e => e.Field == "IdType") ? "error-IdType" : null)">
+                <option value="">Choose one</option>
+                @foreach (var (value, label) in IdTypes)
+                {
+                    <option value="@value" selected="@(Input.IdType == value)">@label</option>
+                }
+            </select>
+            <Field Name="IdNumber" Label="ID number" Value="@Input.IdNumber" MaxLength="50" Errors="errors" />
+            <Field Name="IdCountry" Label="Issuing country code (two letters, such as US)" Value="@Input.IdCountry" MaxLength="2" Errors="errors" />
+            <Field Name="IdExpiry" Label="Expiry date (YYYY-MM-DD)" Value="@Input.IdExpiry"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Social media (optional)</legend>
+            <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
+        </fieldset>
+        <button type="submit">Check my details</button>
+    </form>
+}
+
+@code {
+    private static readonly (string Value, string Label)[] IdTypes =
+    [
+        (nameof(IdType.Passport), "Passport"),
+        (nameof(IdType.DriverLicense), "Driver license"),
+        (nameof(IdType.NationalId), "National ID card"),
+    ];
+
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
+
+    private OpenInvitation? invitation;
+    private IReadOnlyList<ValidationError> errors = [];
+    private bool passed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        invitation = await Invitations.OpenAsync(Token, HttpContext.RequestAborted);
+    }
+
+    private async Task CheckAsync()
+    {
+        if (invitation?.Production.OriginalDate is not { } produced)
+        {
+            return;
+        }
+
+        if (await Uploads.ListAsync(Token, UploadEndpoints.BrowserKey(HttpContext), HttpContext.RequestAborted) is not { } uploaded)
+        {
+            invitation = null;
+            return;
+        }
+
+        var details = Input!.ToDetails().Normalized();
+        var problems = details.Validate(produced, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime)).ToList();
+        problems.AddRange(RequiredImages.Check(details.IdType, uploaded.Where(u => u.Mine).Select(u => u.Kind).ToHashSet()));
+        errors = problems;
+        passed = problems.Count == 0;
+    }
+}

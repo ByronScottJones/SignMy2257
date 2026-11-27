@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using ImageMagick;
+using ImageMagick.Drawing;
 using SignMy2257.Infrastructure.Images;
 
 namespace SignMy2257.IntegrationTests;
@@ -168,5 +169,103 @@ public sealed class ImageTests
         result.GetExifProfile().Should().BeNull();
         result.Comment.Should().BeNull();
         System.Text.Encoding.Latin1.GetString(outcome.Image.Jpeg).Should().NotContain("Secret");
+    }
+
+    private static async Task<MagickImage> EditedAsync(byte[] source, SignMy2257.Core.ImageEdit edit)
+    {
+        var outcome = await ImageProcessor.EditAsync(source, edit, CancellationToken.None);
+        outcome.Problem.Should().BeNull();
+        return new MagickImage(outcome.Image!.Jpeg);
+    }
+
+    private static byte[] Pixel(MagickImage image, int x, int y)
+    {
+        using var pixels = image.GetPixels();
+        // A gray picture has a single channel.
+        return pixels.GetPixel(x, y).ToArray()!.Take(3).ToArray();
+    }
+
+    [Theory]
+    [InlineData(0, 0, 100)]
+    [InlineData(20, 0, 120)]
+    [InlineData(-20, 0, 80)]
+    // Contrast moves values away from, or toward, the middle gray.
+    [InlineData(0, 50, 86)]
+    [InlineData(0, -50, 114)]
+    [InlineData(20, 50, 116)]
+    public async Task Edit_BrightnessAndContrast_MatchTheBrowserPreview(int brightness, int contrast, int expected)
+    {
+        using var gray = new MagickImage(new MagickColor(100, 100, 100), 1200, 800);
+        gray.Format = MagickFormat.Jpeg;
+        gray.Quality = 100;
+
+        using var result = await EditedAsync(gray.ToByteArray(),
+            new() { Brightness = brightness, Contrast = contrast });
+
+        Pixel(result, 600, 400).Should().OnlyContain(v => Math.Abs(v - expected) <= 2);
+    }
+
+    /// <summary>Four solid quarters: red, green, blue, and white, clockwise from the top left.</summary>
+    private static byte[] Quarters()
+    {
+        using var canvas = new MagickImage(MagickColors.Red, 1600, 1200);
+        void Paint(MagickColor color, int x, int y)
+        {
+            using var quarter = new MagickImage(color, 800, 600);
+            canvas.Composite(quarter, x, y, CompositeOperator.Over);
+        }
+
+        Paint(MagickColors.Lime, 800, 0);
+        Paint(MagickColors.Blue, 800, 600);
+        Paint(MagickColors.White, 0, 600);
+        canvas.Format = MagickFormat.Jpeg;
+        canvas.Quality = 100;
+        return canvas.ToByteArray();
+    }
+
+    [Fact]
+    public async Task Edit_Rectangle_Crops()
+    {
+        using var result = await EditedAsync(Quarters(),
+            new() { Corners = [new(0.5, 0), new(1, 0), new(1, 1), new(0.5, 1)] });
+
+        (result.Width, result.Height).Should().Be((800u, 1200u));
+        Pixel(result, 400, 300)[1].Should().BeGreaterThan(240);
+        Pixel(result, 400, 900)[2].Should().BeGreaterThan(240);
+    }
+
+    [Fact]
+    public async Task Edit_CornersStartingElsewhere_TurnTheImageUpright()
+    {
+        // Naming the top right first turns the picture a quarter turn counterclockwise.
+        using var result = await EditedAsync(Quarters(),
+            new() { Corners = [new(1, 0), new(1, 1), new(0, 1), new(0, 0)] });
+
+        (result.Width, result.Height).Should().Be((1200u, 1600u));
+        var topLeft = Pixel(result, 300, 400);
+        (topLeft[0] < 20 && topLeft[1] > 240 && topLeft[2] < 20).Should().BeTrue("green moves to the top left");
+    }
+
+    [Fact]
+    public async Task Edit_TiltedArea_IsStraightened()
+    {
+        // A dark card tilted on a white table.
+        using var canvas = new MagickImage(MagickColors.White, 1600, 1200);
+        new Drawables().FillColor(MagickColors.Black)
+            .Polygon(new PointD(400, 200), new PointD(1300, 350), new PointD(1200, 950), new PointD(300, 800))
+            .Draw(canvas);
+        canvas.Format = MagickFormat.Jpeg;
+
+        using var result = await EditedAsync(canvas.ToByteArray(), new()
+        {
+            Corners = [new(0.25, 200 / 1200.0), new(0.8125, 350 / 1200.0), new(0.75, 950 / 1200.0), new(0.1875, 800 / 1200.0)],
+        });
+
+        // Near every corner there is now only card.
+        int width = (int)result.Width, height = (int)result.Height;
+        foreach (var (x, y) in new[] { (8, 8), (width - 9, 8), (width - 9, height - 9), (8, height - 9) })
+        {
+            Pixel(result, x, y).Should().OnlyContain(v => v < 30);
+        }
     }
 }

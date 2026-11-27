@@ -192,6 +192,7 @@ public sealed class InvitationService(
         foreach (var image in staged)
         {
             files.Delete(image.FileId);
+            files.Delete(image.SourceFileId);
         }
 
         return new(Result.Ok(participationId), link);

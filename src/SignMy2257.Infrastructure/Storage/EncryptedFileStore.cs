@@ -30,7 +30,15 @@ public sealed class EncryptedFileStore(DataDirectory data, EnvelopeCipher cipher
         return cipher.Decrypt(encrypted, Context(id));
     }
 
-    public void Delete(Guid id) => File.Delete(PathFor(id));
+    /// <summary>Deletes a file; one that is already gone is not an error.</summary>
+    public void Delete(Guid id)
+    {
+        var path = PathFor(id);
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+    }
 
     public string PathFor(Guid id)
     {

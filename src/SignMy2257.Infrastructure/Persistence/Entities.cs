@@ -104,11 +104,23 @@ public sealed class StagedImage
     public Guid Id { get; set; }
     public Guid ParticipationId { get; set; }
     public ImageKind Kind { get; set; }
+    /// <summary>The processed upload, kept so that adjustments can be redone.</summary>
+    public Guid SourceFileId { get; set; }
+
+    /// <summary>The image as adjusted: the one that is submitted.</summary>
     public Guid FileId { get; set; }
+
     public long Size { get; set; }
     public required string Sha256 { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }
+
+    /// <summary>The adjustments as JSON, or empty for none.</summary>
+    public string Edit { get; set; } = "";
+
+    /// <summary>Hash of the key held by the browser that uploaded the image.</summary>
+    public required string BrowserHash { get; set; }
+
     public DateTime UploadedUtc { get; set; }
 }
 

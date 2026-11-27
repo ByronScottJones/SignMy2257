@@ -2,11 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-27T17:44:52Z
+- Updated: 2026-11-27T18:01:13Z
 - In flight: H-2 on `feature/images`, stacked on `feature/invitations`,
   `feature/productions`, and `feature/foundation`. Productions, invitations,
-  performer field checks, and image uploads are built.
-- Verified 2026-11-27: 58 unit and 145 integration tests passed; whitespace
+  performer field checks, image uploads, and the photo editor are built.
+- Verified 2026-11-27: 69 unit and 160 integration tests passed; whitespace
   formatting and Markdown lint passed.
 - The owner confirmed passkeys and authenticator codes in a real browser, ran the
   full `dotnet format` check, and built the arm64 image on the foundation branch.
@@ -26,7 +26,8 @@ dotnet test SignMy2257.slnx
 
 H-2, in this order. Done: productions, deletion date display, `RetentionDays`,
 performer invitations, performer fields, and image uploads (REQ-IMG-1 to
-REQ-IMG-5). The performer form saves only images, for 24 hours. Remaining:
+REQ-IMG-5), and previews with adjustments (REQ-IMG-8, REQ-IMG-9). The
+performer pages save only images, for 24 hours. Remaining:
 
 1. Drawn signature, statements, saving the submission, PDF generation, the
    producer's view of images, `OriginalImageDays`, and removal of originals
@@ -43,7 +44,7 @@ are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T17:44:52Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T18:01:13Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |

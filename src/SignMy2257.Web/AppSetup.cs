@@ -180,7 +180,7 @@ public static class AppSetup
         app.UseRateLimiter();
         app.Use((context, next) =>
         {
-            // Only the invitation form accepts three images; elsewhere the server default applies.
+            // Only invitation pages accept images; elsewhere the server default applies.
             if (context.Request.Path.StartsWithSegments("/invite")
                 && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             {
@@ -196,6 +196,7 @@ public static class AppSetup
         app.MapRazorComponents<App>();
         app.MapAccountEndpoints();
         app.MapTheme();
+        app.MapUploads();
         app.MapGet("/health/live", () => Results.Text("Healthy"));
         app.MapGet("/health/ready", async (AppDbContext db, DataDirectory directory, EnvelopeCipher key, CancellationToken token) =>
             await ReadinessCheck.IsReadyAsync(db, directory, key, token)
@@ -247,13 +248,15 @@ public static class AppSetup
         }
     }
 
-    // Three images and the text fields.
-    private const long MaxUploadRequest = (3L * ImageProcessor.MaxBytes) + 1_048_576;
+    // One image and the form fields.
+    private const long MaxUploadRequest = ImageProcessor.MaxBytes + 1_048_576L;
 
     // Sign-in, registration, reset, and invitation actions (REQ-SEC-7).
     private static bool IsRateLimited(HttpRequest request) =>
         request.Path.StartsWithSegments("/join")
-        || request.Path.StartsWithSegments("/invite")
+        // Image previews are left out: one page shows several, and the token cannot be guessed.
+        || (request.Path.StartsWithSegments("/invite")
+            && !(HttpMethods.IsGet(request.Method) && request.Path.Value?.EndsWith("/image", StringComparison.Ordinal) == true))
         || (HttpMethods.IsPost(request.Method)
             && request.Path.Value?.EndsWith("/performers", StringComparison.OrdinalIgnoreCase) == true)
         || (HttpMethods.IsPost(request.Method)

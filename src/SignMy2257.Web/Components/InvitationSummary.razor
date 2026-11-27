@@ -1,0 +1,37 @@
+@* Who is asking and for what, as REQ-PERF-8 requires. *@
+<section class="card" aria-labelledby="about">
+    <h2 id="about">Who is asking</h2>
+    @foreach (var (producer, index) in Invitation.Producers.Select((p, i) => (p, i)))
+    {
+        <p>
+            <strong>@producer.LegalName</strong> (@(index == 0 ? "producer" : "co-producer"))<br />
+            @Format(producer.Address)<br />
+            Contact: @producer.ContactLegalName<br />
+            Custodian of records: @producer.CustodianName, @producer.CustodianTitle, @Format(producer.CustodianAddress)
+        </p>
+    }
+    <p>These companies can see what you submit. Co-producers added later can see it too.</p>
+    <h2>Production</h2>
+    <p>
+        <strong>@Invitation.Production.Title</strong>
+        @if (Invitation.Production.Identifier.Length > 0)
+        {
+            <text> (@Invitation.Production.Identifier)</text>
+        }
+        <br />
+        Date of original production: @Invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")<br />
+        Location: @Invitation.Production.Location
+        @foreach (var url in Invitation.Production.Urls)
+        {
+            <br />
+            <span>@url</span>
+        }
+    </p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OpenInvitation Invitation { get; set; } = default!;
+
+    private static string Format(Address a) =>
+        string.Join(", ", new[] { a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country }.Where(part => part.Length > 0));
+}
