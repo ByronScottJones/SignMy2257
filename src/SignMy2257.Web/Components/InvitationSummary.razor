@@ -1,4 +1,11 @@
 @* Who is asking and for what, as REQ-PERF-8 requires. *@
+@if (Invitation.ResubmissionReason is { } reason)
+{
+    <div class="notice warning">
+        <p><strong>The producer asked you to submit again.</strong></p>
+        <p>Reason: @reason</p>
+    </div>
+}
 <section class="card" aria-labelledby="about">
     <h2 id="about">Who is asking</h2>
     @foreach (var (producer, index) in Invitation.Producers.Select((p, i) => (p, i)))

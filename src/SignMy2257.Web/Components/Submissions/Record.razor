@@ -1,6 +1,7 @@
 @page "/productions/{ProductionId:guid}/submissions/{ParticipationId:guid}"
 @attribute [Authorize]
 @inject SubmissionService Submissions
+@inject ReviewService Reviews
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
@@ -10,10 +11,58 @@
     var performer = record.Snapshot.Performer;
     <h1>@record.Snapshot.LegalName</h1>
     <p><a href="productions/@ProductionId/performers">Back to performers of @record.ProductionTitle</a></p>
-    <p><span class="tag">Not yet reviewed</span> Signed @record.Snapshot.SignedUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+    <p>
+        @if (record.RejectedUtc is not null)
+        {
+            <span class="tag">Rejected</span>
+        }
+        else
+        {
+            <span class="tag">@(record.ReviewedUtc is null ? "Not yet reviewed" : "Reviewed")</span>
+        }
+        Version @record.Version, signed @Time(record.Snapshot.SignedUtc)
+    </p>
+    @if (record.ReviewedUtc is { } reviewed)
+    {
+        <p>Reviewed by @record.Reviewer on @Time(reviewed). A review is not an approval.</p>
+    }
+    @if (record.RejectedUtc is { } rejected)
+    {
+        <p>Resubmission was requested on @Time(rejected): @record.RejectionReason</p>
+    }
+    @if (link is not null)
+    {
+        <InvitationLink Link="@link" />
+    }
+    <Errors Items="errors" />
+    @if (record.Differences.Count + record.Problems.Count > 0)
+    {
+        <div class="notice warning">
+            @foreach (var warning in record.Problems.Concat(record.Differences))
+            {
+                <p>@warning</p>
+            }
+            <p>This record keeps the values that were signed. Request resubmission if it needs the new ones.</p>
+        </div>
+    }
     @if (record.HasPdf)
     {
-        <p><a class="button" href="productions/@ProductionId/submissions/@ParticipationId/pdf">Download PDF</a></p>
+        <p><a class="button" href="productions/@ProductionId/submissions/@ParticipationId/pdf?version=@record.Version">Download PDF</a></p>
+    }
+    @if (record.Versions.Count > 1)
+    {
+        <nav aria-label="Versions">
+            <ul>
+                @foreach (var item in record.Versions)
+                {
+                    <li>
+                        <a href="productions/@ProductionId/submissions/@ParticipationId?version=@item.Version"
+                           aria-current="@(item.Version == record.Version ? "page" : null)">Version @item.Version</a>,
+                        signed @Time(item.SignedUtc)@(item.Rejected ? ", rejected" : "")
+                    </li>
+                }
+            </ul>
+        </nav>
     }
     <section class="card" aria-labelledby="details">
         <h2 id="details">As signed</h2>
@@ -36,11 +85,30 @@
         @foreach (var kind in record.Images)
         {
             <figure>
-                <img class="result" src="productions/@ProductionId/submissions/@ParticipationId/documents/@kind" alt="@Caption(kind)" />
+                <img class="result" src="productions/@ProductionId/submissions/@ParticipationId/documents/@kind?version=@record.Version" alt="@Caption(kind)" />
                 <figcaption>@Caption(kind)</figcaption>
             </figure>
         }
     </section>
+    @if (record.CanMarkReviewed)
+    {
+        <form method="post" class="plain" @formname="review" @onsubmit="ReviewAsync">
+            <AntiforgeryToken />
+            <input type="hidden" name="Review.SubmissionId" value="@record.SubmissionId" />
+            <button type="submit">Mark reviewed</button>
+        </form>
+    }
+    @if (record.CanRequestResubmission)
+    {
+        <h2>Request resubmission</h2>
+        <form method="post" @formname="resubmit" @onsubmit="ResubmitAsync">
+            <AntiforgeryToken />
+            <p>This marks the record rejected and creates a new invitation link. The record and its PDF are kept.</p>
+            <input type="hidden" name="Resubmit.SubmissionId" value="@record.SubmissionId" />
+            <Field Name="Reason" Prefix="Resubmit" Label="Reason, shown to the performer" Value="@Resubmit?.Reason" MaxLength="500" Errors="errors" />
+            <button type="submit">Request resubmission</button>
+        </form>
+    }
 }
 
 @code {
@@ -48,16 +116,57 @@
     [Parameter] public Guid ParticipationId { get; set; }
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
-    private RecordView? record;
+    [SupplyParameterFromQuery] private int? Version { get; set; }
+    [SupplyParameterFromForm(FormName = "review", Name = "Review")] private ActionInput? Review { get; set; }
+    [SupplyParameterFromForm(FormName = "resubmit", Name = "Resubmit")] private ActionInput? Resubmit { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    private RecordView? record;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? link;
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
     {
-        record = await Submissions.GetAsync(
-            Guid.Parse(Users.GetUserId(HttpContext.User)!), ProductionId, ParticipationId, HttpContext.RequestAborted);
+        record = await Submissions.GetAsync(UserId, ProductionId, ParticipationId, Version, HttpContext.RequestAborted);
         if (record is null)
         {
             Navigation.NotFound();
         }
+    }
+
+    private async Task ReviewAsync() => await ShowAsync(await Reviews.MarkReviewedAsync(
+        UserId, ProductionId, ParticipationId, Review?.SubmissionId ?? Guid.Empty, HttpContext.RequestAborted));
+
+    private async Task ResubmitAsync()
+    {
+        var outcome = await Reviews.RequestResubmissionAsync(UserId, ProductionId, ParticipationId,
+            Resubmit?.SubmissionId ?? Guid.Empty, Resubmit?.Reason ?? "", HttpContext.RequestAborted);
+        link = outcome.Link;
+        await ShowAsync(outcome.Result);
+    }
+
+    private async Task ShowAsync(Result result)
+    {
+        if (result.Outcome == Outcome.NotFound)
+        {
+            record = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        errors = result.Errors;
+        await LoadAsync();
+    }
+
+    private static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm 'UTC'");
+
+    private sealed class ActionInput
+    {
+        public Guid SubmissionId { get; set; }
+        public string? Reason { get; set; }
     }
 
     private static string Caption(DocumentKind kind) => kind switch

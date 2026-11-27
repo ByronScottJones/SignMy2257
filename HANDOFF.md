@@ -2,19 +2,20 @@
 
 ## Status
 
-- Updated: 2026-11-27T20:55:48Z
-- In flight: H-2, last worked on in `feature/images`. A performer can upload and
-  adjust photos, sign, and submit; the producer can view the record and download
-  the PDF. Review, performer accounts, and retention remain. The QR code work on
-  `feature/record-qr` is complete.
+- Updated: 2026-11-27T20:57:59Z
+- In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
+  and resubmission work. Performer accounts and retention remain. The review work
+  on `feature/review` is complete.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 69 unit and 200 integration tests passed.
+  - Tests: 73 unit and 211 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
     The signed-out record page was checked over HTTP.
+  - Review, rejection, resubmission, and change flags are covered by automated
+    tests only.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -22,11 +23,11 @@
 
 ## Resume here
 
-The next step is item 1 under H-2: marking a record reviewed, and rejecting it
-with a new invitation.
+The next step is item 1 under H-2: performer accounts and saved images. H-12 is
+small and independent, if a quick change is preferred.
 
 ```bash
-git switch feature/record-qr
+git switch feature/review
 dotnet test SignMy2257.slnx
 ```
 
@@ -42,7 +43,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Each branch below contains the one before it, and `feature/record-qr` contains
+Each branch below contains the one before it, and `feature/review` contains
 them all. None has an upstream branch.
 
 | Branch | State | Left to do |
@@ -51,7 +52,8 @@ them all. None has an upstream branch.
 | `feature/foundation` | Accounts, companies, encrypted storage, committed | H-7 checks |
 | `feature/productions` | Productions and theme, committed | H-8 checks |
 | `feature/invitations` | Performer invitations and field checks, committed | Nothing |
-| `feature/images` | Photos, signing, and PDF records, committed | H-2 remaining steps |
+| `feature/images` | Photos, signing, and PDF records, committed | Nothing |
+| `feature/record-qr` | QR code and public record summary, committed | H-8 phone scan |
 
 ## Outstanding work
 
@@ -59,23 +61,22 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, in the order listed below this table | Main product | REQ-PROD-5, REQ-PERF, REQ-PDF-7, REQ-DATA verified | Nothing | 2026-11-27T18:16:19Z |
+| H-2 | Finish the core workflow, in the order listed below this table | Main product | REQ-PERF, REQ-PDF-7, REQ-DATA verified | Nothing | 2026-11-27T20:57:59Z |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record page, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T18:16:19Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T20:57:59Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Let recipients opt out of email and SMS messages. REQ-MSG-6 already asks for a way to stop invitations and reminders by email; SMS is not yet in scope | Requested by the owner | Requirements cover both channels in `ENGINEERING.md`; an opted-out address or number receives nothing further of the kinds covered | H-3; the opt-out decision below | 2026-11-27T20:55:48Z |
 | H-11 | Ask visitors to accept before the site stores any cookie or secret in their browser: sign-in, anti-forgery, theme, upload and receipt cookies, and passkeys. The anti-forgery cookie is currently set on the first page view | Requested by the owner | The requirement is in `ENGINEERING.md`; a first visit stores nothing before acceptance; each kind of storage is listed to the visitor | The acceptance decision below | 2026-11-27T20:55:48Z |
+| H-12 | In the PDF, put the ID front, ID back, and face images together on one page, in a grid with a header above each, every image scaled to fit a quarter-page block. This changes the PDF order in `ENGINEERING.md`; earlier records are not regenerated | Requested by the owner | All images of a record are on one page, uncropped, with proportions kept and still legible (REQ-PDF-2), with or without an ID back | Nothing | 2026-11-27T20:57:59Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
 
-1. Review marking, rejection with a new invitation, resubmission, and flagging
-   records that differ from changed production details (REQ-PROD-5, REQ-PERF-7).
-2. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11,
+1. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11,
    REQ-PDF-7 for performers).
-3. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
+2. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
    remove stored files as well as rows.
 
 ## Decisions needed
@@ -88,13 +89,14 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T18:30:08Z.
+Updated: 2026-11-27T20:57:59Z.
 
-- Do not use real data yet: the statements are unreviewed, nothing deletes
-  expired productions, and a producer cannot reject a bad submission or invite
-  that performer record again.
+- Do not use real data yet: the statements are unreviewed and nothing deletes
+  expired productions.
+- A new invitation link after a rejection is not emailed; the producer copies it
+  (H-3).
 - The data handling statement says the record is deleted after the retention
-  period. That deletion is not built (H-2 step 3), although pages show the date.
+  period. That deletion is not built (H-2 step 2), although pages show the date.
 - A performer who misses the 30-minute download cannot get a copy until
   performer accounts exist; the producer can download it.
 - If the process stops between writing a submission's files and committing it,

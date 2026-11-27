@@ -33,7 +33,7 @@ internal static class TestSignatures
     public static string DataUrl(byte[] png) => "data:image/png;base64," + Convert.ToBase64String(png);
 }
 
-public sealed class SubmissionTests : IDisposable
+public sealed partial class SubmissionTests : IDisposable
 {
     private readonly TestApp _app = new();
 

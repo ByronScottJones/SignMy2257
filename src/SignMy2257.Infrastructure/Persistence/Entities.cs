@@ -134,6 +134,17 @@ public sealed class Submission
     public required string SnapshotProtected { get; set; }
 
     public DateTime SignedUtc { get; set; }
+
+    /// <summary>When a member of the primary producer marked it reviewed. This is not an approval.</summary>
+    public DateTime? ReviewedUtc { get; set; }
+
+    public Guid? ReviewedByUserId { get; set; }
+
+    /// <summary>When resubmission was requested. The record and its files are kept.</summary>
+    public DateTime? RejectedUtc { get; set; }
+
+    public Guid? RejectedByUserId { get; set; }
+    public string? RejectionReasonProtected { get; set; }
 }
 
 /// <summary>A separate image or signature file, removed after a configured period.</summary>

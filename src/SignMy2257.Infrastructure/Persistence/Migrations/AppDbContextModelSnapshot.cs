@@ -641,6 +641,21 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ParticipationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("RejectedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("RejectedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RejectionReasonProtected")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ReviewedUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("SignedUtc")
                         .HasColumnType("TEXT");
 

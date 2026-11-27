@@ -51,13 +51,15 @@ public static class RecordEndpoints
         var records = app.MapGroup("/productions/{productionId:guid}/submissions/{participationId:guid}")
             .RequireAuthorization();
         records.MapGet("/pdf",
-            async (Guid productionId, Guid participationId, HttpContext http, SubmissionService submissions) =>
-                File(await submissions.ReadPdfAsync(UserId(http), productionId, participationId, http.RequestAborted)));
+            async (Guid productionId, Guid participationId, int? version, HttpContext http, SubmissionService submissions) =>
+                File(await submissions.ReadPdfAsync(
+                    UserId(http), productionId, participationId, version, http.RequestAborted)));
         records.MapGet("/documents/{kind}",
-            async (Guid productionId, Guid participationId, string kind, HttpContext http, SubmissionService submissions) =>
+            async (Guid productionId, Guid participationId, string kind, int? version, HttpContext http,
+                SubmissionService submissions) =>
                 Enum.TryParse<DocumentKind>(kind, out var parsed) && Enum.IsDefined(parsed)
                     ? File(await submissions.ReadImageAsync(
-                        UserId(http), productionId, participationId, parsed, http.RequestAborted))
+                        UserId(http), productionId, participationId, version, parsed, http.RequestAborted))
                     : Results.NotFound());
     }
 

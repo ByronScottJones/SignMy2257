@@ -1,6 +1,7 @@
 @page "/productions/{ProductionId:guid}/performers"
 @attribute [Authorize]
 @inject InvitationService Invitations
+@inject ReviewService Reviews
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
@@ -11,11 +12,7 @@
     <p><a href="/productions/@ProductionId">Back to @list.ProductionTitle</a></p>
     @if (link is not null)
     {
-        <div class="notice" role="status">
-            <label for="invitation-link">Invitation link</label>
-            <input id="invitation-link" value="@link" readonly />
-            <p>Copy it now and send it to the performer. It is not shown again, works once, and expires in 14 days.</p>
-        </div>
+        <InvitationLink Link="@link" />
     }
     @if (message is not null)
     {
@@ -41,7 +38,21 @@
                         {
                             <tr>
                                 <td>@item.Label</td>
-                                <td><span class="tag">@item.State</span></td>
+                                <td>
+                                    <span class="tag">@item.State</span>
+                                    @if (statuses.GetValueOrDefault(item.Id) is { Rejected: false } status && item.State == ParticipationState.Submitted)
+                                    {
+                                        <span class="tag">@(status.Reviewed ? "Reviewed" : "Not yet reviewed")</span>
+                                        @if (status.DetailsChanged)
+                                        {
+                                            <span class="tag">Details changed since signing</span>
+                                        }
+                                        @if (status.HasProblems)
+                                        {
+                                            <span class="tag">Check age or ID</span>
+                                        }
+                                    }
+                                </td>
                                 <td>
                                     @if (item.LinkExpiresUtc is { } expires)
                                     {
@@ -49,11 +60,12 @@
                                     }
                                 </td>
                                 <td>
-                                    @if (item.State == ParticipationState.Submitted)
+                                    @if (statuses.ContainsKey(item.Id))
                                     {
                                         <a href="productions/@ProductionId/submissions/@item.Id" aria-label="View the record of @item.Label">View record</a>
                                     }
-                                    @if (list is { CanManage: true, Archived: false } && item.State == ParticipationState.Invited)
+                                    @if (list is { CanManage: true, Archived: false }
+                                        && item.State is ParticipationState.Invited or ParticipationState.Rejected)
                                     {
                                         <button type="submit" name="Change.Reissue" value="@item.Id" aria-label="New link for @item.Label">New link</button>
                                         <button type="submit" name="Change.Revoke" value="@item.Id" aria-label="Revoke the link for @item.Label" class="secondary">Revoke</button>
@@ -88,6 +100,7 @@
     [SupplyParameterFromForm(FormName = "invite-performer", Name = "Invite")] private InviteInput? Invite { get; set; }
 
     private ParticipationList? list;
+    private IReadOnlyDictionary<Guid, RecordStatus> statuses = new Dictionary<Guid, RecordStatus>();
     private IReadOnlyList<ValidationError> errors = [];
     private string? link;
     private string? message;
@@ -102,7 +115,10 @@
         if (list is null)
         {
             Navigation.NotFound();
+            return;
         }
+
+        statuses = await Reviews.StatusesAsync(UserId, ProductionId, HttpContext.RequestAborted);
     }
 
     private async Task CreateAsync() =>

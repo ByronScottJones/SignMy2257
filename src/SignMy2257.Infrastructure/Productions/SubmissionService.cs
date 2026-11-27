@@ -25,8 +25,29 @@ public sealed record SigningPage(
 public sealed record SubmissionRequest(
     PerformerDetails Performer, bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion);
 
+public sealed record RecordVersion(int Version, DateTime SignedUtc, bool Rejected);
+
+/// <summary>One version of a performer's record, with where it stands (REQ-PROD-5, REQ-PERF-7).</summary>
 public sealed record RecordView(
-    Guid SubmissionId, string ProductionTitle, SubmissionSnapshot Snapshot, IReadOnlyList<DocumentKind> Images, bool HasPdf);
+    Guid SubmissionId, string ProductionTitle, SubmissionSnapshot Snapshot, IReadOnlyList<DocumentKind> Images, bool HasPdf)
+{
+    public int Version { get; init; }
+
+    /// <summary>Every version, newest first.</summary>
+    public IReadOnlyList<RecordVersion> Versions { get; init; } = [];
+
+    public DateTime? ReviewedUtc { get; init; }
+    public string? Reviewer { get; init; }
+    public DateTime? RejectedUtc { get; init; }
+    public string? RejectionReason { get; init; }
+    public bool CanMarkReviewed { get; init; }
+    public bool CanRequestResubmission { get; init; }
+
+    /// <summary>What has changed since signing, for the version awaiting nothing but the producer.</summary>
+    public IReadOnlyList<string> Differences { get; init; } = [];
+
+    public IReadOnlyList<string> Problems { get; init; } = [];
+}
 
 public sealed record RecordFile(byte[] Content, string ContentType, string? FileName);
 
@@ -235,30 +256,64 @@ public sealed class SubmissionService(
         }
     }
 
-    /// <summary>The record for a member of any of the production's companies, otherwise null.</summary>
+    /// <summary>
+    /// The record for a member of any of the production's companies, otherwise null. Without a version
+    /// number the newest is shown.
+    /// </summary>
     public async Task<RecordView?> GetAsync(
-        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken)
+        Guid userId, Guid productionId, Guid participationId, int? version, CancellationToken cancellationToken)
     {
-        if (await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false)
+        if (await FindAsync(userId, productionId, participationId, version, cancellationToken).ConfigureAwait(false)
             is not var (production, submission))
         {
             return null;
         }
 
+        var versions = await db.Submissions.AsNoTracking().Where(s => s.ParticipationId == participationId)
+            .OrderByDescending(s => s.Version)
+            .Select(s => new RecordVersion(s.Version, s.SignedUtc, s.RejectedUtc != null))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         var kinds = await db.Documents.AsNoTracking().Where(d => d.SubmissionId == submission.Id)
             .Select(d => d.Kind).ToListAsync(cancellationToken).ConfigureAwait(false);
         var hasPdf = await db.GeneratedPdfs.AnyAsync(p => p.SubmissionId == submission.Id, cancellationToken)
             .ConfigureAwait(false);
-        var snapshot = Snapshot(submission);
+        var snapshot = Snapshot(cipher, submission);
+        var state = await db.Participations.Where(p => p.Id == participationId).Select(p => p.State)
+            .SingleAsync(cancellationToken).ConfigureAwait(false);
+        var entity = await db.Productions.AsNoTracking().SingleAsync(p => p.Id == productionId, cancellationToken)
+            .ConfigureAwait(false);
+        var current = submission.Version == versions[0].Version && state == ParticipationState.Submitted;
+        var manage = current && production.CanEdit && !production.Archived;
+        var now = current ? await invitations.CurrentAsync(entity, cancellationToken).ConfigureAwait(false) : null;
+        var reviewer = submission.ReviewedByUserId is { } reviewerId
+            ? await db.Users.Where(u => u.Id == reviewerId).Select(u => u.Email)
+                .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false) ?? "a former member"
+            : null;
+
         audit.Add(userId, "submission.viewed", nameof(Submission), submission.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return new RecordView(submission.Id, production, snapshot, kinds.Order().ToList(), hasPdf);
+        return new RecordView(submission.Id, production.Details.Title, snapshot, kinds.Order().ToList(), hasPdf)
+        {
+            Version = submission.Version,
+            Versions = versions,
+            ReviewedUtc = submission.ReviewedUtc,
+            Reviewer = reviewer,
+            RejectedUtc = submission.RejectedUtc,
+            RejectionReason = submission.RejectionReasonProtected is { } reason
+                ? cipher.Unprotect(reason, ReviewService.ReasonContext(submission.Id))
+                : null,
+            CanMarkReviewed = manage && submission.ReviewedUtc is null,
+            CanRequestResubmission = manage,
+            Differences = now is null ? [] : ReviewService.Differences(snapshot, now),
+            Problems = now?.Production.OriginalDate is { } date ? snapshot.Performer.ProblemsFor(date) : [],
+        };
     }
 
     public async Task<RecordFile?> ReadImageAsync(
-        Guid userId, Guid productionId, Guid participationId, DocumentKind kind, CancellationToken cancellationToken)
+        Guid userId, Guid productionId, Guid participationId, int? version, DocumentKind kind,
+        CancellationToken cancellationToken)
     {
-        if (await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false)
+        if (await FindAsync(userId, productionId, participationId, version, cancellationToken).ConfigureAwait(false)
             is not var (_, submission))
         {
             return null;
@@ -279,8 +334,9 @@ public sealed class SubmissionService(
     }
 
     public async Task<RecordFile?> ReadPdfAsync(
-        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
-        await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false) is var (_, submission)
+        Guid userId, Guid productionId, Guid participationId, int? version, CancellationToken cancellationToken) =>
+        await FindAsync(userId, productionId, participationId, version, cancellationToken).ConfigureAwait(false)
+            is var (_, submission)
             ? await PdfAsync(userId, submission.Id, cancellationToken).ConfigureAwait(false)
             : null;
 
@@ -296,7 +352,7 @@ public sealed class SubmissionService(
 
         var productionId = await db.Participations.Where(p => p.Id == submission.ParticipationId)
             .Select(p => p.ProductionId).SingleAsync(cancellationToken).ConfigureAwait(false);
-        var snapshot = Snapshot(submission);
+        var snapshot = Snapshot(cipher, submission);
         return new RecordSummary(
             productionId, snapshot.Production.Title, snapshot.Production.OriginalDate, snapshot.Producers[0].LegalName);
     }
@@ -347,8 +403,8 @@ public sealed class SubmissionService(
         return new RecordFile(content, "application/pdf", name);
     }
 
-    private async Task<(string Production, Submission Submission)?> FindAsync(
-        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken)
+    private async Task<(ProductionView Production, Submission Submission)?> FindAsync(
+        Guid userId, Guid productionId, Guid participationId, int? version, CancellationToken cancellationToken)
     {
         if (await productions.GetAsync(userId, productionId, cancellationToken).ConfigureAwait(false) is not { } production
             || !await db.Participations
@@ -358,9 +414,10 @@ public sealed class SubmissionService(
             return null;
         }
 
-        var submission = await db.Submissions.AsNoTracking().Where(s => s.ParticipationId == participationId)
+        var submission = await db.Submissions.AsNoTracking()
+            .Where(s => s.ParticipationId == participationId && (version == null || s.Version == version))
             .OrderByDescending(s => s.Version).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return submission is null ? null : (production.Details.Title, submission);
+        return submission is null ? null : (production, submission);
     }
 
     // Details saved before the printability rule existed would otherwise be lost from the record.
@@ -380,8 +437,9 @@ public sealed class SubmissionService(
         }
     }
 
-    private SubmissionSnapshot Snapshot(Submission submission) => JsonSerializer.Deserialize<SubmissionSnapshot>(
-        cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
+    internal static SubmissionSnapshot Snapshot(EnvelopeCipher cipher, Submission submission) =>
+        JsonSerializer.Deserialize<SubmissionSnapshot>(
+            cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
 
     private void AddDocument(Guid submissionId, DocumentKind kind, Guid fileId, long size, string sha256) =>
         db.Documents.Add(new Document

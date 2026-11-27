@@ -20,7 +20,8 @@ public sealed record ParticipationList(
 public sealed record InvitationResult(Result Result, string? Link = null);
 
 /// <summary>What the holder of a live invitation is shown (REQ-PERF-8).</summary>
-public sealed record OpenInvitation(ProductionDetails Production, IReadOnlyList<CompanyDetails> Producers);
+public sealed record OpenInvitation(
+    ProductionDetails Production, IReadOnlyList<CompanyDetails> Producers, string? ResubmissionReason = null);
 
 public sealed class InvitationService(
     AppDbContext db,
@@ -104,7 +105,10 @@ public sealed class InvitationService(
         return new(Result.Ok(id), link);
     }
 
-    /// <summary>Replaces the link of a performer who has not submitted; older links stop working.</summary>
+    /// <summary>
+    /// Replaces the link of a performer who has not submitted, or has been asked to submit again; older links
+    /// stop working.
+    /// </summary>
     public Task<InvitationResult> ReissueAsync(
         Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
         ChangeAsync(userId, productionId, participationId, "invitation.reissued", p => AddInvitation(p.Id), cancellationToken);
@@ -120,11 +124,23 @@ public sealed class InvitationService(
     /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, or archived.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
     {
-        if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { Production: var found })
+        if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not var (participationId, found))
         {
             return null;
         }
 
+        // Present only while the performer has been asked to submit again.
+        var latest = await db.Submissions.AsNoTracking().Where(s => s.ParticipationId == participationId)
+            .OrderByDescending(s => s.Version).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var current = await CurrentAsync(found, cancellationToken).ConfigureAwait(false);
+        return latest?.RejectionReasonProtected is { } reason
+            ? current with { ResubmissionReason = cipher.Unprotect(reason, ReviewService.ReasonContext(latest.Id)) }
+            : current;
+    }
+
+    /// <summary>The production and producer details as they are now.</summary>
+    internal async Task<OpenInvitation> CurrentAsync(Production found, CancellationToken cancellationToken)
+    {
         var details = await productions.DetailsAsync(found, cancellationToken).ConfigureAwait(false);
         var orgs = await db.ProductionProducers.Where(p => p.ProductionId == found.Id)
             .OrderBy(p => p.Role)
@@ -142,7 +158,8 @@ public sealed class InvitationService(
         var now = time.GetUtcNow().UtcDateTime;
         var found = await db.Invitations.AsNoTracking()
             .Where(i => i.TokenHash == hash && i.RevokedUtc == null && i.UsedUtc == null && i.ExpiresUtc > now)
-            .Join(db.Participations.Where(p => p.State == ParticipationState.Invited),
+            .Join(db.Participations.Where(p =>
+                    p.State == ParticipationState.Invited || p.State == ParticipationState.Rejected),
                 i => i.ParticipationId, p => p.Id, (i, p) => new { ParticipationId = p.Id, p.ProductionId })
             .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null),
                 x => x.ProductionId, p => p.Id, (x, p) => new { x.ParticipationId, Production = p })
@@ -174,7 +191,7 @@ public sealed class InvitationService(
             return new(Result.NotFound);
         }
 
-        if (participation.State != ParticipationState.Invited)
+        if (participation.State is not (ParticipationState.Invited or ParticipationState.Rejected))
         {
             return new(Result.Invalid("Label", "That invitation can no longer be changed."));
         }
@@ -199,7 +216,7 @@ public sealed class InvitationService(
     }
 
     /// <summary>The production when the user may change its invitations, otherwise the refusal.</summary>
-    private async Task<(Production?, Result?)> ManageAsync(Guid userId, Guid productionId, CancellationToken cancellationToken)
+    internal async Task<(Production?, Result?)> ManageAsync(Guid userId, Guid productionId, CancellationToken cancellationToken)
     {
         if (await productions.GetAsync(userId, productionId, cancellationToken).ConfigureAwait(false) is not { CanEdit: true })
         {
@@ -212,7 +229,7 @@ public sealed class InvitationService(
             : (null, Result.Invalid("Label", "Restore the production before changing invitations."));
     }
 
-    private string AddInvitation(Guid participationId)
+    internal string AddInvitation(Guid participationId)
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var now = time.GetUtcNow().UtcDateTime;

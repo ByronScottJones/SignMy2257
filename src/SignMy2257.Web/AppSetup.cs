@@ -78,6 +78,7 @@ public static class AppSetup
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();
         services.AddScoped<SubmissionService>();
+        services.AddScoped<ReviewService>();
         services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
@@ -261,7 +262,9 @@ public static class AppSetup
         || (request.Path.StartsWithSegments("/invite")
             && !(HttpMethods.IsGet(request.Method) && request.Path.Value?.EndsWith("/image", StringComparison.Ordinal) == true))
         || (HttpMethods.IsPost(request.Method)
-            && request.Path.Value?.EndsWith("/performers", StringComparison.OrdinalIgnoreCase) == true)
+            && request.Path.StartsWithSegments("/productions")
+            && (request.Path.Value!.EndsWith("/performers", StringComparison.OrdinalIgnoreCase)
+                || request.Path.Value.Contains("/submissions/", StringComparison.OrdinalIgnoreCase)))
         || (HttpMethods.IsPost(request.Method)
             && (request.Path.StartsWithSegments("/account")
                 || (request.Path.StartsWithSegments("/companies") && request.Path.Value?.EndsWith("/members", StringComparison.OrdinalIgnoreCase) == true)));

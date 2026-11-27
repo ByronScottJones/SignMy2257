@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T18:30:08Z
+- Last reviewed against the code: 2026-11-27T20:57:59Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -242,7 +242,7 @@ days; there is no producer branding.
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
 | `/me` | Performer account |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}` |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
 | `/admin/*` | Administrators |
 | `/theme` | Public form post that stores the theme choice |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
@@ -407,14 +407,34 @@ new production date are flagged.
 7. The confirmation page offers the PDF download. Unsubmitted uploads are
    deleted after 24 hours.
 
-### Rejection and resubmission
+### Review, rejection, and resubmission
 
-1. The primary producer reviews a submission and chooses
-   `Request resubmission`, giving a reason of 1 to 500 characters.
-2. The state becomes `Rejected` and a new invitation is created. The producer
-   copies the link or emails it. The reason is shown on the invitation page, not
-   in the email.
-3. The new submission is a new version with its own signature and PDF.
+Only members of the primary producer act on records, and not while the
+production is archived. Actions apply to the newest version of a record while
+the performer's state is `Submitted`; a page that shows an older state is refused
+with `This record has changed. Reload the page and check it again.`
+
+1. `Mark reviewed` records the member and UTC time. A second request changes
+   nothing. The record page shows `Reviewed by {email} on {time}` and says that a
+   review is not an approval.
+2. `Request resubmission` takes a reason of 1 to 500 characters. The reason is
+   stored encrypted, the state becomes `Rejected`, and a new invitation is
+   created. The producer copies the link, which is shown once.
+3. The invitation and details pages show the reason. The reason is never put in
+   an email.
+4. While `Rejected`, the producer can reissue or revoke the link. Revoking keeps
+   the records.
+5. The new submission is a new version with its own signature and PDF. Every
+   version stays viewable and downloadable; `?version={n}` selects one on the
+   record page, its PDF, and its images.
+
+Marking and rejecting count as production updates (REQ-DATA-2).
+
+For the newest version of each `Submitted` record, the performers page and the
+record page compare the signed production and producer details with the current
+ones, and test the performer's age and ID expiry against the current date of
+original production. Differences and failures are flagged; the record itself is
+never changed.
 
 ### Retention
 

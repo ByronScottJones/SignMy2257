@@ -8,8 +8,9 @@ custodian of their own records.
 
 Under development; do not use it with real data. Accounts, passkeys, producer
 companies, productions, performer invitations, photo adjustment, signing, PDF
-records with a QR code, and encrypted storage exist. Rejection, performer accounts, production
-deletion, plans, and administration are not built yet.
+records with a QR code, review and resubmission, and encrypted storage exist.
+Performer accounts, production deletion, plans, and administration are not built
+yet.
 
 ## Run for development
 

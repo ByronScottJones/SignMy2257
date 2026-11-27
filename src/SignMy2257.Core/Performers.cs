@@ -141,6 +141,25 @@ public sealed record PerformerDetails
         }
     }
 
+    /// <summary>
+    /// What would now disqualify a signed record if the date of original production were the one given.
+    /// </summary>
+    public IReadOnlyList<string> ProblemsFor(DateOnly productionDate)
+    {
+        var problems = new List<string>();
+        if (DateOfBirth is { } born && Birthday(born, AdultAge) > productionDate)
+        {
+            problems.Add($"The performer was under {AdultAge} on the date of original production.");
+        }
+
+        if (IdExpiry is { } expiry && expiry < productionDate)
+        {
+            problems.Add("The ID had expired by the date of original production.");
+        }
+
+        return problems;
+    }
+
     private void CheckIdentity(List<ValidationError> errors, DateOnly productionDate)
     {
         if (IdType is not { } type || !Enum.IsDefined(type))

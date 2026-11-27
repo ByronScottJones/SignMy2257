@@ -1,0 +1,10 @@
+@* The only time a new invitation link can be read. *@
+<div class="notice" role="status">
+    <label for="invitation-link">Invitation link</label>
+    <input id="invitation-link" value="@Link" readonly />
+    <p>Copy it now and send it to the performer. It is not shown again, works once, and expires in 14 days.</p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+}
