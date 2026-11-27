@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T15:14:13Z
+- Updated: 2026-11-27T15:20:06Z
 - In flight: none. `ENGINEERING.md` records the owner's decisions. No new code
   exists.
 - Verified 2026-11-27: the existing code builds with warnings, including a high
@@ -30,7 +30,7 @@ the rebuild needs; keep `assets/` unless the owner says otherwise.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T15:14:13Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T15:20:06Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
@@ -43,10 +43,7 @@ Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T15:14:13Z.
 
 ## Decisions needed
 
-| ID | Question | Recommendation |
-| --- | --- | --- |
-| Q-7 | 28 CFR 75.4 sets seven-year retention, longer than REQ-DATA-1. Is relying on producer downloads acceptable? | Confirm with counsel; require clear notice in the terms |
-| Q-8 | Must the producer also draw a signature on the form? | Only if counsel requires it |
+None.
 
 ## Known issues and risks
 

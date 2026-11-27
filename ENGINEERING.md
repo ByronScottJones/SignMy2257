@@ -525,3 +525,5 @@ be used.
 | D-10 | Performers sign by drawing | Required by the owner for legal reasons | Typed attestation only | Signing needs a touch screen or pointer |
 | D-11 | Generate the PDF on submission; producers can only request resubmission | Immediate result for the performer | Producer approval first | Rejected PDFs exist and are marked |
 | D-12 | Remove prototype code during the rebuild | Git history keeps it | Keep both | No incremental compatibility |
+| D-13 | Producers are responsible for legal retention beyond 365 days | Each producer is custodian of records | Seven-year storage in the service | The service warns and offers downloads |
+| D-14 | Only the performer signs | Owner decision | Producer countersignature | One signature per form |

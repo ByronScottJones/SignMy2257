@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
 - What it did: added `ENGINEERING.md`, `HANDOFF.md`, `AGENTS.md`, and project guidance copies; linked them from `README.md`
 - Update 2026-11-27T15:14:13Z: recorded owner decisions on limits, drawn signature, 365-day retention, generation on submission, and removal of old code (REQ-SIG, REQ-DATA, REQ-PDF, D-9 to D-12)
+- Update 2026-11-27T15:20:06Z: recorded retention responsibility and performer-only signature (D-13, D-14)
 - Spec and docs: all sections of `ENGINEERING.md` are new
 - Verification: Markdown lint on the new files; no code changed or exercised
 - Notes: remaining questions are in `HANDOFF.md`; earlier history is not yet backfilled in this format
