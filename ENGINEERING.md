@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T20:58:16Z
+- Last reviewed against the code: 2026-11-27T21:31:07Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -140,6 +140,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-MSG-4 | Messages MUST NOT contain performer data or images. |
 | REQ-MSG-5 | Each message MUST be logged with company, kind, time, and delivery status. Failures are retried up to 5 times with exponential backoff and count once. |
 | REQ-MSG-6 | Invitations and reminders MUST be limited to 3 per recipient per 24 hours and include a way to stop further messages. |
+| REQ-MSG-7 | Every recipient MUST be able to opt out of messages by email, and by SMS if SMS is added. Account access and security messages (REQ-AUTH-7, including member invitations) and deletion warnings (REQ-DATA-3) are always sent. Every other message MUST include a way to opt out, and an opted-out address or number receives no further such message from any company. A producer whose message is withheld is told why and can still copy the link (REQ-MSG-2). |
 | REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
 | REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. |
 
@@ -175,9 +176,9 @@ the link instead, and existing PDFs still download.
 | REQ-DATA-2 | An update is a change to production details or co-producers, or an invitation, submission, review, rejection, or revocation. Viewing, downloading, archiving, restoring, and automatic actions are not updates. An update restarts the retention period. |
 | REQ-DATA-3 | Owners of the primary and co-producer companies MUST be emailed 30 days and 7 days before deletion, with a link to download the records. These emails are free and do not count against limits. |
 | REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server. A failed warning is retried daily and shown to administrators. |
-| REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer a ZIP download of all its PDFs. |
+| REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer a ZIP download of all its records and files: every version's PDF, including rejected ones, and the separate image and signature files still stored. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
 | REQ-DATA-6 | The primary producer MUST be able to delete a participation or an archived production earlier, after the same statement and a typed confirmation. Archiving does not stop the retention period. |
-| REQ-DATA-7 | Before closing a company, the owner MUST be offered a download of all its PDFs. |
+| REQ-DATA-7 | Before closing a company, the owner MUST be offered a ZIP download of all its records and files, as in REQ-DATA-5. |
 | REQ-DATA-8 | Deleting a performer account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
@@ -195,10 +196,11 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-SEC-1 | Every read and write of company data MUST be authorized on the server against the signed-in user's company and role. Signed-out visitors are redirected to sign in; a signed-in user without access receives 404. |
 | REQ-SEC-2 | Images, signatures, PDFs, performer personal data, and session keys MUST be encrypted at rest as described in section 7. |
 | REQ-SEC-3 | File paths MUST be built only from server-generated identifiers. |
-| REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. |
+| REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. The one exception is the storage answer in REQ-SEC-8, which is accepted only from the site's own pages. |
 | REQ-SEC-5 | Logs MUST NOT contain names, addresses, dates of birth, ID numbers, email addresses, tokens, or image content. |
 | REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
 | REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
+| REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. |
 
 ### Compatibility, accessibility, and performance
 
@@ -629,3 +631,5 @@ be used.
 | D-20 | Generate PDFs with KillerPdf.Engine | Owner decision; permissive for this use | QuestPDF | A young library with a large unused OCR dependency |
 | D-21 | A scanned record shows the production title, date, and primary producer to anyone | Owner decision: identifies a document without performer details | Record number and status only; sign-in required | Anyone with the code learns which producer made which production |
 | D-22 | The official domain is `signmy2257.com`, so the production public base URL is `https://signmy2257.com` | Owner decision | None | Record QR codes hold this address, so it must keep serving them |
+| D-23 | Recipients can opt out of all messages except access, security, and deletion warnings | Owner decision | Opting out of everything | Deletion waits on warnings, so they cannot be refused |
+| D-24 | Declining browser storage ends the visit | Owner decision | Setting necessary cookies without asking; partial use | The site cannot be used, only read about, without accepting |

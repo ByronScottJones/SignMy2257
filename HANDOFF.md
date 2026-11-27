@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-27T20:58:16Z
+- Updated: 2026-11-27T21:31:07Z
 - In flight: H-2. Photos, signing, submission, PDF records, review, rejection,
   and resubmission work. Performer accounts and retention remain. The review work
   on `feature/review` is complete.
@@ -67,8 +67,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-10 | Let recipients opt out of email and SMS messages. REQ-MSG-6 already asks for a way to stop invitations and reminders by email; SMS is not yet in scope | Requested by the owner | Requirements cover both channels in `ENGINEERING.md`; an opted-out address or number receives nothing further of the kinds covered | H-3; the opt-out decision below | 2026-11-27T20:55:48Z |
-| H-11 | Ask visitors to accept before the site stores any cookie or secret in their browser: sign-in, anti-forgery, theme, upload and receipt cookies, and passkeys. The anti-forgery cookie is currently set on the first page view | Requested by the owner | The requirement is in `ENGINEERING.md`; a first visit stores nothing before acceptance; each kind of storage is listed to the visitor | The acceptance decision below | 2026-11-27T20:55:48Z |
+| H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
+| H-11 | Build the storage acceptance request and the declined page. The anti-forgery cookie is currently set on the first page view | Requested by the owner | REQ-SEC-8 verified | Nothing | 2026-11-27T21:31:07Z |
 | H-12 | In the PDF, put the ID front, ID back, and face images together on one page, in a grid with a header above each, every image scaled to fit a quarter-page block. This changes the PDF order in `ENGINEERING.md`; earlier records are not regenerated | Requested by the owner | All images of a record are on one page, uncropped, with proportions kept and still legible (REQ-PDF-2), with or without an ID back | Nothing | 2026-11-27T20:57:59Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
@@ -76,16 +76,14 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 1. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11,
    REQ-PDF-7 for performers).
-2. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
-   remove stored files as well as rows.
+2. Retention warnings, deletion, and ZIP download of all records and files
+   (REQ-DATA). Deletion must remove stored files as well as rows.
 
 ## Decisions needed
 
 | Question | Options | Recommendation | Updated |
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
-| Which messages can be opted out of (H-10)? | Invitations and reminders only; also completion and retention notices; every message including account security | Everything except messages the account holder needs for access and security, and retention warnings before records are deleted. Confirm what the law requires for SMS | 2026-11-27T20:55:48Z |
-| What happens when a visitor declines storage (H-11)? | Block the whole site; allow reading but no forms; set strictly necessary cookies without asking and ask only for the rest | Allow reading, and explain that forms, sign-in, and uploads need the necessary cookies. Remember the answer itself in one cookie. Offer no optional storage until there is some | 2026-11-27T20:55:48Z |
 
 ## Known issues, risks, and unverified areas
 
