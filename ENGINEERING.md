@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, storage, security, and
   deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T16:27:48Z
+- Last reviewed against the code: 2026-11-27T16:44:18Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -22,6 +22,7 @@ for 18 U.S.C. § 2257.
   performers.
 - Performers submit through an invitation link, with an optional account.
 - Drawn performer signatures.
+- Saved identity images that a performer account can apply to new forms.
 - PDF generation with embedded identity images and the signature.
 - Automatic deletion of inactive productions.
 - Manually recorded payments that unlock higher limits.
@@ -64,10 +65,11 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | --- | --- |
 | REQ-ORG-1 | A user MUST be able to create a producer company and invite members. Roles are `Owner` and `Member`. Only owners manage members and company details, and a company keeps at least one owner. Member invitations are account emails (REQ-AUTH-7), work once for the invited confirmed address, expire after 14 days, and are limited to 3 per address per 24 hours. |
 | REQ-ORG-2 | A company MUST record the fields in section 4, including its custodian of records. |
-| REQ-PROD-1 | A company MUST be able to create, edit, and archive productions. |
+| REQ-PROD-1 | Any member of a company MUST be able to create, edit, archive, and restore its productions. An archived production cannot be edited until restored. |
 | REQ-PROD-2 | The company that creates a production is its primary producer. A production has exactly one primary producer. |
 | REQ-PROD-3 | The primary producer MUST be able to invite co-producer companies by email and remove them. |
 | REQ-PROD-4 | Co-producers have read-only access to that production's details, participations, images, and PDFs. They MUST NOT change data, invite anyone, or see other productions. |
+| REQ-PROD-5 | Each submission MUST show `Not yet reviewed` until a member of the primary producer marks it reviewed, recording the member and UTC time. The mark appears in the application, not in the PDF, and is not an approval. |
 
 ### Performers
 
@@ -76,12 +78,14 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PERF-1 | The primary producer MUST be able to create one invitation per performer per production. |
 | REQ-PERF-2 | An invitation link MUST be single-use for submission, expire after 14 days, be revocable and reissuable, and contain at least 128 bits of randomness. Only a hash of the token is stored. |
 | REQ-PERF-3 | A performer MUST be able to submit without creating an account. |
-| REQ-PERF-4 | A performer MAY create an account to prefill later submissions and to download their own PDFs. They MUST see only their own data. |
+| REQ-PERF-4 | A performer MAY create an account to prefill later submissions, save identity images (REQ-PERF-10), and download their own PDFs. They MUST see only their own data. |
 | REQ-PERF-5 | Each submission MUST be stored as a snapshot of the producer, custodian, production, and performer data shown at signing. Later edits MUST NOT change it. |
 | REQ-PERF-6 | A performer MUST NOT be able to see any other performer's data. |
 | REQ-PERF-7 | The primary producer MUST be able to reject a submission with a reason and request resubmission, which issues a new invitation. Producers do not approve submissions. Rejected submissions and their PDFs are kept, marked as rejected, until the production is deleted. |
-| REQ-PERF-8 | The submission page MUST name the producer company, show the production details, and require the performer to accept a data-handling statement and an accuracy attestation and to draw a signature, recorded with a UTC time. |
+| REQ-PERF-8 | The submission page MUST name every producer company that can see the submission, state that co-producers added later can also see it, show the production details, and require the performer to accept a data-handling statement and an accuracy attestation and to draw a signature, recorded with a UTC time. |
 | REQ-PERF-9 | After submitting, a performer MUST be able to download their PDF from the confirmation page for 30 minutes in the same browser session, without an account. |
+| REQ-PERF-10 | A performer with a confirmed account MUST be able to upload, view, replace, and delete one saved ID front, ID back, and face image. |
+| REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
 
 ### Signature
 
@@ -100,8 +104,9 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-IMG-2 | An ID back image MUST be required unless the ID type is passport. |
 | REQ-IMG-3 | Accepted formats are JPEG, PNG, and HEIC, identified by decoding the content, never by file name or declared type. |
 | REQ-IMG-4 | Each file MUST be at most 10,485,760 bytes and at least 1,000 pixels on its longer side. Decoded images MUST NOT exceed 50,000,000 pixels. |
-| REQ-IMG-5 | The application MUST apply the orientation tag, remove all metadata, convert to JPEG at quality 90, and limit the longer side to 2,400 pixels. The upload as received is not kept. |
-| REQ-IMG-6 | The producer MUST be able to view all submitted images and the signature. Whether the face and ID are legible is judged by the producer, who can request resubmission. |
+| REQ-IMG-5 | The application MUST apply the orientation tag, remove all metadata, convert to JPEG at quality 90, and limit the longer side to 2,400 pixels. The upload as received is not kept. Saved images are processed the same way. |
+| REQ-IMG-6 | The producer MUST be able to view all submitted images and the signature: separately until they are removed under REQ-IMG-7, and in the PDF afterwards. Whether the face and ID are legible is judged by the producer, who can request resubmission. |
+| REQ-IMG-7 | A submission's separate image and signature files MUST be deleted a configured number of days after it is submitted, 30 by default. The PDF, which embeds them, is kept. Saved images are not affected. |
 
 ### PDF
 
@@ -163,20 +168,20 @@ the link instead, and existing PDFs still download.
 
 | ID | Requirement |
 | --- | --- |
-| REQ-DATA-1 | A production and all its invitations, submissions, images, signatures, and PDFs MUST be deleted 365 days after its last update. |
-| REQ-DATA-2 | An update is a change to production details or co-producers, or an invitation, submission, rejection, or revocation. Viewing, downloading, and automatic messages are not updates. An update restarts the 365 days. |
+| REQ-DATA-1 | A production and all its invitations, submissions, images, signatures, and PDFs MUST be deleted a configured number of days after its last update, 365 by default. |
+| REQ-DATA-2 | An update is a change to production details or co-producers, or an invitation, submission, review, rejection, or revocation. Viewing, downloading, archiving, restoring, and automatic actions are not updates. An update restarts the retention period. |
 | REQ-DATA-3 | Owners of the primary and co-producer companies MUST be emailed 30 days and 7 days before deletion, with a link to download the records. These emails are free and do not count against limits. |
 | REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server. A failed warning is retried daily and shown to administrators. |
 | REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer a ZIP download of all its PDFs. |
 | REQ-DATA-6 | The primary producer MUST be able to delete a participation or an archived production earlier, after the same statement and a typed confirmation. Archiving does not stop the retention period. |
 | REQ-DATA-7 | Before closing a company, the owner MUST be offered a download of all its PDFs. |
-| REQ-DATA-8 | Deleting a performer account MUST NOT delete submissions held by producers. A reusable performer profile is kept until its owner deletes it. |
+| REQ-DATA-8 | Deleting a performer account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
 #### Retention example
 
-A production last updated on 2027-03-01T10:00:00Z becomes due on
-2028-02-29T10:00:00Z, 365 days later. Warnings are due 30 and 7 days before. The
+With the default period, a production last updated on 2027-03-01T10:00:00Z
+becomes due on 2028-02-29T10:00:00Z, 365 days later. Warnings are due 30 and 7 days before. The
 first daily run after the due time deletes it. If the final warning was first
 accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 
@@ -243,6 +248,8 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__AdminEmail` | none | Account granted the administrator role once its email is confirmed |
 | `SignMy2257__TrustedProxies` | empty | Addresses or CIDR ranges, separated by commas |
 | `SignMy2257__RateLimitPerMinute` | `20` | A positive integer |
+| `SignMy2257__RetentionDays` | `365` | 31 to 36500, so both warnings fit |
+| `SignMy2257__OriginalImageDays` | `30` | 1 to the retention period; added with image uploads |
 | `SignMy2257__Smtp__Host` | none | Required in production |
 | `SignMy2257__Smtp__Port` | `587` | 1 to 65535 |
 | `SignMy2257__Smtp__Security` | `StartTls` | `StartTls` or `Tls` |
@@ -273,6 +280,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | Entity | Contents |
 | --- | --- |
 | `User`, `Passkey` | Sign-in identity |
+| `SavedImage` | Performer, kind, file, size, SHA-256 |
 | `ProducerOrg` | Company and custodian details, suspension state |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
@@ -282,7 +290,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
 | `Performer` | Optional account link and reusable profile |
 | `Participation` | Performer in a production and its state |
-| `Submission` | Versioned snapshot, attestation time, rejection reason |
+| `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
 | `GeneratedPdf` | Submission, file, SHA-256, time |
@@ -348,8 +356,8 @@ new production date are flagged.
 1. The producer creates an invitation, then copies the link or emails it.
 2. The performer opens the link. An invalid, expired, used, or revoked token
    shows `This invitation link is not valid. Ask the producer for a new one.`
-3. The performer enters the fields, uploads the images, accepts the statements,
-   draws a signature, and clicks `Submit`.
+3. The performer enters the fields, uploads the images or applies saved ones,
+   accepts the statements, draws a signature, and clicks `Submit`.
 4. The server validates everything and reports all errors together. If producer
    or production details changed since the page loaded, it shows the new values
    and asks the performer to review and sign again.
@@ -373,8 +381,9 @@ new production date are flagged.
 
 ### Retention
 
-A daily background task sends due warnings and deletes due productions as
-required by REQ-DATA-1 to REQ-DATA-4. An interrupted deletion resumes safely.
+A daily background task sends due warnings, deletes due productions as
+required by REQ-DATA-1 to REQ-DATA-4, and removes separate image files as
+required by REQ-IMG-7. An interrupted deletion resumes safely.
 
 PDF order: title; producer and custodian; production; performer; ID details;
 attestation and signature; ID front; ID back; face image; generation time. Each image keeps
@@ -430,9 +439,9 @@ headers, and tokens are untrusted.
 
 Files use AES-256-GCM with a random data key and nonce per file, the data key
 wrapped by the master key, and the file identifier as authenticated data.
-Performer personal fields, ID details, and producer addresses are encrypted
-column values using the same scheme. Account email addresses, company names,
-production titles, identifiers, dates, and states are stored unencrypted.
+Performer personal fields, ID details, producer addresses, and production
+locations are encrypted column values using the same scheme. Account email addresses, company names,
+production titles, identifiers, URLs, dates, and states are stored unencrypted.
 Encrypted fields cannot be searched in the database.
 
 Losing the master key makes encrypted data permanently unreadable. The running
@@ -539,3 +548,8 @@ be used.
 | D-12 | Remove prototype code during the rebuild | Git history keeps it | Keep both | No incremental compatibility |
 | D-13 | Producers are responsible for legal retention beyond 365 days | Each producer is custodian of records | Seven-year storage in the service | The service warns and offers downloads |
 | D-14 | Only the performer signs | Owner decision | Producer countersignature | One signature per form |
+| D-15 | Keep only the PDF after a configurable period | Roughly halves stored data | Keep originals for the whole retention period | Separate originals are no longer available later |
+| D-16 | Mark submissions reviewed without adding approval | Shows which forms nobody has checked | Approval before the PDF exists | A downloaded PDF does not show review status |
+| D-17 | Name every company with access when the performer signs | Performers learn who sees their ID | Name only the primary producer | Later co-producers are covered by a general statement |
+| D-18 | Performer accounts can save and reuse identity images | Less repeated uploading | Upload on every form | The service holds images outside any production |
+| D-19 | The retention period is configuration, 365 days by default | Operators can match their obligations | Fixed period | Shortening it affects existing productions, after warnings |
