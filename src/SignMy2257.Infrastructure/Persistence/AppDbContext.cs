@@ -20,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<GeneratedPdf> GeneratedPdfs => Set<GeneratedPdf>();
+    public DbSet<SavedImage> SavedImages => Set<SavedImage>();
+    public DbSet<PerformerProfile> PerformerProfiles => Set<PerformerProfile>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -79,6 +81,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             submission.HasIndex(s => new { s.ParticipationId, s.Version }).IsUnique();
             submission.HasOne<Participation>().WithMany().HasForeignKey(s => s.ParticipationId).OnDelete(DeleteBehavior.Cascade);
+            submission.HasIndex(s => s.PerformerUserId);
+            // The producer keeps the record when the performer's account goes (REQ-DATA-8).
+            submission.HasOne<AppUser>().WithMany().HasForeignKey(s => s.PerformerUserId).OnDelete(DeleteBehavior.SetNull);
         });
         builder.Entity<Document>(document =>
         {
@@ -89,6 +94,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             pdf.HasIndex(p => p.SubmissionId).IsUnique();
             pdf.HasOne<Submission>().WithMany().HasForeignKey(p => p.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<SavedImage>(image =>
+        {
+            image.HasIndex(x => new { x.UserId, x.Kind }).IsUnique();
+            image.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<PerformerProfile>(profile =>
+        {
+            profile.HasKey(p => p.UserId);
+            profile.HasOne<AppUser>().WithOne().HasForeignKey<PerformerProfile>(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

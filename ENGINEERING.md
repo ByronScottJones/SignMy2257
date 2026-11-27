@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:10:48Z
+- Last reviewed against the code: 2026-11-27T22:15:14Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -243,7 +243,8 @@ days; there is no producer branding.
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
-| `/me` | Performer account |
+| `/me` | The signed-in account's own records, saved photos, and saved details |
+| `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
 | `/admin/*` | Administrators |
@@ -309,7 +310,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | Entity | Contents |
 | --- | --- |
 | `User`, `Passkey` | Sign-in identity |
-| `SavedImage` | Performer, kind, file, size, SHA-256 |
+| `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
 | `ProducerOrg` | Company and custodian details, suspension state |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
@@ -317,9 +318,9 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
-| `Performer` | Optional account link and reusable profile |
+| `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
 | `Participation` | Production, encrypted producer reference, state; later the performer |
-| `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason |
+| `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason, the performer's account if signed in |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
 | `StagedImage` | Participation, kind, encrypted processed upload and adjusted file, adjustments, size, SHA-256, browser key hash, upload time |
@@ -411,6 +412,28 @@ new production date are flagged.
    and the invitation stays usable.
 7. The confirmation page offers the PDF download. Unsubmitted uploads are
    deleted after 24 hours.
+
+### Performer accounts
+
+Any signed-in account can act as a performer. Nothing here is required to submit.
+
+1. `/me` lists records submitted while signed in to that account, newest first,
+   each with its PDF. A record submitted without signing in is not listed later.
+2. On `/me` the owner uploads, replaces, and deletes one image of each kind.
+   Uploads are processed as on a form (REQ-IMG-3 to REQ-IMG-5). They are kept
+   until deleted and are not removed by the 24-hour cleanup.
+3. On a form's photo page, a signed-in owner of a saved image of that kind sees
+   it with `Use my saved photo`. Choosing it stages a copy for this browser,
+   replacing any upload of that kind; the copy can then be adjusted.
+4. The details form offers `Save these details to my account for next time`,
+   unchecked. When checked, a successful submission stores every performer field,
+   replacing earlier saved details, in the same transaction.
+5. When details are saved, the form offers `Fill in my saved details`
+   (`?saved=true`), which fills the performer fields only. Statements, signature,
+   and photos are never filled. Nothing is filled without this choice.
+6. Producers cannot see saved images or saved details, or whether a performer has
+   an account. Deleting an account clears the link from its records and deletes
+   its saved images and details rows.
 
 ### Browser storage
 

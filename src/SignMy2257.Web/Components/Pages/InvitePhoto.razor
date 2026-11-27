@@ -1,5 +1,6 @@
 @page "/invite/{Token}/photos/{Kind}"
 @inject UploadService Uploads
+@inject PerformerAccountService Accounts
 @inject NavigationManager Navigation
 
 <PageTitle>Photo</PageTitle>
@@ -37,6 +38,16 @@ else
                 <a class="button secondary" href="invite/@Token/photos/@kind" data-stay>No, stay on this page</a>
             </p>
         </div>
+    }
+    @if (savedImage is not null)
+    {
+        <form method="post" class="card" @formname="apply" @onsubmit="ApplyAsync">
+            <AntiforgeryToken />
+            <h2>Your saved photo</h2>
+            <p><img class="result" src="me/images/@kind?v=@savedImage.Sha256" alt="Saved: @label" /></p>
+            <p class="muted">A copy is added to this form only if you choose it. You can then adjust the copy.</p>
+            <button type="submit">Use my saved photo</button>
+        </form>
     }
     <form method="post" enctype="multipart/form-data" data-upload @formname="upload" @onsubmit="UploadAsync">
         <AntiforgeryToken />
@@ -123,6 +134,8 @@ else
     private string? message;
     private string? browserKey;
     private bool nothingChosen;
+    private Guid? accountId;
+    private SavedImageInfo? savedImage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -136,6 +149,12 @@ else
         (kind, label) = (match.Kind, match.Label);
         browserKey = UploadEndpoints.BrowserKey(HttpContext);
         await LoadAsync();
+        accountId = PerformerEndpoints.AccountId(HttpContext.User);
+        // Nothing saved is shown unless this link works.
+        if (accountId is { } id && uploaded is not null)
+        {
+            savedImage = (await Accounts.ImagesAsync(id, HttpContext.RequestAborted)).FirstOrDefault(i => i.Kind == kind);
+        }
     }
 
     private async Task LoadAsync()
@@ -172,6 +191,18 @@ else
         }
 
         await ShowAsync(result, "Photo uploaded. Check it, and adjust it if needed.");
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (kind is not { } chosen || uploaded is null || accountId is not { } id)
+        {
+            return;
+        }
+
+        browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
+        await ShowAsync(await Uploads.ApplySavedAsync(id, Token, browserKey, chosen, HttpContext.RequestAborted),
+            "Your saved photo was added. Check it, and adjust it if needed.");
     }
 
     private async Task EditAsync()

@@ -2,12 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:10:48Z
-- In flight: none. Performer accounts (H-2 step 1) are next, then H-15.
+- Updated: 2026-11-27T22:15:14Z
+- In flight: none. H-15 is next and waits for the owner's answers below.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 73 unit and 243 integration tests passed.
+  - Tests: 73 unit and 253 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -16,7 +16,8 @@
     tests only.
   - Chrome on a desktop: accepting and declining browser storage, and the photo
     page upload confirmation and unsaved adjustment warning, and the performer
-    form checks, locked signature box, and a submission.
+    form checks, locked signature box, and a submission, and saving photos,
+    applying them to a form, and the performer record list.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -24,10 +25,10 @@
 
 ## Resume here
 
-The next step is item 1 under H-2, then H-15 once its questions are answered.
+The next step is H-15, once its questions are answered, then H-2.
 
 ```bash
-git switch feature/signing-readiness
+git switch feature/performer-accounts
 dotnet test SignMy2257.slnx
 ```
 
@@ -44,7 +45,7 @@ dotnet run --project src/SignMy2257.Web
 ## In progress
 
 None. Branches are stacked and unpublished: each contains the ones before it,
-from `docs/engineering-spec` to `feature/signing-readiness`. The latter contains
+from `docs/engineering-spec` to `feature/performer-accounts`. The latter contains
 all completed work.
 
 ## Outstanding work
@@ -53,23 +54,23 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, in the order listed below this table | Main product | REQ-PERF, REQ-PDF-7, REQ-DATA verified | Nothing | 2026-11-27T20:57:59Z |
+| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T20:57:59Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
-| H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The contact details decision below; performers get accounts in H-2 step 1 | 2026-11-27T21:59:28Z |
+| H-15 | Let every person with an account add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, each stored as its own record belonging to the account | Requested by the owner | Requirements are in `ENGINEERING.md`; each of the four lists supports all four actions, only for its owner; values are encrypted and removed with the account | The two H-15 decisions below | 2026-11-27T22:15:14Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators | `agents/` rules not met | Each check runs in CI and passes | Owner agreement on reformatting scripts | 2026-11-27T22:10:48Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
 
 ### H-2 remaining steps
 
-1. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11,
-   REQ-PDF-7 for performers).
-2. Retention warnings, deletion, and ZIP download of all records and files
-   (REQ-DATA). Deletion must remove stored files as well as rows.
+1. Retention warnings, deletion, and ZIP download of all records and files
+   (REQ-DATA). Deletion must remove stored files as well as rows, including a
+   performer account's saved images when the account is deleted (REQ-DATA-8);
+   account deletion is not built.
 
 ## Decisions needed
 
@@ -77,10 +78,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 | --- | --- | --- | --- |
 | Is the wording of the data handling statement and attestation in `src/SignMy2257.Core/Statements.cs` acceptable? It is an unreviewed draft. | Have a lawyer review it now; review it with the privacy policy and terms before launch; launch without review | Have a lawyer review it before any real data. Then change the statement version and remove the "still being built" notice on the performer pages | 2026-11-27T18:16:19Z |
 | How are an account's contact details used (H-15)? | Stored only; also offered to fill the performer form; also usable to sign in or receive messages | Offer stage names and social links to fill the performer form, for the performer to review. Keep the sign-in email separate, do not use unverified addresses or numbers for messages, and leave email addresses and phone numbers off records | 2026-11-27T21:59:28Z |
+| What validation applies to H-15 entries? | Per kind: email format and length; phone digits and country prefix; stage name length; social platform, account, and link | Emails: a valid address of at most 254 characters. Phones: international form, `+` then 8 to 15 digits, spaces and hyphens removed. Stage names: 1 to 100 characters. Social links: platform 1 to 50, account 1 to 100, optional http or https address up to 2,000. At most 20 of each, no duplicates | 2026-11-27T22:15:14Z |
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T22:10:48Z.
+Updated: 2026-11-27T22:15:14Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -92,8 +94,8 @@ Updated: 2026-11-27T22:10:48Z.
   (H-3).
 - The data handling statement says the record is deleted after the retention
   period. That deletion is not built (H-2 step 2), although pages show the date.
-- A performer who misses the 30-minute download cannot get a copy until
-  performer accounts exist; the producer can download it.
+- A performer who submits without signing in and misses the 30-minute download
+  cannot get a copy later; the producer can download it.
 - If the process stops between writing a submission's files and committing it,
   the encrypted files remain with nothing referring to them.
 - A QR code holds the public base URL. Real records must be made with

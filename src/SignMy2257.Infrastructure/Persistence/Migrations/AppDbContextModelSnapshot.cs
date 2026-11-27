@@ -470,6 +470,23 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("Participations");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.PerformerProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DetailsProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PerformerProfiles");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProducerOrg", b =>
                 {
                     b.Property<Guid>("Id")
@@ -582,6 +599,45 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("ProductionUrls");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.SavedImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UploadedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Kind")
+                        .IsUnique();
+
+                    b.ToTable("SavedImages");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.StagedImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -641,6 +697,9 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ParticipationId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("PerformerUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("RejectedByUserId")
                         .HasColumnType("TEXT");
 
@@ -667,6 +726,8 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PerformerUserId");
 
                     b.HasIndex("ParticipationId", "Version")
                         .IsUnique();
@@ -836,6 +897,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.PerformerProfile", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("SignMy2257.Infrastructure.Persistence.PerformerProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProductionProducer", b =>
                 {
                     b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
@@ -860,6 +930,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.SavedImage", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.StagedImage", b =>
                 {
                     b.HasOne("SignMy2257.Infrastructure.Persistence.Participation", null)
@@ -876,6 +955,11 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ParticipationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("PerformerUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 #pragma warning restore 612, 618
         }

@@ -14,6 +14,16 @@ else
         <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only. Photos that are not submitted are deleted within 24 hours.</p>
     </div>
     <InvitationSummary Invitation="invitation" />
+    <AuthorizeView>
+        <Authorized>
+            <p class="muted">You are signed in as @context.User.Identity?.Name. A record you submit is listed under
+                <a href="me">My records</a>, and you can use photos and details saved there.</p>
+        </Authorized>
+        <NotAuthorized>
+            <p class="muted">No account is needed. If you have one, <a href="account/login?ReturnUrl=@Uri.EscapeDataString($"/invite/{Token}")">sign in</a>
+                to use your saved photos and details and to keep a copy of this record.</p>
+        </NotAuthorized>
+    </AuthorizeView>
     <section class="card" aria-labelledby="photos">
         <h2 id="photos">Step 1: your photos</h2>
         <ul class="items photos">

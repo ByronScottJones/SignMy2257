@@ -79,6 +79,7 @@ public static class AppSetup
         services.AddScoped<UploadService>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
+        services.AddScoped<PerformerAccountService>();
         services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
@@ -183,8 +184,8 @@ public static class AppSetup
         app.UseRateLimiter();
         app.Use((context, next) =>
         {
-            // Only invitation pages accept images; elsewhere the server default applies.
-            if (context.Request.Path.StartsWithSegments("/invite")
+            // Only invitation and performer account pages accept images; elsewhere the server default applies.
+            if ((context.Request.Path.StartsWithSegments("/invite") || context.Request.Path.StartsWithSegments("/me"))
                 && context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             {
                 limit.MaxRequestBodySize = MaxUploadRequest;
@@ -203,6 +204,7 @@ public static class AppSetup
         app.MapStorageConsent();
         app.MapUploads();
         app.MapRecords();
+        app.MapPerformerAccount();
         app.MapGet("/health/live", () => Results.Text("Healthy"));
         app.MapGet("/health/ready", async (AppDbContext db, DataDirectory directory, EnvelopeCipher key, CancellationToken token) =>
             await ReadinessCheck.IsReadyAsync(db, directory, key, token)
@@ -269,5 +271,6 @@ public static class AppSetup
                 || request.Path.Value.Contains("/submissions/", StringComparison.OrdinalIgnoreCase)))
         || (HttpMethods.IsPost(request.Method)
             && (request.Path.StartsWithSegments("/account")
+                || request.Path.StartsWithSegments("/me")
                 || (request.Path.StartsWithSegments("/companies") && request.Path.Value?.EndsWith("/members", StringComparison.OrdinalIgnoreCase) == true)));
 }

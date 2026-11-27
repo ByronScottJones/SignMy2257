@@ -23,7 +23,14 @@ public sealed record SigningPage(
     string Version);
 
 public sealed record SubmissionRequest(
-    PerformerDetails Performer, bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion);
+    PerformerDetails Performer, bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion)
+{
+    /// <summary>The signed-in performer, if any: the record is listed in that account.</summary>
+    public Guid? AccountId { get; init; }
+
+    /// <summary>The performer asked to keep these details in the account for later forms.</summary>
+    public bool SaveDetails { get; init; }
+}
 
 public sealed record RecordVersion(int Version, DateTime SignedUtc, bool Rejected);
 
@@ -131,7 +138,7 @@ public sealed class SubmissionService(
             return Result.Invalid(errors);
         }
 
-        return await StoreAsync(token, open.ParticipationId, page, performer, signature!, now, cancellationToken)
+        return await StoreAsync(token, open.ParticipationId, page, performer, signature!, request, now, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -141,6 +148,7 @@ public sealed class SubmissionService(
         SigningPage page,
         PerformerDetails performer,
         Signature signature,
+        SubmissionRequest request,
         DateTime now,
         CancellationToken cancellationToken)
     {
@@ -215,7 +223,13 @@ public sealed class SubmissionService(
                 Version = version,
                 SnapshotProtected = cipher.Protect(JsonSerializer.Serialize(snapshot), SnapshotContext(submissionId)),
                 SignedUtc = now,
+                PerformerUserId = request.AccountId,
             });
+            if (request is { AccountId: { } accountId, SaveDetails: true })
+            {
+                await KeepDetailsAsync(accountId, performer, now, cancellationToken).ConfigureAwait(false);
+            }
+
             foreach (var image in staged)
             {
                 AddDocument(submissionId, Kind(image.Kind), image.FileId, image.Size, image.Sha256);
@@ -384,7 +398,24 @@ public sealed class SubmissionService(
         return due.Count;
     }
 
-    private async Task<RecordFile?> PdfAsync(Guid? userId, Guid submissionId, CancellationToken cancellationToken)
+    private async Task KeepDetailsAsync(
+        Guid userId, PerformerDetails performer, DateTime now, CancellationToken cancellationToken)
+    {
+        var row = await db.PerformerProfiles.SingleOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            .ConfigureAwait(false);
+        if (row is null)
+        {
+            row = new PerformerProfile { UserId = userId, DetailsProtected = "" };
+            db.PerformerProfiles.Add(row);
+        }
+
+        row.DetailsProtected = cipher.Protect(
+            JsonSerializer.Serialize(performer), PerformerAccountService.DetailsContext(userId));
+        row.UpdatedUtc = now;
+        audit.Add(userId, "profile.saved", nameof(PerformerProfile), userId);
+    }
+
+    internal async Task<RecordFile?> PdfAsync(Guid? userId, Guid submissionId, CancellationToken cancellationToken)
     {
         var found = await db.GeneratedPdfs.AsNoTracking().Where(p => p.SubmissionId == submissionId)
             .Join(db.Submissions, p => p.SubmissionId, s => s.Id, (p, s) => new { p.FileId, s.ParticipationId, s.SignedUtc })

@@ -37,6 +37,29 @@ public static class PerformerForm
         /// <summary>Identifies what the page showed, so that a change is noticed before signing counts.</summary>
         public string? Reviewed { get; set; }
 
+        /// <summary>Keep these details in the signed-in performer's account.</summary>
+        public bool SaveDetails { get; set; }
+
+        /// <summary>Saved details as form values. Statements and the signature are never filled in.</summary>
+        public static Input From(PerformerDetails d) => new()
+        {
+            FirstName = d.FirstName,
+            NoFirstName = d.NoFirstName,
+            MiddleName = d.MiddleName,
+            LastName = d.LastName,
+            StageName = d.StageName,
+            OtherNames = string.Join('\n', d.OtherNames),
+            NoOtherNames = d.NoOtherNames,
+            DateOfBirth = d.DateOfBirth?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Address = CompanyForm.AddressInput.From(d.Address),
+            IdType = d.IdType?.ToString(),
+            IdNumber = d.IdNumber,
+            IdCountry = d.IdCountry,
+            IdExpiry = d.IdExpiry?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            SocialAccounts = string.Join('\n', d.SocialAccounts.Select(
+                s => s.Url.Length > 0 ? $"{s.Platform}, {s.Account}, {s.Url}" : $"{s.Platform}, {s.Account}")),
+        };
+
         public byte[]? SignatureImage()
         {
             const string prefix = "data:image/png;base64,";

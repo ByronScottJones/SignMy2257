@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/performer-accounts: saved photos, details, and own records
+
+- Written: 2026-11-27T22:15:14Z
+- Branch: `feature/performer-accounts`, base `feature/signing-readiness`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added `/me` with the performer's own records, saved ID and face photos, and saved details
+  - Added the choice to use a saved photo on a form, which stages a copy
+  - Added opt-in saving of details at submission and filling a later form on request
+  - Migration `AddPerformerAccounts`
+- Spec and docs: routes, entities, "Performer accounts" (REQ-PERF-4, 6, 10, 11, REQ-PDF-7)
+- Verification: 73 unit and 253 integration tests passed. Upgrade of a test database kept its 6 submissions, 22 documents, and 6 PDFs with no foreign key violations. Chrome desktop: save, apply, submit, record list, and PDF download. Not run: phone, other browsers
+- Notes: account deletion is not built and moved to `HANDOFF.md` H-2
+
 ## feature/signing-readiness: local form checks before signing
 
 - Written: 2026-11-27T22:10:48Z

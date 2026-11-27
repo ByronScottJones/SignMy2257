@@ -68,6 +68,34 @@ public sealed class UploadService(
             return Result.Invalid(kind.ToString(), outcome.Problem!);
         }
 
+        return await StageAsync(token, browserKey, kind, image, "image.uploaded", cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Copies one of the performer's saved images into this form, because they chose to (REQ-PERF-11). The
+    /// form keeps its own copy, so later changes to the saved image do not affect it.
+    /// </summary>
+    public async Task<Result> ApplySavedAsync(
+        Guid userId, string token, string browserKey, ImageKind kind, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(browserKey);
+        var saved = await db.SavedImages.AsNoTracking()
+            .SingleOrDefaultAsync(i => i.UserId == userId && i.Kind == kind, cancellationToken).ConfigureAwait(false);
+        if (saved is null || await invitations.FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Result.NotFound;
+        }
+
+        var content = await files.ReadAsync(saved.FileId, cancellationToken).ConfigureAwait(false);
+        return await StageAsync(token, browserKey, kind, new ProcessedImage(content, saved.Width, saved.Height),
+            "image.applied", cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result> StageAsync(
+        string token, string browserKey, ImageKind kind, ProcessedImage image, string action,
+        CancellationToken cancellationToken)
+    {
         var fileId = await files.SaveAsync(image.Jpeg, cancellationToken).ConfigureAwait(false);
         var kept = false;
         try
@@ -101,7 +129,7 @@ public sealed class UploadService(
             row.BrowserHash = Hash(browserKey);
             Describe(row, fileId, image);
             row.UploadedUtc = time.GetUtcNow().UtcDateTime;
-            audit.Add(null, "image.uploaded", nameof(Participation), open.ParticipationId);
+            audit.Add(null, action, nameof(Participation), open.ParticipationId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             kept = true;

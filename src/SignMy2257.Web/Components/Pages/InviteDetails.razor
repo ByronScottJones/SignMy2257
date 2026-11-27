@@ -1,6 +1,7 @@
 @page "/invite/{Token}/details"
 @inject SubmissionService Submissions
 @inject Receipts Receipts
+@inject PerformerAccountService Accounts
 @inject NavigationManager Navigation
 
 <PageTitle>Your details</PageTitle>
@@ -17,6 +18,11 @@ else
         <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only.</p>
     </div>
     <InvitationSummary Invitation="signing.Invitation" />
+    @if (hasSaved)
+    {
+        <p><a class="button secondary" href="invite/@Token/details?saved=true">Fill in my saved details</a></p>
+        <p class="muted">This replaces what is in the form. Check every field before you sign.</p>
+    }
     <Errors Items="errors" />
     <form method="post" @formname="performer" @onsubmit="SubmitAsync" data-readiness
           data-production-date="@signing.Invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")"
@@ -79,6 +85,10 @@ else
             </ul>
             <CheckBox Name="Attest" Label="I certify this attestation" Checked="Input.Attest" />
         </fieldset>
+        @if (accountId is not null)
+        {
+            <CheckBox Name="SaveDetails" Label="Save these details to my account for next time" Checked="Input.SaveDetails" />
+        }
         <input type="hidden" name="Input.Reviewed" value="@signing.Version" />
         <SignaturePad Name="Input.Signature" />
         <button type="submit">Submit</button>
@@ -96,16 +106,31 @@ else
     [Parameter] public string Token { get; set; } = "";
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
+    [SupplyParameterFromQuery(Name = "saved")] private bool UseSaved { get; set; }
 
     private SigningPage? signing;
     private IReadOnlyList<ValidationError> errors = [];
     private string? browserKey;
+    private Guid? accountId;
+    private bool hasSaved;
 
     protected override async Task OnInitializedAsync()
     {
-        Input ??= new();
         browserKey = UploadEndpoints.BrowserKey(HttpContext);
         signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
+        accountId = PerformerEndpoints.AccountId(HttpContext.User);
+        if (accountId is { } id && signing is not null)
+        {
+            var saved = await Accounts.DetailsAsync(id, HttpContext.RequestAborted);
+            hasSaved = saved is not null;
+            // Saved details are used only when asked for, and never over what was just sent.
+            if (Input is null && UseSaved && saved is not null)
+            {
+                Input = PerformerForm.Input.From(saved.Details);
+            }
+        }
+
+        Input ??= new();
     }
 
     private async Task SubmitAsync()
@@ -116,7 +141,11 @@ else
         }
 
         var request = new SubmissionRequest(
-            Input!.ToDetails(), Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "");
+            Input!.ToDetails(), Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "")
+        {
+            AccountId = accountId,
+            SaveDetails = Input.SaveDetails,
+        };
         var result = await Submissions.SubmitAsync(Token, browserKey, request, HttpContext.RequestAborted);
         switch (result.Outcome)
         {

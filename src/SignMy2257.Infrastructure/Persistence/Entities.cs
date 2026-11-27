@@ -145,6 +145,9 @@ public sealed class Submission
 
     public Guid? RejectedByUserId { get; set; }
     public string? RejectionReasonProtected { get; set; }
+
+    /// <summary>The performer's account, when they signed in to submit. Deleting the account clears it.</summary>
+    public Guid? PerformerUserId { get; set; }
 }
 
 /// <summary>A separate image or signature file, removed after a configured period.</summary>
@@ -165,6 +168,28 @@ public sealed class GeneratedPdf
     public Guid FileId { get; set; }
     public required string Sha256 { get; set; }
     public DateTime CreatedUtc { get; set; }
+}
+
+/// <summary>An ID or face image a performer keeps for later forms; the file is encrypted.</summary>
+public sealed class SavedImage
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public ImageKind Kind { get; set; }
+    public Guid FileId { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public DateTime UploadedUtc { get; set; }
+}
+
+/// <summary>The details a performer chose to keep for later forms.</summary>
+public sealed class PerformerProfile
+{
+    public Guid UserId { get; set; }
+    public required string DetailsProtected { get; set; }
+    public DateTime UpdatedUtc { get; set; }
 }
 
 public sealed class AuditEvent
