@@ -88,6 +88,22 @@ public sealed class ProductionTests : IDisposable
         (await HtmlAsync(owner, $"/productions/{production}")).Should().Contain("First Title");
     }
 
+    [Theory]
+    [InlineData("11/27/2026")]
+    [InlineData("27.11.2026")]
+    [InlineData("2026-1-5")]
+    public async Task Production_DateInAnotherFormat_IsRefusedAndKept(string date)
+    {
+        var (owner, _, production) = await CreateAsync();
+        var fields = Fields();
+        fields["Input.OriginalDate"] = date;
+
+        var response = await owner.SubmitAsync($"/productions/{production}", "production", fields);
+
+        (await response.Content.ReadAsStringAsync()).Should()
+            .Contain("as YYYY-MM-DD").And.Contain($"value=\"{date}\"").And.Contain("placeholder=\"YYYY-MM-DD\"");
+    }
+
     [Fact]
     public async Task Production_Archived_IsReadOnlyAndKeepsItsDeletionDate()
     {

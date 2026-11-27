@@ -22,7 +22,7 @@ public static class ProductionForm
         {
             Title = Title ?? "",
             Identifier = Identifier ?? "",
-            // An unreadable date is reported as missing.
+            // Anything but yyyy-MM-dd is left empty and reported by validation.
             OriginalDate = DateOnly.TryParseExact(OriginalDate, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
                 ? date
                 : null,

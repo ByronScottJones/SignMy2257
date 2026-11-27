@@ -2,14 +2,15 @@
 
 ## Status
 
-- Updated: 2026-11-27T16:46:20Z
+- Updated: 2026-11-27T16:54:39Z
 - In flight: H-2 on `feature/productions` (stacked on `feature/foundation`).
   Productions and the retention period setting are built.
-- Verified 2026-11-27: 35 unit and 74 integration tests passed; whitespace
+- Verified 2026-11-27: 35 unit and 77 integration tests passed; whitespace
   formatting and Markdown lint passed.
 - The owner confirmed passkeys and authenticator codes in a real browser, ran the
   full `dotnet format` check, and built the arm64 image on the foundation branch.
-- Not verified: see H-7. The production pages have not been tried in a browser.
+- Not verified: see H-7. The owner confirmed
+  that the production form works in a browser.
 
 ## Resume here
 
@@ -38,12 +39,13 @@ are untracked.
 
 ## Outstanding work
 
-Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:46:20Z.
+Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:54:39Z.
 
 | ID | Work | Reason | Done when | Blocked by |
 | --- | --- | --- | --- | --- |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review | Not yet run | CI passes and the manual checks are recorded | Nothing |
 | H-2 | Core workflow: productions, invitations, submission, images, signature, PDF, retention | Main product | REQ-PROD-1, REQ-PROD-2, REQ-PERF, REQ-SIG, REQ-IMG, REQ-PDF, REQ-DATA verified | H-1 |
+| H-8 | Visual theme with light and dark variants | Pages are unstyled and bland | REQ-UI-2 to REQ-UI-5 verified | Owner direction on the look |
 | H-3 | Plans, email, and administration | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 |
 | H-5 | Launch: restore drill, privacy policy, terms, accessibility and load checks | Real data | Section 11 passes | H-3, H-4 |
@@ -51,7 +53,9 @@ Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T16:46:20Z.
 
 ## Decisions needed
 
-None.
+- Theme direction (H-8): the look to aim for, any brand colors or logo, whether
+  producers need their own branding, and whether to build it before the rest of
+  H-2.
 
 ## Known issues and risks
 

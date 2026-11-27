@@ -31,7 +31,7 @@ public sealed record ProductionDetails
         var latest = today.AddYears(1);
         if (OriginalDate is not { } date)
         {
-            errors.Add(new(nameof(OriginalDate), "Date of original production is required."));
+            errors.Add(new(nameof(OriginalDate), "Enter the date of original production as YYYY-MM-DD."));
         }
         else if (date < EarliestDate || date > latest)
         {

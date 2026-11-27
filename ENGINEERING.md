@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T16:46:20Z
+- Last reviewed against the code: 2026-11-27T16:54:39Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -206,6 +206,16 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-COMP-3 | Pages MUST work in the current versions of Safari, Chrome, Firefox, and Edge, including on phones. |
 | REQ-A11Y-1 | Pages MUST meet WCAG 2.2 level AA: keyboard operation, visible focus, labelled controls, and errors tied to their fields. Drawing the signature is the one path-dependent action that needs a pointer; its clear and submit controls work by keyboard. |
 | REQ-PERFM-1 | On 2 CPU cores and 4 GiB of memory, pages SHOULD respond within 1 second and a PDF SHOULD generate within 10 seconds, with 20 concurrent users. |
+
+### User interface
+
+| ID | Requirement |
+| --- | --- |
+| REQ-UI-1 | Dates MUST be entered and shown as ISO 8601 `YYYY-MM-DD`, whatever the browser's locale. Entry fields state the format. |
+| REQ-UI-2 | All pages and states, including errors, notices, tables, and forms, MUST share one visual theme. Colors, type, spacing, and shape are defined as named values in one stylesheet, so the theme can be changed there. |
+| REQ-UI-3 | The theme MUST provide light and dark variants. The system preference applies by default, and a visitor MAY choose either, remembered on that device. |
+| REQ-UI-4 | Both variants MUST meet REQ-A11Y-1, including contrast and visible focus, and MUST work from 320 pixels wide without horizontal page scrolling. |
+| REQ-UI-5 | Styles, fonts, and images MUST be served by the application, with no external hosts, within the content security policy. |
 
 ## 3. External interfaces
 
@@ -524,6 +534,7 @@ Deployment is manual. Warnings are treated as errors.
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
 | REQ-COMP-* | Replace the container and verify data; run on both architectures |
 | REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
+| REQ-UI-* | Date format tests; manual review of every page in both variants on a phone and a desktop, with contrast checks |
 | REQ-PERFM-1 | Load test on the stated hardware |
 
 Field rules in section 4 have boundary tests. Core rules require at least 90
