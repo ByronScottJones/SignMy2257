@@ -25,12 +25,13 @@ public static class ImageProcessor
 
     private static readonly string[] HeifBrands = ["heic", "heix", "heim", "heis", "hevc", "hevx", "mif1", "msf1"];
 
-    // Decoding is memory hungry, so only two uploads are processed at once.
-    private static readonly SemaphoreSlim Gate = new(2);
+    // Decoding is memory hungry and the library's limit is shared by the whole process, so images are
+    // processed one at a time. A 50 million pixel photo needs a few hundred MiB.
+    private static readonly SemaphoreSlim Gate = new(1);
 
     static ImageProcessor()
     {
-        ResourceLimits.Memory = 512UL * 1024 * 1024;
+        ResourceLimits.Memory = 1024UL * 1024 * 1024;
         // Pixels must never spill to unencrypted files on disk.
         ResourceLimits.Disk = 0;
     }

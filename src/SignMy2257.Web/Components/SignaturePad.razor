@@ -1,0 +1,17 @@
+@* The signature can only be drawn: there is no file or text input for it. *@
+<fieldset class="signature" data-signature aria-describedby="signature-rules">
+    <legend>Your signature</legend>
+    <p id="signature-rules">By signing you sign the performer record for the production above, with the details, photos,
+       statements, and attestation shown. Draw with your finger, a stylus, or a mouse. Sign last: changing the form clears it.</p>
+    <noscript><p class="notice warning">Signing needs JavaScript. Turn it on and reload the page.</p></noscript>
+    <div class="script-only">
+        <canvas id="Signature" width="1200" height="400" role="img" aria-label="Signature box"></canvas>
+        <input type="hidden" name="@Name" />
+        <button type="button" class="secondary">Clear signature</button>
+        <p role="status" data-signature-status></p>
+    </div>
+</fieldset>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}

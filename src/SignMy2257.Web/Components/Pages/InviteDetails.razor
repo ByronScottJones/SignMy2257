@@ -1,10 +1,10 @@
 @page "/invite/{Token}/details"
-@inject InvitationService Invitations
-@inject UploadService Uploads
-@inject TimeProvider Time
+@inject SubmissionService Submissions
+@inject Receipts Receipts
+@inject NavigationManager Navigation
 
 <PageTitle>Your details</PageTitle>
-@if (invitation is null)
+@if (signing is null)
 {
     <h1>Performer record</h1>
     <InvalidInvitation />
@@ -14,17 +14,11 @@ else
     <h1>Your details</h1>
     <p><a href="invite/@Token">Back to your photos</a></p>
     <div class="notice warning">
-        <p>This form is not finished yet: signing is still being built. Use made-up details and test images only. Your entries are not saved.</p>
+        <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only.</p>
     </div>
-    <InvitationSummary Invitation="invitation" />
-    @if (passed)
-    {
-        <div class="notice" role="status">
-            <p>Your details and images passed the checks. Signing is not available yet, so nothing was sent to the producer.</p>
-        </div>
-    }
+    <InvitationSummary Invitation="signing.Invitation" />
     <Errors Items="errors" />
-    <form method="post" @formname="performer" @onsubmit="CheckAsync">
+    <form method="post" @formname="performer" @onsubmit="SubmitAsync">
         <AntiforgeryToken />
         <fieldset>
             <legend>Your names</legend>
@@ -63,7 +57,27 @@ else
             <legend>Social media (optional)</legend>
             <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
         </fieldset>
-        <button type="submit">Check my details</button>
+        <fieldset id="Agreement">
+            <legend>Statements</legend>
+            <h2>Data handling</h2>
+            @foreach (var paragraph in signing.DataHandling)
+            {
+                <p>@paragraph</p>
+            }
+            <CheckBox Name="AcceptDataHandling" Label="I accept this data handling statement" Checked="Input.AcceptDataHandling" />
+            <h2>Attestation</h2>
+            <p>I certify that:</p>
+            <ul>
+                @foreach (var statement in signing.Attestation)
+                {
+                    <li>@statement</li>
+                }
+            </ul>
+            <CheckBox Name="Attest" Label="I certify this attestation" Checked="Input.Attest" />
+        </fieldset>
+        <input type="hidden" name="Input.Reviewed" value="@signing.Version" />
+        <SignaturePad Name="Input.Signature" />
+        <button type="submit">Submit</button>
     </form>
 }
 
@@ -79,33 +93,40 @@ else
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
 
-    private OpenInvitation? invitation;
+    private SigningPage? signing;
     private IReadOnlyList<ValidationError> errors = [];
-    private bool passed;
+    private string? browserKey;
 
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
-        invitation = await Invitations.OpenAsync(Token, HttpContext.RequestAborted);
+        browserKey = UploadEndpoints.BrowserKey(HttpContext);
+        signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
     }
 
-    private async Task CheckAsync()
+    private async Task SubmitAsync()
     {
-        if (invitation?.Production.OriginalDate is not { } produced)
+        if (signing is null)
         {
             return;
         }
 
-        if (await Uploads.ListAsync(Token, UploadEndpoints.BrowserKey(HttpContext), HttpContext.RequestAborted) is not { } uploaded)
+        var request = new SubmissionRequest(
+            Input!.ToDetails(), Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "");
+        var result = await Submissions.SubmitAsync(Token, browserKey, request, HttpContext.RequestAborted);
+        switch (result.Outcome)
         {
-            invitation = null;
-            return;
+            case Outcome.Ok:
+                Receipts.Issue(HttpContext, result.Id);
+                Navigation.NavigateTo($"receipt/{result.Id}");
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
+                break;
+            default:
+                signing = null;
+                break;
         }
-
-        var details = Input!.ToDetails().Normalized();
-        var problems = details.Validate(produced, DateOnly.FromDateTime(Time.GetUtcNow().UtcDateTime)).ToList();
-        problems.AddRange(RequiredImages.Check(details.IdType, uploaded.Where(u => u.Mine).Select(u => u.Kind).ToHashSet()));
-        errors = problems;
-        passed = problems.Count == 0;
     }
 }

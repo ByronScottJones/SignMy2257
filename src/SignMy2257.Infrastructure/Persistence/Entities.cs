@@ -124,6 +124,38 @@ public sealed class StagedImage
     public DateTime UploadedUtc { get; set; }
 }
 
+public sealed class Submission
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public int Version { get; set; }
+
+    /// <summary>The encrypted snapshot of everything shown at signing.</summary>
+    public required string SnapshotProtected { get; set; }
+
+    public DateTime SignedUtc { get; set; }
+}
+
+/// <summary>A separate image or signature file, removed after a configured period.</summary>
+public sealed class Document
+{
+    public Guid Id { get; set; }
+    public Guid SubmissionId { get; set; }
+    public DocumentKind Kind { get; set; }
+    public Guid FileId { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+}
+
+public sealed class GeneratedPdf
+{
+    public Guid Id { get; set; }
+    public Guid SubmissionId { get; set; }
+    public Guid FileId { get; set; }
+    public required string Sha256 { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
 public sealed class AuditEvent
 {
     public long Id { get; set; }

@@ -184,24 +184,6 @@ public sealed partial class InvitationTests : IDisposable
     }
 
     [Fact]
-    public async Task PerformerForm_Valid_PassesWithoutSavingAnything()
-    {
-        var setup = await InviteAsync();
-
-        var performer = _app.NewBrowser();
-        foreach (var kind in new[] { "IdFront", "Face" })
-        {
-            await performer.SubmitFilesAsync($"{setup.Link}/photos/{kind}", "upload", [], ("photo", TestImages.Jpeg(1200, 800)));
-        }
-
-        var response = await performer.SubmitAsync($"{setup.Link}/details", "performer", PerformerFields());
-
-        (await response.Content.ReadAsStringAsync()).Should().Contain("passed the checks").And.Contain("nothing was sent");
-        (await HtmlAsync(setup.Owner, setup.Page)).Should().Contain("Invited").And.NotContain("Submitted");
-        _app.Logs.Lines.Should().NotContain(line => line.Contains("X1234567") || line.Contains("1990-05-01"));
-    }
-
-    [Fact]
     public async Task PerformerForm_Underage_IsRefusedAndKeepsTheEntries()
     {
         var setup = await InviteAsync();
@@ -211,7 +193,8 @@ public sealed partial class InvitationTests : IDisposable
         var response = await _app.NewBrowser().SubmitAsync($"{setup.Link}/details", "performer", fields);
 
         var html = await response.Content.ReadAsStringAsync();
-        html.Should().Contain("at least 18").And.Contain("value=\"X1234567\"").And.NotContain("passed the checks");
+        html.Should().Contain("at least 18").And.Contain("value=\"X1234567\"");
+        (await HtmlAsync(setup.Owner, setup.Page)).Should().NotContain("View record");
         html.Should().MatchRegex("name=\"Input.NoOtherNames\"[^>]*checked");
     }
 

@@ -35,6 +35,9 @@ public sealed class SignMyOptions
     /// <summary>Days after its last update that a production is deleted.</summary>
     public int RetentionDays { get; set; } = Retention.DefaultDays;
 
+    /// <summary>Days after submission that the separate image files are deleted; the PDF keeps them.</summary>
+    public int OriginalImageDays { get; set; } = Retention.DefaultOriginalImageDays;
+
     /// <summary>False when no SMTP server is set, which validation allows only in development.</summary>
     public bool EmailDeliveryEnabled => !string.IsNullOrWhiteSpace(Smtp.Host);
 
@@ -55,6 +58,11 @@ public sealed class SignMyOptions
         if (string.IsNullOrWhiteSpace(MasterKeyFile))
         {
             Fail(nameof(MasterKeyFile), "is required.");
+        }
+
+        if (OriginalImageDays is < 1 or > Retention.MaxDays)
+        {
+            Fail(nameof(OriginalImageDays), $"must be a number of days from 1 to {Retention.MaxDays}.");
         }
 
         if (!Uri.TryCreate(PublicBaseUrl, UriKind.Absolute, out var url)

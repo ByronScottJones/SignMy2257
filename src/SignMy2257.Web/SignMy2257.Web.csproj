@@ -13,6 +13,8 @@
     <AssemblyMetadata Include="BuildProfile" Value="$(Configuration)" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Only the PDF engine's OCR uses this, which the application never calls. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" ExcludeAssets="native;build;buildTransitive" PrivateAssets="all" />
     <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>

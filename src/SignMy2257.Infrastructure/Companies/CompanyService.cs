@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure.Email;
+using SignMy2257.Infrastructure.Pdf;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Security;
 
@@ -81,7 +82,7 @@ public sealed class CompanyService(
         }
 
         var normalized = details.Normalized();
-        var errors = normalized.Validate();
+        var errors = Validate(normalized);
         if (errors.Count > 0)
         {
             return Result.Invalid(errors);
@@ -114,7 +115,7 @@ public sealed class CompanyService(
         }
 
         var normalized = details.Normalized();
-        var errors = normalized.Validate();
+        var errors = Validate(normalized);
         if (errors.Count > 0)
         {
             return Result.Invalid(errors);
@@ -130,6 +131,13 @@ public sealed class CompanyService(
         audit.Add(userId, "company.updated", nameof(ProducerOrg), orgId);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok(orgId);
+    }
+
+    private static List<ValidationError> Validate(CompanyDetails details)
+    {
+        var errors = details.Validate().ToList();
+        PrintableDetails.Check(errors, details);
+        return errors;
     }
 
     public async Task<IReadOnlyList<MemberView>?> ListMembersAsync(Guid userId, Guid orgId, CancellationToken cancellationToken)

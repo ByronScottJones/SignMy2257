@@ -35,10 +35,7 @@ public sealed class SecurityTests
                 continue;
             }
 
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var copy = new MemoryStream();
-            stream.CopyTo(copy);
-            stored.Append(Encoding.Latin1.GetString(copy.ToArray()));
+            stored.Append(Encoding.Latin1.GetString(await ReadSharedAsync(file)));
         }
 
         var data = stored.ToString();
@@ -47,6 +44,25 @@ public sealed class SecurityTests
         var logs = string.Join('\n', app.Logs.Lines);
         logs.Should().NotContain("owner@example.com").And.NotContain("member@example.com")
             .And.NotContain("Distinctive Lane").And.NotContain(token).And.NotContain(Browser.Password);
+    }
+
+    /// <summary>Reads a file SQLite may have open; its brief exclusive locks are waited out.</summary>
+    private static async Task<byte[]> ReadSharedAsync(string file)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy);
+                return copy.ToArray();
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                await Task.Delay(100);
+            }
+        }
     }
 
     [Fact]

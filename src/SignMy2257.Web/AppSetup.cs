@@ -77,6 +77,8 @@ public static class AppSetup
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();
+        services.AddScoped<SubmissionService>();
+        services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
         services.AddSingleton<EncryptedFileStore>();
@@ -91,7 +93,7 @@ public static class AppSetup
 
         services.AddHostedService<OutboxWorker>();
         services.AddHostedService<BackupWorker>();
-        services.AddHostedService<UploadCleanupWorker>();
+        services.AddHostedService<ImageCleanupWorker>();
 
         services.AddDataProtection()
             .SetApplicationName("SignMy2257")
@@ -197,6 +199,7 @@ public static class AppSetup
         app.MapAccountEndpoints();
         app.MapTheme();
         app.MapUploads();
+        app.MapRecords();
         app.MapGet("/health/live", () => Results.Text("Healthy"));
         app.MapGet("/health/ready", async (AppDbContext db, DataDirectory directory, EnvelopeCipher key, CancellationToken token) =>
             await ReadinessCheck.IsReadyAsync(db, directory, key, token)

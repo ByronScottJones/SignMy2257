@@ -56,6 +56,7 @@ public sealed record ProductionDetails
 public static class Retention
 {
     public const int DefaultDays = 365;
+    public const int DefaultOriginalImageDays = 30;
 
     // The first warning is due 30 days ahead, so a shorter period could not give it.
     public const int MinDays = 31;

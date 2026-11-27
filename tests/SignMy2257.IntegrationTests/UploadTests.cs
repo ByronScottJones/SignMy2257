@@ -135,7 +135,8 @@ public sealed partial class UploadTests : IDisposable
         await UploadAsync(performer, setup, "IdFront", _photo);
         await UploadAsync(performer, setup, "Face", _photo);
 
-        (await CheckAsync(performer, setup, InvitationTests.PerformerFields())).Should().Contain("passed the checks");
+        (await CheckAsync(performer, setup, InvitationTests.PerformerFields()))
+            .Should().NotContain("front of your ID.").And.NotContain("back of your ID.");
     }
 
     [Fact]

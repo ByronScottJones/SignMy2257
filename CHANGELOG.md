@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/images: signing, submission, and PDF records
+
+- Written: 2026-11-27T18:15:32Z
+- Branch: `feature/images`, base `feature/invitations`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added the drawn signature, draft data handling statement and attestation, and one-time submission with an encrypted snapshot
+  - Generated PDF records with KillerPdf.Engine 1.9.6 and Liberation Sans, with page numbers and embedded images
+  - Added the performer's 30-minute download, the producer's record view, image and PDF downloads, and audit entries
+  - Added `OriginalImageDays` and removal of separate images
+  - Refused text the record font cannot print
+  - Processed images one at a time with a 1 GiB limit after parallel runs exhausted 512 MiB
+  - Added a database migration (`AddSubmissions`)
+- Spec and docs: sections 3, 4, 5, and 9, decision D-20, README
+- Verification: 69 unit and 194 integration tests passed; 20 consecutive runs of the suite before the final layout change passed. Chrome desktop submission and visual inspection of a PDF. Not run: touch devices, Linux containers, producer page in a browser
+- Notes: legal review of the statements is outstanding
+
 ## feature/images: photo preview and adjustments
 
 - Written: 2026-11-27T18:01:13Z

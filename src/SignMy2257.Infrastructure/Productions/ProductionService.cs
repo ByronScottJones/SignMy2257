@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure.Companies;
+using SignMy2257.Infrastructure.Pdf;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Security;
 
@@ -81,7 +82,7 @@ public sealed class ProductionService(
         }
 
         var normalized = details.Normalized();
-        var errors = normalized.Validate(Today());
+        var errors = Validate(normalized);
         if (errors.Count > 0)
         {
             return Result.Invalid(errors);
@@ -115,7 +116,7 @@ public sealed class ProductionService(
         }
 
         var normalized = details.Normalized();
-        var errors = normalized.Validate(Today());
+        var errors = Validate(normalized);
         if (errors.Count > 0)
         {
             return Result.Invalid(errors);
@@ -132,6 +133,13 @@ public sealed class ProductionService(
     }
 
     /// <summary>Archives or restores. Neither restarts the retention period (REQ-DATA-2).</summary>
+    private List<ValidationError> Validate(ProductionDetails details)
+    {
+        var errors = details.Validate(Today()).ToList();
+        PrintableDetails.Check(errors, details);
+        return errors;
+    }
+
     public async Task<Result> SetArchivedAsync(Guid userId, Guid productionId, bool archived, CancellationToken cancellationToken)
     {
         var roles = await RolesAsync(userId, productionId, cancellationToken).ConfigureAwait(false);

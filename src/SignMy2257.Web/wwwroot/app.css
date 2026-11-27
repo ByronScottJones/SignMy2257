@@ -159,6 +159,7 @@ input, select, textarea {
 textarea { resize: vertical; }
 .check { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; }
 .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent); }
+.photos li { justify-content: flex-start; }
 .photos img { width: 7rem; height: 5rem; object-fit: contain; }
 img.result { max-width: 100%; max-height: 24rem; }
 
@@ -172,6 +173,10 @@ img.result { max-width: 100%; max-height: 24rem; }
     position: absolute; width: 2.75rem; height: 2.75rem; min-height: 0; margin: 0; padding: 0;
     transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid var(--color-accent);
     background: transparent; box-shadow: 0 0 0 2px var(--color-logo-tile); touch-action: none; cursor: move;
+}
+.signature canvas {
+    display: block; width: 100%; aspect-ratio: 3 / 1; background: var(--color-logo-tile);
+    border: 2px dashed var(--color-accent); touch-action: none; cursor: crosshair;
 }
 .script-only { display: none; }
 .scripted .script-only { display: block; }

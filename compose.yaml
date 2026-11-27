@@ -10,6 +10,7 @@ services:
       SignMy2257__AdminEmail: ${SIGNMY_ADMIN_EMAIL:-}
       SignMy2257__TrustedProxies: 172.30.57.0/24
       SignMy2257__RetentionDays: ${SIGNMY_RETENTION_DAYS:-365}
+      SignMy2257__OriginalImageDays: ${SIGNMY_ORIGINAL_IMAGE_DAYS:-30}
       SignMy2257__Smtp__Host: ${SIGNMY_SMTP_HOST:?set SIGNMY_SMTP_HOST}
       SignMy2257__Smtp__Port: ${SIGNMY_SMTP_PORT:-587}
       SignMy2257__Smtp__Security: ${SIGNMY_SMTP_SECURITY:-StartTls}

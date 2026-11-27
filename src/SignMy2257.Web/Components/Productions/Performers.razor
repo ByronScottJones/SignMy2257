@@ -49,6 +49,10 @@
                                     }
                                 </td>
                                 <td>
+                                    @if (item.State == ParticipationState.Submitted)
+                                    {
+                                        <a href="productions/@ProductionId/submissions/@item.Id" aria-label="View the record of @item.Label">View record</a>
+                                    }
                                     @if (list is { CanManage: true, Archived: false } && item.State == ParticipationState.Invited)
                                     {
                                         <button type="submit" name="Change.Reissue" value="@item.Id" aria-label="New link for @item.Label">New link</button>

@@ -4,10 +4,12 @@
 
 - Updated: 2026-11-27T18:01:13Z
 - In flight: H-2 on `feature/images`, stacked on `feature/invitations`,
-  `feature/productions`, and `feature/foundation`. Productions, invitations,
-  performer field checks, image uploads, and the photo editor are built.
-- Verified 2026-11-27: 69 unit and 160 integration tests passed; whitespace
-  formatting and Markdown lint passed.
+  `feature/productions`, and `feature/foundation`. A performer can upload and
+  adjust photos, sign, and submit; the producer can view the record and download
+  the PDF.
+- Verified 2026-11-27: 69 unit and 194 integration tests passed; whitespace
+  formatting and Markdown lint passed. In Chrome on a desktop: photo adjustment,
+  drawn signature, and submission. A generated PDF was inspected visually.
 - The owner confirmed passkeys and authenticator codes in a real browser, ran the
   full `dotnet format` check, and built the arm64 image on the foundation branch.
 - Not verified: see H-7. The owner confirmed
@@ -15,7 +17,7 @@
 
 ## Resume here
 
-Continue H-2 with signing and PDF generation, which needs the decisions below:
+Continue H-2 with review marking, rejection, and resubmission:
 
 ```bash
 git switch feature/images
@@ -24,17 +26,16 @@ dotnet test SignMy2257.slnx
 
 ## In progress
 
-H-2, in this order. Done: productions, deletion date display, `RetentionDays`,
-performer invitations, performer fields, and image uploads (REQ-IMG-1 to
-REQ-IMG-5), and previews with adjustments (REQ-IMG-8, REQ-IMG-9). The
-performer pages save only images, for 24 hours. Remaining:
+H-2, in this order. Done: productions, `RetentionDays`, invitations, performer
+fields, image uploads and adjustments, signature, statements, submission, PDF
+generation, the producer's record view, and removal of separate images
+(REQ-PERF-1, 2, 3, 5, 6, 8, 9; REQ-IMG; REQ-SIG; REQ-PDF-1 to 6). Remaining:
 
-1. Drawn signature, statements, saving the submission, PDF generation, the
-   producer's view of images, `OriginalImageDays`, and removal of originals
-   (REQ-PERF-5, REQ-PERF-8, REQ-PERF-9, REQ-SIG, REQ-PDF, REQ-IMG-6, REQ-IMG-7).
-2. Review marking, rejection, and resubmission (REQ-PROD-5, REQ-PERF-7).
-3. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11).
-4. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
+1. Review marking, rejection with a new invitation, resubmission, and flagging
+   records that differ from changed production details (REQ-PROD-5, REQ-PERF-7).
+2. Performer accounts and saved images (REQ-PERF-4, REQ-PERF-10, REQ-PERF-11,
+   REQ-PDF-7 for performers).
+3. Retention warnings, deletion, and ZIP download (REQ-DATA). Deletion must
    remove stored files as well as rows.
 
 Emailing invitations (REQ-MSG) is part of H-3; producers copy links until then.
@@ -58,18 +59,22 @@ Owner of every item: Byron Scott Jones. Last updated: 2026-11-27T18:01:13Z.
 
 ## Decisions needed
 
-- Confirm that the service qualifies for the QuestPDF Community license, or
-  choose a paid license or another PDF library, before PDF generation is built.
-- Supply or approve the data-handling statement and accuracy attestation that
-  performers accept (REQ-PERF-8). Legal text should be reviewed by a lawyer.
+- Have a lawyer review the data handling statement and the attestation drafted in
+  `src/SignMy2257.Core/Statements.cs`, then change its version. Remove the
+  "still being built" notice on the performer pages only after that.
 
 ## Known issues and risks
 
-- The service has no performer workflow yet. Do not use it with real data.
+- Do not use real data yet: the statements are unreviewed, and nothing deletes
+  expired productions or rejects a bad submission.
+- Signature drawing and corner dragging have not been tried on a touch screen,
+  and the producer's record page has not been viewed in a browser.
+- KillerPdf.Engine is young and changes often (its license changed from GPL-3.0
+  to MPL-2.0 in 1.9.5). Check the license before upgrading. The font is read
+  from resources inside the package; a test fails if they move.
+- Image processing needs about 1 GiB of free memory.
 - Legal review is needed for the retention period, the drawn signature, the
   form content, privacy obligations, and the effect of court rulings on 2257.
-- The audit log covers company and security changes; image and PDF access
-  arrives when producers can view them.
 - The 90 percent coverage target for core rules has not been measured.
 - HEIC decoding is tested on macOS arm64 with a generated file only. It is
   unproven in the Linux containers and with photos from real phones (CI covers

@@ -17,6 +17,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Participation> Participations => Set<Participation>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<StagedImage> StagedImages => Set<StagedImage>();
+    public DbSet<Submission> Submissions => Set<Submission>();
+    public DbSet<Document> Documents => Set<Document>();
+    public DbSet<GeneratedPdf> GeneratedPdfs => Set<GeneratedPdf>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
 
@@ -71,6 +74,21 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             image.HasIndex(x => new { x.ParticipationId, x.Kind }).IsUnique();
             image.HasOne<Participation>().WithMany().HasForeignKey(x => x.ParticipationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Submission>(submission =>
+        {
+            submission.HasIndex(s => new { s.ParticipationId, s.Version }).IsUnique();
+            submission.HasOne<Participation>().WithMany().HasForeignKey(s => s.ParticipationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Document>(document =>
+        {
+            document.HasIndex(d => new { d.SubmissionId, d.Kind }).IsUnique();
+            document.HasOne<Submission>().WithMany().HasForeignKey(d => d.SubmissionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<GeneratedPdf>(pdf =>
+        {
+            pdf.HasIndex(p => p.SubmissionId).IsUnique();
+            pdf.HasOne<Submission>().WithMany().HasForeignKey(p => p.SubmissionId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
     }

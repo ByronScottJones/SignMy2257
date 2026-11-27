@@ -7,8 +7,8 @@ custodian of their own records.
 ## Status
 
 Under development; do not use it with real data. Accounts, passkeys, producer
-companies, productions, performer invitations, and encrypted storage exist.
-Saving performer submissions, signatures, PDF generation,
+companies, productions, performer invitations, photo adjustment, signing, PDF
+records, and encrypted storage exist. Rejection, performer accounts, production
 deletion, plans, and administration are not built yet.
 
 ## Run for development
@@ -54,8 +54,11 @@ npx --yes markdownlint-cli2 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGE
 2. Set `SIGNMY_DOMAIN`, `SIGNMY_SMTP_HOST`, `SIGNMY_SMTP_FROM`, and
    `SIGNMY_ADMIN_EMAIL`, plus `SIGNMY_SMTP_USERNAME` if the server needs a
    password, which goes in `secrets/smtp_password`.
-3. Optionally set `SIGNMY_RETENTION_DAYS` (default 365, at least 31): the days
-   after its last update that a production is due for deletion.
+3. Optionally set `SIGNMY_RETENTION_DAYS` (default 365, at least 31), the days
+   after its last update that a production is due for deletion, and
+   `SIGNMY_ORIGINAL_IMAGE_DAYS` (default 30), the days after submission that
+   separate image files are deleted. The PDF keeps them. Image processing needs
+   about 1 GiB of free memory.
 4. Run `docker compose up -d --build`.
 
 **Back up `secrets/master.key` somewhere separate. Without it the stored records
@@ -79,3 +82,8 @@ the same master key. To undo a failed upgrade, restore the
 - [Changelog](CHANGELOG.md)
 - [Agent guidance](AGENTS.md)
 - [License](LICENSE)
+
+PDF records are made with
+[KillerPdf.Engine](https://github.com/SteveTheKiller/KillerPDF/tree/main/engine)
+(Mozilla Public License 2.0) and set in Liberation Sans
+(SIL Open Font License 1.1).

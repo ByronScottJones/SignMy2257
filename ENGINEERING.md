@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T18:01:13Z
+- Last reviewed against the code: 2026-11-27T18:15:32Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -237,9 +237,10 @@ days; there is no producer branding.
 | `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
 | `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
 | `/join/{token}` | Signed-in user holding a member invitation |
+| `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/me` | Performer account |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}` |
 | `/admin/*` | Administrators |
 | `/theme` | Public form post that stores the theme choice |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
@@ -270,7 +271,7 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__TrustedProxies` | empty | Addresses or CIDR ranges, separated by commas |
 | `SignMy2257__RateLimitPerMinute` | `20` | A positive integer |
 | `SignMy2257__RetentionDays` | `365` | 31 to 36500, so both warnings fit |
-| `SignMy2257__OriginalImageDays` | `30` | 1 to the retention period; added with image uploads |
+| `SignMy2257__OriginalImageDays` | `30` | 1 to 36500; deleting a production removes its images regardless |
 | `SignMy2257__Smtp__Host` | none | Required in production |
 | `SignMy2257__Smtp__Port` | `587` | 1 to 65535 |
 | `SignMy2257__Smtp__Security` | `StartTls` | `StartTls` or `Tls` |
@@ -367,6 +368,11 @@ production dated 2026-12-14 and accepted for 2026-12-15. A 29 February birthday
 counts from 1 March in a common year. A person under 18 on the day of submission
 is rejected even if the production date is later.
 
+Text that appears on a record must be printable in its font. Names, addresses,
+and other entries using scripts the font lacks, including Chinese, Japanese,
+Korean, and emoji, and right-to-left scripts, are refused with a request for a
+Latin, Greek, or Cyrillic spelling.
+
 Social media accounts are entered one per line as platform, account name, and
 optional URL, separated by commas.
 
@@ -413,6 +419,14 @@ new production date are flagged.
 A daily background task sends due warnings, deletes due productions as
 required by REQ-DATA-1 to REQ-DATA-4, and removes separate image files as
 required by REQ-IMG-7. An interrupted deletion resumes safely.
+
+The data handling statement and the attestation are versioned text in the code,
+shown on the details page and printed with their version in each record. The
+current version is a draft that has not had legal review. The data handling
+statement states the configured retention periods.
+
+Images are processed one at a time with a 1 GiB memory limit, so the host needs
+about that much memory free.
 
 PDF order: title; producer and custodian; production; performer; ID details;
 attestation and signature; ID front; ID back; face image; generation time. Each image keeps
@@ -504,7 +518,9 @@ recorded here in the same change.
 | .NET and ASP.NET Core | 10.0 | Long-term support release; built-in JSON console logging |
 | Blazor Web App, ASP.NET Core Identity | 10.0.15 | Pages, accounts, passkeys |
 | Entity Framework Core with SQLite | 10.0.15 | Persistence and migrations |
-| QuestPDF | 2026.2.4 | PDF generation; license conditions apply |
+| KillerPdf.Engine | 1.9.6 | PDF generation; MPL-2.0 from 1.9.5, earlier versions GPL-3.0 |
+| Liberation Sans (inside the engine package) | 2.1.5 | PDF font; SIL Open Font License 1.1 |
+| Microsoft.ML.OnnxRuntime | 1.32.0 | Required by the engine for OCR, which is unused; its native libraries are excluded |
 | Magick.NET-Q8-AnyCPU | 15.1.0 | Decodes JPEG, PNG, and HEIC and re-encodes |
 | MailKit | 4.18.2 | SMTP client with TLS |
 | QRCoder | 1.6.0 | Authenticator setup QR code; this version adds no further dependencies on .NET 10 |
@@ -583,3 +599,4 @@ be used.
 | D-17 | Name every company with access when the performer signs | Performers learn who sees their ID | Name only the primary producer | Later co-producers are covered by a general statement |
 | D-18 | Performer accounts can save and reuse identity images | Less repeated uploading | Upload on every form | The service holds images outside any production |
 | D-19 | The retention period is configuration, 365 days by default | Operators can match their obligations | Fixed period | Shortening it affects existing productions, after warnings |
+| D-20 | Generate PDFs with KillerPdf.Engine | Owner decision; permissive for this use | QuestPDF | A young library with a large unused OCR dependency |

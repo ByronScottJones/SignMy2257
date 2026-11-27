@@ -1,0 +1,73 @@
+@page "/productions/{ProductionId:guid}/submissions/{ParticipationId:guid}"
+@attribute [Authorize]
+@inject SubmissionService Submissions
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Performer record</PageTitle>
+@if (record is not null)
+{
+    var performer = record.Snapshot.Performer;
+    <h1>@record.Snapshot.LegalName</h1>
+    <p><a href="productions/@ProductionId/performers">Back to performers of @record.ProductionTitle</a></p>
+    <p><span class="tag">Not yet reviewed</span> Signed @record.Snapshot.SignedUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+    @if (record.HasPdf)
+    {
+        <p><a class="button" href="productions/@ProductionId/submissions/@ParticipationId/pdf">Download PDF</a></p>
+    }
+    <section class="card" aria-labelledby="details">
+        <h2 id="details">As signed</h2>
+        <dl>
+            <dt>Stage name</dt><dd>@performer.StageName</dd>
+            <dt>Other names</dt><dd>@(performer.OtherNames.Count == 0 ? "None" : string.Join("; ", performer.OtherNames))</dd>
+            <dt>Date of birth</dt><dd>@performer.DateOfBirth?.ToString("yyyy-MM-dd")</dd>
+            <dt>Address</dt><dd>@Format(performer.Address)</dd>
+            <dt>ID</dt><dd>@performer.IdType @performer.IdNumber, @performer.IdCountry, expires @performer.IdExpiry?.ToString("yyyy-MM-dd")</dd>
+            <dt>Social media</dt>
+            <dd>@(performer.SocialAccounts.Count == 0 ? "None" : string.Join("; ", performer.SocialAccounts.Select(s => $"{s.Platform}: {s.Account} {s.Url}")))</dd>
+        </dl>
+    </section>
+    <section class="card" aria-labelledby="images">
+        <h2 id="images">Photos and signature</h2>
+        @if (record.Images.Count == 0)
+        {
+            <p>The separate image files have been removed. They remain in the PDF.</p>
+        }
+        @foreach (var kind in record.Images)
+        {
+            <figure>
+                <img class="result" src="productions/@ProductionId/submissions/@ParticipationId/documents/@kind" alt="@Caption(kind)" />
+                <figcaption>@Caption(kind)</figcaption>
+            </figure>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [Parameter] public Guid ParticipationId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private RecordView? record;
+
+    protected override async Task OnInitializedAsync()
+    {
+        record = await Submissions.GetAsync(
+            Guid.Parse(Users.GetUserId(HttpContext.User)!), ProductionId, ParticipationId, HttpContext.RequestAborted);
+        if (record is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private static string Caption(DocumentKind kind) => kind switch
+    {
+        DocumentKind.IdFront => "ID front",
+        DocumentKind.IdBack => "ID back",
+        DocumentKind.Face => "Face with ID",
+        _ => "Signature",
+    };
+
+    private static string Format(Address a) =>
+        string.Join(", ", new[] { a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country }.Where(part => part.Length > 0));
+}

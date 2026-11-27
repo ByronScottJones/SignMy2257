@@ -134,6 +134,16 @@ public sealed class ImageTests
     }
 
     [Fact]
+    public async Task Process_ManyLargePhotosAtOnce_AllSucceed()
+    {
+        var photo = TestImages.Jpeg(8000, 6000);
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => ProcessAsync(photo))));
+
+        outcomes.Should().OnlyContain(o => o.Problem == null);
+    }
+
+    [Fact]
     public async Task Process_TooManyPixels_IsRefused() =>
         (await ProcessAsync(TestImages.BlankPng(7100, 7100))).Problem.Should().Contain("50 million");
 

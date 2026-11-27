@@ -41,11 +41,15 @@ public sealed class OutboxWorker(IServiceScopeFactory scopes, ILogger<OutboxWork
         services.GetRequiredService<OutboxProcessor>().ProcessDueAsync(cancellationToken);
 }
 
-public sealed class UploadCleanupWorker(IServiceScopeFactory scopes, ILogger<UploadCleanupWorker> logger)
+/// <summary>Deletes uploads that were never submitted and separate image files past their period.</summary>
+public sealed class ImageCleanupWorker(IServiceScopeFactory scopes, ILogger<ImageCleanupWorker> logger)
     : PeriodicWorker(scopes, TimeSpan.FromHours(1), logger)
 {
-    protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
-        services.GetRequiredService<UploadService>().CleanupAsync(cancellationToken);
+    protected override async Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await services.GetRequiredService<UploadService>().CleanupAsync(cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<SubmissionService>().RemoveOriginalsAsync(cancellationToken).ConfigureAwait(false);
+    }
 }
 
 public sealed class BackupWorker(IServiceScopeFactory scopes, ILogger<BackupWorker> logger)

@@ -1,0 +1,384 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using SignMy2257.Core;
+using SignMy2257.Infrastructure.Companies;
+using SignMy2257.Infrastructure.Images;
+using SignMy2257.Infrastructure.Pdf;
+using SignMy2257.Infrastructure.Persistence;
+using SignMy2257.Infrastructure.Security;
+using SignMy2257.Infrastructure.Storage;
+
+namespace SignMy2257.Infrastructure.Productions;
+
+/// <summary>What the performer is shown before signing. The version changes when any of it changes.</summary>
+public sealed record SigningPage(
+    OpenInvitation Invitation,
+    IReadOnlyList<UploadedImage> Images,
+    IReadOnlyList<string> DataHandling,
+    IReadOnlyList<string> Attestation,
+    string Version);
+
+public sealed record SubmissionRequest(
+    PerformerDetails Performer, bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion);
+
+public sealed record RecordView(
+    Guid SubmissionId, string ProductionTitle, SubmissionSnapshot Snapshot, IReadOnlyList<DocumentKind> Images, bool HasPdf);
+
+public sealed record RecordFile(byte[] Content, string ContentType, string? FileName);
+
+public sealed class SubmissionService(
+    AppDbContext db,
+    EnvelopeCipher cipher,
+    EncryptedFileStore files,
+    AuditLog audit,
+    InvitationService invitations,
+    UploadService uploads,
+    ProductionService productions,
+    TimeProvider time,
+    IOptions<SignMyOptions> options)
+{
+    public const string AgreementField = "Agreement";
+    public const string SignatureField = "Signature";
+
+    public async Task<SigningPage?> PrepareAsync(string token, string? browserKey, CancellationToken cancellationToken)
+    {
+        if (await invitations.OpenAsync(token, cancellationToken).ConfigureAwait(false) is not { } invitation
+            || await uploads.ListAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } images)
+        {
+            return null;
+        }
+
+        var dataHandling = Statements.DataHandling(options.Value.OriginalImageDays, options.Value.RetentionDays);
+        var shown = JsonSerializer.Serialize(new
+        {
+            invitation.Producers,
+            invitation.Production,
+            Images = images.Where(i => i.Mine).OrderBy(i => i.Kind).Select(i => i.Sha256),
+            dataHandling,
+            Statements.Version,
+        });
+        return new SigningPage(invitation, images, dataHandling, Statements.Attestation,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shown))));
+    }
+
+    /// <summary>
+    /// Validates everything, generates the PDF, and records the submission in one step. On success the
+    /// result's identifier is the submission's.
+    /// </summary>
+    public async Task<Result> SubmitAsync(
+        string token, string? browserKey, SubmissionRequest request, CancellationToken cancellationToken)
+    {
+        if (await PrepareAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } page
+            || await invitations.FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { } open)
+        {
+            return Result.NotFound;
+        }
+
+        var now = time.GetUtcNow().UtcDateTime;
+        var performer = request.Performer.Normalized();
+        var errors = performer
+            .Validate(page.Invitation.Production.OriginalDate!.Value, DateOnly.FromDateTime(now)).ToList();
+        PrintableDetails.Check(errors, performer);
+        errors.AddRange(RequiredImages.Check(performer.IdType, page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet()));
+        CheckProducerText(errors, page.Invitation);
+        if (!request.AcceptsDataHandling || !request.Attests)
+        {
+            errors.Add(new(AgreementField, "Accept the data handling statement and certify the attestation."));
+        }
+
+        if (request.ReviewedVersion != page.Version)
+        {
+            errors.Add(new(SignatureField,
+                "The details on this page changed since you opened it. Review them, then sign again."));
+        }
+
+        var (signature, problem) = SignatureProcessor.Process(request.Signature);
+        if (signature is null)
+        {
+            errors.Add(new(SignatureField, problem!));
+        }
+
+        if (errors.Count > 0)
+        {
+            return Result.Invalid(errors);
+        }
+
+        return await StoreAsync(token, open.ParticipationId, page, performer, signature!, now, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<Result> StoreAsync(
+        string token,
+        Guid participationId,
+        SigningPage page,
+        PerformerDetails performer,
+        Signature signature,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var owned = page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet();
+        var staged = (await db.StagedImages.AsNoTracking().Where(i => i.ParticipationId == participationId)
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(i => owned.Contains(i.Kind)).ToList();
+        var submissionId = Guid.NewGuid();
+        var snapshot = new SubmissionSnapshot
+        {
+            Producers = page.Invitation.Producers,
+            Production = page.Invitation.Production,
+            Performer = performer,
+            StatementVersion = Statements.Version,
+            DataHandling = page.DataHandling,
+            Attestation = page.Attestation,
+            SignedUtc = now,
+        };
+
+        var photos = new Dictionary<DocumentKind, byte[]>();
+        foreach (var image in staged)
+        {
+            photos[Kind(image.Kind)] = await files.ReadAsync(image.FileId, cancellationToken).ConfigureAwait(false);
+        }
+
+        var pdf = RecordPdf.Create(submissionId, snapshot, photos, signature.Samples);
+
+        // New files are removed unless the transaction that names them commits.
+        var written = new List<Guid>();
+        var kept = false;
+        try
+        {
+            var signatureFile = await files.SaveAsync(signature.Png, cancellationToken).ConfigureAwait(false);
+            written.Add(signatureFile);
+            var pdfFile = await files.SaveAsync(pdf, cancellationToken).ConfigureAwait(false);
+            written.Add(pdfFile);
+
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            var current = await db.StagedImages.Where(i => i.ParticipationId == participationId)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            // An image replaced or adjusted meanwhile was not what the performer signed.
+            if (staged.Any(s => !current.Any(c => c.Id == s.Id && c.FileId == s.FileId)))
+            {
+                return Result.Invalid(SignatureField, "A photo changed while you were submitting. Review it, then sign again.");
+            }
+
+            if (await invitations.FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { } open
+                || open.ParticipationId != participationId)
+            {
+                return Result.NotFound;
+            }
+
+            // Only one of two concurrent submissions finds the invitation unused.
+            var used = await db.Invitations
+                .Where(i => i.ParticipationId == participationId && i.UsedUtc == null && i.RevokedUtc == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.UsedUtc, now), cancellationToken).ConfigureAwait(false);
+            if (used == 0)
+            {
+                return Result.NotFound;
+            }
+
+            var participation = await db.Participations.SingleAsync(p => p.Id == participationId, cancellationToken)
+                .ConfigureAwait(false);
+            participation.State = ParticipationState.Submitted;
+            var version = await db.Submissions.CountAsync(s => s.ParticipationId == participationId, cancellationToken)
+                .ConfigureAwait(false) + 1;
+            db.Submissions.Add(new Submission
+            {
+                Id = submissionId,
+                ParticipationId = participationId,
+                Version = version,
+                SnapshotProtected = cipher.Protect(JsonSerializer.Serialize(snapshot), SnapshotContext(submissionId)),
+                SignedUtc = now,
+            });
+            foreach (var image in staged)
+            {
+                AddDocument(submissionId, Kind(image.Kind), image.FileId, image.Size, image.Sha256);
+            }
+
+            AddDocument(submissionId, DocumentKind.Signature, signatureFile, signature.Png.Length, Digest(signature.Png));
+            db.GeneratedPdfs.Add(new GeneratedPdf
+            {
+                Id = Guid.NewGuid(),
+                SubmissionId = submissionId,
+                FileId = pdfFile,
+                Sha256 = Digest(pdf),
+                CreatedUtc = now,
+            });
+            db.StagedImages.RemoveRange(current);
+            var production = await db.Productions.SingleAsync(p => p.Id == participation.ProductionId, cancellationToken)
+                .ConfigureAwait(false);
+            production.LastUpdateUtc = now;
+            audit.Add(null, "submission.created", nameof(Submission), submissionId);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            kept = true;
+
+            var documents = staged.Select(s => s.FileId).ToHashSet();
+            foreach (var leftover in current.SelectMany(c => new[] { c.FileId, c.SourceFileId }).Where(f => !documents.Contains(f)))
+            {
+                files.Delete(leftover);
+            }
+
+            return Result.Ok(submissionId);
+        }
+        finally
+        {
+            if (!kept)
+            {
+                written.ForEach(files.Delete);
+            }
+        }
+    }
+
+    /// <summary>The record for a member of any of the production's companies, otherwise null.</summary>
+    public async Task<RecordView?> GetAsync(
+        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false)
+            is not var (production, submission))
+        {
+            return null;
+        }
+
+        var kinds = await db.Documents.AsNoTracking().Where(d => d.SubmissionId == submission.Id)
+            .Select(d => d.Kind).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var hasPdf = await db.GeneratedPdfs.AnyAsync(p => p.SubmissionId == submission.Id, cancellationToken)
+            .ConfigureAwait(false);
+        var snapshot = JsonSerializer.Deserialize<SubmissionSnapshot>(
+            cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
+        audit.Add(userId, "submission.viewed", nameof(Submission), submission.Id);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new RecordView(submission.Id, production, snapshot, kinds.Order().ToList(), hasPdf);
+    }
+
+    public async Task<RecordFile?> ReadImageAsync(
+        Guid userId, Guid productionId, Guid participationId, DocumentKind kind, CancellationToken cancellationToken)
+    {
+        if (await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false)
+            is not var (_, submission))
+        {
+            return null;
+        }
+
+        var document = await db.Documents.AsNoTracking()
+            .SingleOrDefaultAsync(d => d.SubmissionId == submission.Id && d.Kind == kind, cancellationToken)
+            .ConfigureAwait(false);
+        if (document is null)
+        {
+            return null;
+        }
+
+        var content = await files.ReadAsync(document.FileId, cancellationToken).ConfigureAwait(false);
+        audit.Add(userId, "document.viewed", nameof(Submission), submission.Id);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return new RecordFile(content, kind == DocumentKind.Signature ? "image/png" : "image/jpeg", null);
+    }
+
+    public async Task<RecordFile?> ReadPdfAsync(
+        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
+        await FindAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false) is var (_, submission)
+            ? await PdfAsync(userId, submission.Id, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <summary>The performer's own PDF. The caller must have checked the performer's receipt.</summary>
+    public Task<RecordFile?> ReadReceiptPdfAsync(Guid submissionId, CancellationToken cancellationToken) =>
+        PdfAsync(null, submissionId, cancellationToken);
+
+    /// <summary>Deletes separate image files past their period and returns how many (REQ-IMG-7).</summary>
+    public async Task<int> RemoveOriginalsAsync(CancellationToken cancellationToken)
+    {
+        var cutoff = time.GetUtcNow().UtcDateTime.AddDays(-options.Value.OriginalImageDays);
+        var due = await db.Documents
+            .Where(d => db.Submissions.Any(s => s.Id == d.SubmissionId && s.SignedUtc < cutoff))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        // Files go first: an interrupted run leaves rows that the next run finishes.
+        foreach (var document in due)
+        {
+            files.Delete(document.FileId);
+        }
+
+        db.Documents.RemoveRange(due);
+        foreach (var submissionId in due.Select(d => d.SubmissionId).Distinct())
+        {
+            audit.Add(null, "documents.removed", nameof(Submission), submissionId);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return due.Count;
+    }
+
+    private async Task<RecordFile?> PdfAsync(Guid? userId, Guid submissionId, CancellationToken cancellationToken)
+    {
+        var found = await db.GeneratedPdfs.AsNoTracking().Where(p => p.SubmissionId == submissionId)
+            .Join(db.Submissions, p => p.SubmissionId, s => s.Id, (p, s) => new { p.FileId, s.ParticipationId, s.SignedUtc })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (found is null)
+        {
+            return null;
+        }
+
+        var content = await files.ReadAsync(found.FileId, cancellationToken).ConfigureAwait(false);
+        audit.Add(userId, "pdf.downloaded", nameof(Submission), submissionId);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // Identifiers and a time only: the name holds no personal data (REQ-PDF-6).
+        var name = string.Create(CultureInfo.InvariantCulture,
+            $"{found.ParticipationId:D}_{found.SignedUtc:yyyyMMdd'T'HHmmssfff'Z'}.pdf");
+        return new RecordFile(content, "application/pdf", name);
+    }
+
+    private async Task<(string Production, Submission Submission)?> FindAsync(
+        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken)
+    {
+        if (await productions.GetAsync(userId, productionId, cancellationToken).ConfigureAwait(false) is not { } production
+            || !await db.Participations
+                .AnyAsync(p => p.Id == participationId && p.ProductionId == productionId, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var submission = await db.Submissions.AsNoTracking().Where(s => s.ParticipationId == participationId)
+            .OrderByDescending(s => s.Version).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return submission is null ? null : (production.Details.Title, submission);
+    }
+
+    // Details saved before the printability rule existed would otherwise be lost from the record.
+    private static void CheckProducerText(List<ValidationError> errors, OpenInvitation invitation)
+    {
+        var producerErrors = new List<ValidationError>();
+        foreach (var producer in invitation.Producers)
+        {
+            PrintableDetails.Check(producerErrors, producer);
+        }
+
+        PrintableDetails.Check(producerErrors, invitation.Production);
+        if (producerErrors.Count > 0)
+        {
+            errors.Add(new(SignatureField,
+                "The producer's details have characters that cannot be printed. Ask the producer to correct them."));
+        }
+    }
+
+    private void AddDocument(Guid submissionId, DocumentKind kind, Guid fileId, long size, string sha256) =>
+        db.Documents.Add(new Document
+        {
+            Id = Guid.NewGuid(),
+            SubmissionId = submissionId,
+            Kind = kind,
+            FileId = fileId,
+            Size = size,
+            Sha256 = sha256,
+        });
+
+    private static DocumentKind Kind(ImageKind kind) => kind switch
+    {
+        ImageKind.IdFront => DocumentKind.IdFront,
+        ImageKind.IdBack => DocumentKind.IdBack,
+        _ => DocumentKind.Face,
+    };
+
+    private static string Digest(byte[] content) => Convert.ToHexString(SHA256.HashData(content));
+
+    private static string SnapshotContext(Guid id) => $"submission:{id:D}:snapshot";
+}
