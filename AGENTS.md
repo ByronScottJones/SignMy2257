@@ -24,6 +24,8 @@ These are project copies of the shared guidance. Load only what the task needs.
 | Source code and project documents | [agents/coding.md](agents/coding.md) |
 | Git, branches, commits, pull requests | [agents/git.md](agents/git.md) |
 | C# and .NET | [agents/dotnet.md](agents/dotnet.md) |
+| JavaScript | [agents/typescript.md](agents/typescript.md) |
+| HTML and Razor markup | [agents/html.md](agents/html.md) |
 | Markdown | [agents/markdown.md](agents/markdown.md) |
 | Security | [agents/security.md](agents/security.md) |
 | Command line | [agents/cli.md](agents/cli.md) |
