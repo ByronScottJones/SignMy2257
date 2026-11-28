@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - Spec and docs: company closing behavior, command line, layout, entity, routes; `README.md`, `HANDOFF.md`
 - Verification: 121 unit and 343 integration tests passed, including restore and damaged-file cases; the two commands ran against an empty data folder; whitespace formatting and Markdown lint passed. Not run: a browser check, a restore in a container, a large company
 - Notes: completes the retention and deletion work
+- Later on this branch (2026-11-28T19:27:59Z):
+  - Kept closure files at least 30 days after confirmation, and spaced the links and buttons in table cells
+  - Added REQ-PERF-14 and a test: accounts join no company by performing
+  - Checked the retention, deletion, account, closing, and restore features in Chrome on a desktop
+  - 121 unit and 345 integration tests passed
 
 ## feature/account-deletion: delete an account
 

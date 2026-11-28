@@ -2,16 +2,20 @@
 
 ## Status
 
-- Updated: 2026-11-28T19:03:08Z
+- Updated: 2026-11-28T19:27:59Z
 - In flight: nothing. Retention, downloads, deletion, and company closing are
   built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 121 unit and 343 integration tests passed. The ZIP downloads, their
-    index pages, and the deletion, account, closing, and warning pages have not
-    been tried in a browser. Warnings have not been sent through a real SMTP
-    server.
-  - The closure list and restore commands were run against an empty data folder.
+  - Tests: 121 unit and 345 integration tests passed. Warnings have not been sent
+    through a real SMTP server.
+  - Chrome on a desktop, with made-up data: account deletion, manual deletion,
+    company closing with cancellation and confirmation, the administrator
+    production and warning pages, a delivered warning email, automatic deletion,
+    and restoring a closed company with the commands. Dates and warning status
+    were changed in the database to reach those states. ZIP contents were read
+    inside the browser; no ZIP was saved and opened. Phone width and dark mode
+    were not checked on these pages.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -35,7 +39,7 @@
 
 ## Resume here
 
-The next step is to try the new pages in a browser (H-8), then start H-3
+The next step is to start H-3
 (plans, email, and administration) on a branch from `main`.
 
 ```bash
@@ -69,7 +73,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, the ZIP downloads, and the deletion, account deletion, company closing, and warning pages | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T18:52:06Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, and the deletion, closing, and warning pages at phone width and in dark mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T19:27:59Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T18:52:06Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
@@ -84,7 +88,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T18:52:06Z.
+Updated: 2026-11-28T19:27:59Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with

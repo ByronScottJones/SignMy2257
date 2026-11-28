@@ -231,7 +231,9 @@ public sealed class ClosureService(
                 .ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
             db.ProducerOrgs.Remove(await db.ProducerOrgs.SingleAsync(o => o.Id == orgId, cancellationToken)
                 .ConfigureAwait(false));
-            closure.ConfirmedUtc = time.GetUtcNow().UtcDateTime;
+            var confirmed = time.GetUtcNow().UtcDateTime;
+            closure.ConfirmedUtc = confirmed;
+            closure.ExpiresUtc = Retention.ClosureFilesUntilUtc(closure.ExpiresUtc, confirmed);
             audit.Add(userId, "company.closed", nameof(ProducerOrg), orgId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -434,11 +436,13 @@ public sealed class ClosureService(
             productions.Add(await exports.LoadAsync(id, cancellationToken).ConfigureAwait(false));
         }
 
-        // The files last until the latest date any of these productions would have been deleted.
-        var expires = productions.Count == 0
-            ? now.AddDays(options.Value.RetentionDays)
-            : productions.Max(p => p.DeletionDueUtc);
-        var kept = $"Exported when the company was closed. The server keeps a copy until {RecordExport.Date(expires)}.";
+        // The files last until the latest date any of these productions would have been deleted, and never less
+        // than the minimum. Confirming later moves the minimum with it.
+        var expires = Retention.ClosureFilesUntilUtc(
+            productions.Count == 0 ? now.AddDays(options.Value.RetentionDays) : productions.Max(p => p.DeletionDueUtc),
+            now);
+        var kept = "Exported when the company was closed. The server keeps a copy until at least "
+            + $"{RecordExport.Date(expires)}.";
 
         await WriteAsync(orgId, ZipName, async destination =>
         {

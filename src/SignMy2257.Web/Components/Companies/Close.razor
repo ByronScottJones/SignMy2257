@@ -4,6 +4,7 @@
 @inject DeletionCodes Codes
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
+@inject TimeProvider Time
 
 <PageTitle>Close company</PageTitle>
 @if (status is not null)
@@ -57,7 +58,7 @@
                 <p>
                     Check that the ZIP opens. Confirming permanently removes the company and its records, and you
                     cannot reach them again. The server operator keeps an encrypted copy until
-                    <strong>@status.Closure.ExpiresUtc.ToString("yyyy-MM-dd")</strong> (UTC), then deletes it.
+                    <strong>@filesUntil.ToString("yyyy-MM-dd")</strong> (UTC), then deletes it.
                     Backup copies remain until the backups expire.
                 </p>
                 <form method="post" @formname="confirm-closure" @onsubmit="ConfirmAsync">
@@ -83,6 +84,7 @@
 
     private ClosureStatus? status;
     private DeletionChallenge? challenge;
+    private DateTime filesUntil;
     private IReadOnlyList<ValidationError> errors = [];
 
     private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
@@ -94,6 +96,11 @@
         {
             Navigation.NotFound();
             return;
+        }
+
+        if (status.Closure is { } closure)
+        {
+            filesUntil = Retention.ClosureFilesUntilUtc(closure.ExpiresUtc, Time.GetUtcNow().UtcDateTime);
         }
 
         // A refused entry keeps the same code; an expired or foreign ticket gets a new one.

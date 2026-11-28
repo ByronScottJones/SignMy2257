@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T18:52:06Z
+- Last reviewed against the code: 2026-11-28T19:27:59Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -98,6 +98,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
 | REQ-PERF-12 | Signing MUST take two steps. The first collects everything except the signature. The second MUST show the performer a visual representation of the final document, with their details, images, and every statement they are agreeing to, before the signature area. The performer MUST be able to go back and change anything. The final PDF is generated only when the signed second step is submitted, and MUST match what was shown. |
 | REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. An addendum is at most 2,000 characters, may hold line breaks, and only characters the record font can print. |
+| REQ-PERF-14 | An account MUST NOT belong to a producer company through performing. One account MAY submit to any number of companies and MAY also own or belong to companies. Performing MUST NOT give access to a producer\'s pages. |
 
 ### Signature
 
@@ -191,7 +192,7 @@ the link instead, and existing PDFs still download.
 | REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server for at least one owner of the primary producer. A failed warning is retried daily and shown to administrators. |
 | REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer every producer a ZIP download of its records: an `index.html` with the production details and a table of every completed form, linking each version's PDF, including rejected ones. The ZIP holds no separate image or signature files; the PDFs embed them. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
 | REQ-DATA-6 | An owner of the primary producer, or an administrator, MUST be able to delete a participation or an archived production earlier, after the same statement and after typing or pasting a random 6-character alphanumeric code shown for that deletion. Other members MUST NOT. REQ-ADM-2 still applies to administrators. Archiving does not stop the retention period. |
-| REQ-DATA-7 | An owner, and no one else, MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated into a folder for that company, encrypted at rest. The company becomes read-only: no new productions, forms, edits, or reviews, and unused invitation links stop working. After downloading, the owner confirms with a code as in REQ-DATA-6; only then are the company\'s records removed from the database and everything in its folder except the ZIP and SQL deleted. Until then the owner MAY cancel, and retention continues. Afterwards only the server operator has access. A command MUST restore the company from the SQL and re-import the PDFs from the ZIP, checking each against its recorded hash; separate images and signatures are not restored. Both files are deleted on the latest date any of its productions would have been deleted. |
+| REQ-DATA-7 | An owner, and no one else, MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated into a folder for that company, encrypted at rest. The company becomes read-only: no new productions, forms, edits, or reviews, and unused invitation links stop working. After downloading, the owner confirms with a code as in REQ-DATA-6; only then are the company\'s records removed from the database and everything in its folder except the ZIP and SQL deleted. Until then the owner MAY cancel, and retention continues. Afterwards only the server operator has access. A command MUST restore the company from the SQL and re-import the PDFs from the ZIP, checking each against its recorded hash; separate images and signatures are not restored. Both files are deleted on the latest date any of its productions would have been deleted, but no sooner than 30 days after the closure is confirmed. |
 | REQ-DATA-8 | A person MUST be able to delete their account from the security page after re-entering their password, refused while they are the only owner of a company. Deleting an account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
@@ -518,8 +519,9 @@ sessions of the account end within 5 minutes. Audit entries remain.
 4. One transaction removes the productions it is primary producer of, its
    co-producer places, and the company; stored files are deleted afterwards.
 5. The files are deleted on the latest deletion date among those productions, or
-   the retention period after the request when there were none. A closure still
-   unconfirmed then is cancelled only if its records have changed.
+   the retention period after the request when there were none, and never sooner
+   than 30 days after confirmation. A closure still unconfirmed on that date,
+   counted from the request, is cancelled only if its records have changed.
 6. The SQL holds the company, productions, URLs, participations, used or revoked
    invitations, submissions, PDF rows, co-producer rows, and members by email
    address. It holds no separate images, unsigned details, member invitations,
@@ -839,3 +841,4 @@ be used.
 | D-37 | A closed company can be restored by a command from retained SQL and the ZIP | Owner decision | Keeping the encrypted files | Separate images are not restored |
 | D-38 | Closure files are encrypted at rest and deleted when the last production would have expired | Owner decision; they hold identity documents | Plain files; keeping them forever | No restore after that date |
 | D-39 | Records are removed only after the owner confirms the download | Owner decision; the server cannot tell that a file was saved | Removing when the transfer ends | An unconfirmed company stays, read-only |
+| D-40 | Closure files are kept at least 30 days after confirmation | Owner decision; an overdue company could otherwise lose them within the hour | Only the productions\' deletion dates | A closed company\'s identity documents may outlive its retention dates by up to 30 days |

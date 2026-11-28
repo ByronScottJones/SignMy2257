@@ -72,4 +72,11 @@ public static class Retention
     /// deletion (REQ-DATA-4).
     /// </summary>
     public static readonly TimeSpan FinalWarning = TimeSpan.FromDays(7);
+
+    /// <summary>The least time a closed company's files are kept after the closure is confirmed (REQ-DATA-7).</summary>
+    public static readonly TimeSpan ClosureMinimum = TimeSpan.FromDays(30);
+
+    /// <summary>When closure files are deleted: the given date, but no sooner than the minimum from now.</summary>
+    public static DateTime ClosureFilesUntilUtc(DateTime plannedUtc, DateTime confirmedUtc) =>
+        plannedUtc > confirmedUtc + ClosureMinimum ? plannedUtc : confirmedUtc + ClosureMinimum;
 }

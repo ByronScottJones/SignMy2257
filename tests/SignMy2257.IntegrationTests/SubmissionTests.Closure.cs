@@ -295,6 +295,30 @@ public sealed partial class SubmissionTests
     }
 
     [Fact]
+    public async Task Close_OverdueProduction_KeepsTheFilesThirtyDaysFromConfirmation()
+    {
+        var closing = await ClosableAsync();
+        var longAgo = DateTime.UtcNow.AddDays(-500);
+        await DatabaseAsync(db => db.Productions.ExecuteUpdateAsync(s => s.SetProperty(p => p.LastUpdateUtc, longAgo)));
+        await PrepareClosureAsync(closing);
+        await DownloadZipAsync(closing);
+        // Confirmed some days after the files were made.
+        var confirmed = DateTimeOffset.UtcNow.AddDays(10);
+        _app.Clock.Now = confirmed;
+        var page = await HtmlAsync(closing.Setup.Owner, closing.Page);
+        await ConfirmClosureAsync(closing);
+
+        page.Should().Contain($"{confirmed.AddDays(30):yyyy-MM-dd}");
+        (await ClosureAsync())!.ExpiresUtc.Should().Be(confirmed.UtcDateTime.AddDays(30));
+        _app.Clock.Now = confirmed.AddDays(30).AddMinutes(-1);
+        await PurgeAsync();
+        Directory.GetFiles(ClosureFolder(closing)).Should().HaveCount(2);
+        _app.Clock.Now = confirmed.AddDays(30);
+        await PurgeAsync();
+        Directory.Exists(ClosureFolder(closing)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Purge_InterruptedPreparation_LeavesTheCompanyUsable()
     {
         var closing = await ClosableAsync();

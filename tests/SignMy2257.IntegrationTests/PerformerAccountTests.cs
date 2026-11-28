@@ -15,10 +15,10 @@ public sealed partial class PerformerAccountTests : IDisposable
 
     public void Dispose() => _app.Dispose();
 
-    private async Task<(Browser Owner, string Performers)> ProductionAsync()
+    private async Task<(Browser Owner, string Performers)> ProductionAsync(string email = "owner@example.com")
     {
         var owner = _app.NewBrowser();
-        await owner.SignUpAsync(_app, "owner@example.com");
+        await owner.SignUpAsync(_app, email);
         var company = await owner.CreateCompanyAsync();
         var created = await owner.SubmitAsync($"/companies/{company}/productions/new", "production", new()
         {
@@ -158,6 +158,33 @@ public sealed partial class PerformerAccountTests : IDisposable
 
         (await performer.GetAsync($"{link}/photos/Face/image")).StatusCode.Should().Be(HttpStatusCode.OK);
         StoredFiles().Should().ContainSingle().Which.Should().Contain(applied.FileId.ToString("D"));
+    }
+
+    [Fact]
+    public async Task Account_PerformingForTwoCompaniesAndOwningOne_JoinsNeitherAsAPerformer()
+    {
+        var (first, firstPerformers) = await ProductionAsync();
+        var (second, secondPerformers) = await ProductionAsync("second@example.com");
+        // The performer is also a producer, with a company of their own.
+        var performer = await PerformerAsync();
+        await performer.CreateCompanyAsync();
+        foreach (var (owner, performers) in new[] { (first, firstPerformers), (second, secondPerformers) })
+        {
+            var link = await InviteAsync(owner, performers, "One");
+            await SaveAsync(performer, "IdFront");
+            await SaveAsync(performer, "Face");
+            await ApplyAsync(performer, link, "IdFront");
+            await ApplyAsync(performer, link, "Face");
+            await SubmitAsync(performer, link, saveDetails: true);
+        }
+
+        var userId = await DatabaseAsync(db => db.Users.Where(u => u.Email == "performer@example.com")
+            .Select(u => u.Id).SingleAsync());
+        (await DatabaseAsync(db => db.Submissions.CountAsync(s => s.PerformerUserId == userId))).Should().Be(2);
+        (await DatabaseAsync(db => db.OrgMembers.CountAsync(m => m.UserId == userId))).Should().Be(1);
+        (await DatabaseAsync(db => db.OrgMembers.CountAsync())).Should().Be(3);
+        // Performing gives no access to the producer's pages.
+        (await performer.GetAsync(firstPerformers)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
