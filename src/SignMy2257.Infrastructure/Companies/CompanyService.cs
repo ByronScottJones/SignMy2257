@@ -284,7 +284,6 @@ public sealed class CompanyService(
                 return Result.Invalid("Role", full);
             }
 
-
             db.OrgMembers.Add(new OrgMember { OrgId = invitation.OrgId, UserId = userId, Role = invitation.Role });
         }
 

@@ -76,8 +76,8 @@
             <p>An override applies on either plan. Leave its value empty for unlimited.</p>
             @foreach (var kind in Enum.GetValues<LimitKind>())
             {
-                <CheckBox Name="@($"Override_{kind}")" Prefix="Own" Label="@($"Override: {Plans.Name(kind)}")" Checked="@IsOverridden(kind)" />
-                <Field Name="@($"Value_{kind}")" Prefix="Own" Label="@($"Value for {Plans.Name(kind).ToLowerInvariant()}")" Value="@OverrideValue(kind)" MaxLength="13" Required="false" Errors="errors" />
+                <CheckBox Name="@($"Override_{kind}")" Prefix="Own" Keyed="true" Label="@($"Override: {Plans.Name(kind)}")" Checked="@IsOverridden(kind)" />
+                <Field Name="@($"Value_{kind}")" Prefix="Own" Keyed="true" Label="@($"Value for {Plans.Name(kind).ToLowerInvariant()}")" Value="@OverrideValue(kind)" MaxLength="13" Required="false" Errors="errors" />
             }
             <button type="submit">Save overrides</button>
         </form>
@@ -147,7 +147,9 @@
 
     private async Task OverrideAsync()
     {
-        var chosen = Enum.GetValues<LimitKind>().Where(IsOverridden).ToDictionary(k => k, OverrideValue);
+        // A form with nothing ticked or entered binds no dictionary, which clears every override.
+        var chosen = Enum.GetValues<LimitKind>().Where(k => Own?.ContainsKey($"Override_{k}") == true)
+            .ToDictionary(k => k, OverrideValue);
         Show(await PlanLimits.SetOverridesAsync(UserId, CompanyId, chosen, HttpContext.RequestAborted));
     }
 

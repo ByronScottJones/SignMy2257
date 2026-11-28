@@ -210,7 +210,6 @@ public sealed class ProductionService(
                 }
             }
 
-
             production.ArchivedUtc = archived ? time.GetUtcNow().UtcDateTime : null;
             audit.Add(userId, archived ? "production.archived" : "production.restored", nameof(Production), productionId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

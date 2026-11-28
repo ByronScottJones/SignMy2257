@@ -21,7 +21,7 @@
             <legend>@tier plan</legend>
             @foreach (var kind in Enum.GetValues<LimitKind>())
             {
-                <Field Name="@($"{tier}_{kind}")" Prefix="Limits" Label="@Plans.Name(kind)" Value="@values.GetValueOrDefault($"{tier}_{kind}")" MaxLength="13" Required="false" Errors="errors" />
+                <Field Name="@($"{tier}_{kind}")" Prefix="Limits" Keyed="true" Label="@Plans.Name(kind)" Value="@values.GetValueOrDefault($"{tier}_{kind}")" MaxLength="13" Required="false" Errors="errors" />
             }
         </fieldset>
     }
@@ -42,11 +42,11 @@
 
     private async Task SaveAsync()
     {
+        // A form with every value empty binds no dictionary, which makes every limit unlimited.
         var entered = (from tier in Enum.GetValues<PlanTier>()
                        from kind in Enum.GetValues<LimitKind>()
-                       where values.ContainsKey($"{tier}_{kind}")
                        select (tier, kind))
-            .ToDictionary(k => k, k => values[$"{k.tier}_{k.kind}"]);
+            .ToDictionary(k => k, k => Limits?.GetValueOrDefault($"{k.tier}_{k.kind}"));
         var result = await PlanLimits.SetTierLimitsAsync(
             Guid.Parse(Users.GetUserId(HttpContext.User)!), entered, HttpContext.RequestAborted);
         if (result.Outcome == Outcome.Ok)
