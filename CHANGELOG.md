@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/account-deletion: delete an account
+
+- Written: 2026-11-28T18:31:39Z
+- Branch: `feature/account-deletion`, base `feature/automatic-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added account deletion to the security page, confirmed with the password
+  - Refused it for the only owner of a company
+  - Removed the account's own data and files and kept submitted records
+- Spec and docs: account deletion behavior; `HANDOFF.md`
+- Verification: 121 unit and 315 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check, passkey removal with a real passkey
+- Notes: company closing is not built
+
 ## feature/automatic-deletion: warn owners and delete expired productions
 
 - Written: 2026-11-28T18:24:04Z

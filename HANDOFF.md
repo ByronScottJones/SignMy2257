@@ -2,13 +2,13 @@
 
 ## Status
 
-- Updated: 2026-11-28T18:24:04Z
-- In flight: H-2 (retention and deletion). The ZIP download, manual deletion, and
-  warnings with automatic deletion are built.
+- Updated: 2026-11-28T18:31:39Z
+- In flight: H-2 (retention and deletion). Everything but company closing and
+  restore is built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 121 unit and 311 integration tests passed. The ZIP download, its index
-    page, and the deletion and warning pages have not been tried in a browser.
+  - Tests: 121 unit and 315 integration tests passed. The ZIP download, its index
+    page, and the record, account, and warning pages have not been tried in a browser.
     Warnings have not been sent through a real SMTP server.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
@@ -33,11 +33,11 @@
 
 ## Resume here
 
-The next step is H-2 account deletion, on a branch from
-`feature/automatic-deletion`. Open one pull request when H-2 is complete.
+The next step is H-2 company closing and restore, on a branch from
+`feature/account-deletion`. Open one pull request when H-2 is complete.
 
 ```bash
-git switch feature/automatic-deletion
+git switch feature/account-deletion
 dotnet test SignMy2257.slnx
 ```
 
@@ -57,8 +57,9 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-`feature/automatic-deletion` is complete and unmerged. It contains
-`feature/manual-deletion`, `feature/records-zip`, and `docs/after-merge`.
+`feature/account-deletion` is complete and unmerged. It contains
+`feature/automatic-deletion`, `feature/manual-deletion`, `feature/records-zip`,
+and `docs/after-merge`.
 
 ## Outstanding work
 
@@ -66,7 +67,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-28T18:24:04Z |
+| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-28T18:31:39Z |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
@@ -79,8 +80,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ### H-2 remaining steps
 
-1. Account deletion (REQ-DATA-8).
-2. Company closing and restore (REQ-DATA-7).
+1. Company closing and restore (REQ-DATA-7). Until then the only owner of a
+   company cannot delete their account without adding another owner.
 
 ## Decisions needed
 
@@ -88,7 +89,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T18:24:04Z.
+Updated: 2026-11-28T18:31:39Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
@@ -137,6 +138,8 @@ Updated: 2026-11-28T18:24:04Z.
   form, and names no copyright holder; GitHub does not recognize it as MIT.
 - Unsigned details are held for up to 24 hours after the last `Continue`; hourly
   cleanup removes them.
+- After an account is deleted, another signed-in browser lasts up to 5 minutes,
+  and a form it submits then can fail with an error.
 - Deletion depends on email: with SMTP broken, expired productions are kept
   until a final warning is delivered.
 - The administrator production list shows every production, with no search or

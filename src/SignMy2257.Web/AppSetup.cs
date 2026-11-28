@@ -87,6 +87,7 @@ public static class AppSetup
         services.AddScoped<RetentionService>();
         services.AddSingleton<DeletionCodes>();
         services.AddScoped<PerformerAccountService>();
+        services.AddScoped<AccountDeletionService>();
         services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.

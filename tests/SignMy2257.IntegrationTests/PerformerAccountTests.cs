@@ -8,7 +8,7 @@ using SignMy2257.Infrastructure.Productions;
 
 namespace SignMy2257.IntegrationTests;
 
-public sealed class PerformerAccountTests : IDisposable
+public sealed partial class PerformerAccountTests : IDisposable
 {
     private readonly TestApp _app = new();
     private readonly byte[] _photo = TestImages.Jpeg(1200, 800);

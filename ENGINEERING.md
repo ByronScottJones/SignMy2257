@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T18:24:04Z
+- Last reviewed against the code: 2026-11-28T18:31:39Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -480,6 +480,17 @@ Any signed-in account can act as a performer. Nothing here is required to submit
 7. Producers cannot see saved images, saved details, or profile entries, or whether a performer has
    an account. Deleting an account clears the link from its records and deletes
    its saved images, details, and profile entry rows.
+
+### Account deletion
+
+At the foot of `/profile/security`, the person re-enters their password. A wrong
+one counts toward the sign-in lockout (REQ-AUTH-4). It is refused, naming the
+companies, while they are the only owner of any. Otherwise one transaction removes
+the account with its sign-in methods, memberships, profile entries, saved details,
+saved image rows, and company invitations to its address, and unlinks its
+submissions; saved image files are deleted afterwards. A message to the address
+confirms it, the browser is signed out, and `/account/deleted` is shown. Other
+sessions of the account end within 5 minutes. Audit entries remain.
 
 ### Browser storage
 
