@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-28T14:10:25Z
+- Updated: 2026-11-28T14:11:54Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
@@ -22,16 +22,15 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI has not run: no branch has been pushed.
+- CI has not run: it runs for `main` and for pull requests, and none is open.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-The next step is H-2. It deletes records permanently, so consider pushing the
-branches first. The agent's permission check blocked a push, so run
-`git push -u --all origin`. A pull request into `main` would then run CI.
+The next step is H-2. It deletes records permanently, so consider first opening a
+pull request into `main` from the branch below, which runs CI on all the work.
 
 ```bash
 git switch feature/review-before-signing
@@ -51,7 +50,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-None. Branches are stacked and unpublished: each contains the ones before it,
+None. Branches are stacked and unmerged: each contains the ones before it,
 from `docs/engineering-spec` to `feature/review-before-signing`. The latter contains
 all completed work.
 
@@ -62,7 +61,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
 | H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
-| H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
+| H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | A pull request, for CI | 2026-11-28T14:11:54Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
@@ -142,10 +141,10 @@ Updated: 2026-11-28T14:10:25Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T14:10:25Z.
+Updated: 2026-11-28T14:11:54Z.
 
-- The owner pushes, or asks for a push. Only `main` is on GitHub; the rebuilt
-  application exists only in the local repository.
+- The branches are on GitHub. The owner pushes, or asks for a push; the agent's
+  permission check blocked its push on 2026-11-28.
 - The GitHub repository is public by the owner's decision (2026-11-28, MIT
   licensed). The owner accepts the commit email address (confirmed 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
