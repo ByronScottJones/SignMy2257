@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-27T22:55:34Z
-- In flight: none. H-2 (retention, deletion, and ZIP download) is next.
+- Updated: 2026-11-28T13:59:07Z
+- In flight: none. H-18 (review the document before signing) is next.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
@@ -27,9 +27,8 @@
 
 ## Resume here
 
-The next step is H-2. It deletes records permanently, so first consider pushing
-the branches: that backs up the work, runs CI for the first time, and allows
-review. Pushing waits for the owner.
+The next step is H-18, once its two decisions are answered. Consider pushing
+the branches: that backs up the work and allows review, and a pull request into `main` runs CI. Pushing waits for the owner.
 
 ```bash
 git switch feature/profile-delete-confirm
@@ -59,10 +58,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
+| H-18 | Review before signing: collect everything but the signature, show the document with an optional performer addendum and the signature box, and generate the PDF on submit. This replaces signing on the data form, so REQ-PERF-8, REQ-SIG-4, REQ-SIG-5, REQ-PDF-3, and section 5 need updating when built | Requested by the owner: performers cannot read what they sign until it is a PDF | REQ-PERF-12 and REQ-PERF-13 verified | The two H-18 decisions below | 2026-11-28T13:59:07Z |
 | H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
-| H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` and the storage request; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
+| H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda (H-18); then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
@@ -79,7 +79,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-None.
+| Question | Options | Recommendation | Updated |
+| --- | --- | --- | --- |
+| What validation applies to the addendum (H-18)? | A length limit and allowed content | Optional, up to 2,000 characters, line breaks allowed, only characters the record font can print, as for other fields | 2026-11-28T13:59:07Z |
+| What does the document shown before signing look like (H-18)? | A page in the browser built from the same content as the PDF; draft PDF pages | A browser page: readable on phones, with the same wording and images in the same order, though line and page breaks differ | 2026-11-28T13:59:07Z |
+| Push the branches while the repository is public? | Make it private first; push while public | Make it private first, unless publishing is intended | 2026-11-28T13:59:07Z |
 
 ## Known issues, risks, and unverified areas
 
@@ -136,12 +140,13 @@ Updated: 2026-11-27T22:55:34Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-27T22:51:10Z.
+Updated: 2026-11-28T13:59:07Z.
 
 - The owner pushes, or asks for a push. Nothing has been pushed, so this work
   exists only in the local repository.
-- The GitHub repository is private, and the owner accepts the commit email
-  address (confirmed by the owner 2026-11-27).
+- The GitHub repository was public when checked on 2026-11-28, although the
+  owner described it as private on 2026-11-27, when accepting the commit email
+  address.
 - Development data and the development master key are in `Data/` (ignored by
   Git). Deployment secrets are read from files in `secrets/` (ignored by Git).
 - The official domain is `signmy2257.com`; deploy with

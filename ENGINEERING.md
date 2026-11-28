@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-27T22:55:34Z
+- Last reviewed against the code: 2026-11-28T13:59:07Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -96,6 +96,8 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PERF-9 | After submitting, a performer MUST be able to download their PDF from the confirmation page for 30 minutes in the same browser session, without an account. |
 | REQ-PERF-10 | A performer with a confirmed account MUST be able to upload, view, replace, and delete one saved ID front, ID back, and face image. |
 | REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
+| REQ-PERF-12 | Signing MUST take two steps. The first collects everything except the signature. The second MUST show the performer a visual representation of the final document, with their details, images, and every statement they are agreeing to, before the signature area. The performer MUST be able to go back and change anything. The final PDF is generated only when the signed second step is submitted, and MUST match what was shown. |
+| REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. |
 
 ### Signature
 
@@ -718,3 +720,4 @@ be used.
 | D-27 | Deleting a profile entry needs confirmation | Owner decision; it cannot be undone | Immediate deletion | One more step to delete |
 | D-28 | Social platform and account names cannot contain commas | Owner decision; the performer form separates the parts with commas | Changing the performer form | A name containing a comma cannot be entered |
 | D-29 | A lawyer reviews the statement wording before any real data | Owner decision | Review at launch; no review | Real use waits for the review |
+| D-30 | Performers review the document before signing it | Owner decision; until now it was first seen as the finished PDF | Signing at the end of the data form | A second step, and unsigned details must be held between the steps |

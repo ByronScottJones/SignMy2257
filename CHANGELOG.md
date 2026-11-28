@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/profile-delete-confirm: specify review before signing
+
+- Written: 2026-11-28T13:59:07Z
+- Branch: `feature/profile-delete-confirm`, base `feature/profile-grid`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did: recorded the owner's request to show the document, with an optional addendum, before signing, and that the repository was found to be public. No code changed
+- Spec and docs: REQ-PERF-12, REQ-PERF-13, D-30; `HANDOFF.md` H-18 and three decisions
+- Verification: Markdown lint
+- Notes: the requirements are not built
+
 ## feature/profile-delete-confirm: confirm profile deletions
 
 - Written: 2026-11-27T22:55:34Z
