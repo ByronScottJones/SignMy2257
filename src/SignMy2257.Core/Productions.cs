@@ -63,4 +63,20 @@ public static class Retention
     public const int MaxDays = 36500;
 
     public static DateTime DeletionDueUtc(DateTime lastUpdateUtc, int retentionDays) => lastUpdateUtc.AddDays(retentionDays);
+
+    /// <summary>How long before deletion the first warning is due (REQ-DATA-3).</summary>
+    public static readonly TimeSpan FirstWarning = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// How long before deletion the final warning is due, and the least time between its delivery and the
+    /// deletion (REQ-DATA-4).
+    /// </summary>
+    public static readonly TimeSpan FinalWarning = TimeSpan.FromDays(7);
+
+    /// <summary>The least time a closed company's files are kept after the closure is confirmed (REQ-DATA-7).</summary>
+    public static readonly TimeSpan ClosureMinimum = TimeSpan.FromDays(30);
+
+    /// <summary>When closure files are deleted: the given date, but no sooner than the minimum from now.</summary>
+    public static DateTime ClosureFilesUntilUtc(DateTime plannedUtc, DateTime confirmedUtc) =>
+        plannedUtc > confirmedUtc + ClosureMinimum ? plannedUtc : confirmedUtc + ClosureMinimum;
 }

@@ -4,6 +4,8 @@
 @inject SignInManager<AppUser> SignIn
 @inject UserManager<AppUser> Users
 @inject AccountEmails Emails
+@inject AccountDeletionService Deletions
+@inject NavigationManager Navigation
 @inject ILogger<Program> Logger
 
 <PageTitle>Security</PageTitle>
@@ -81,6 +83,27 @@ else
     <button type="submit">Change password</button>
 </form>
 
+<h2 id="delete-account">Delete your account</h2>
+<div class="notice warning">
+    <p>
+        This permanently deletes your account, contact details, saved photos and details, and passkeys. It cannot
+        be undone. Records you submitted stay with their producers; download your copies from
+        <a href="me">My records</a> first, because you cannot do that afterwards.
+    </p>
+    @if (soleOwned.Count > 0)
+    {
+        <p>
+            You are the only owner of <strong>@string.Join(", ", soleOwned)</strong>. Add another owner before you
+            delete your account.
+        </p>
+    }
+</div>
+<form method="post" @formname="delete-account" @onsubmit="DeleteAccountAsync">
+    <AntiforgeryToken />
+    <Field Name="DeletePassword" Prefix="Delete" Label="Your password, to confirm deletion" Type="password" Autocomplete="current-password" MaxLength="128" Errors="errors" />
+    <button type="submit">Delete my account permanently</button>
+</form>
+
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "passkeys", Name = "Existing")] private ExistingInput? Existing { get; set; }
@@ -88,6 +111,7 @@ else
     [SupplyParameterFromForm(FormName = "enable-2fa", Name = "Enable")] private CodeInput? Enable { get; set; }
     [SupplyParameterFromForm(FormName = "disable-2fa", Name = "Disable")] private DisableInput? Disable { get; set; }
     [SupplyParameterFromForm(FormName = "password", Name = "Password")] private PasswordInput? Password { get; set; }
+    [SupplyParameterFromForm(FormName = "delete-account", Name = "Delete")] private DeleteInput? Delete { get; set; }
 
     private readonly List<ValidationError> errors = [];
     private IList<UserPasskeyInfo> passkeys = [];
@@ -95,6 +119,7 @@ else
     private AppUser? user;
     private string? authenticatorKey;
     private string? message;
+    private IReadOnlyList<string> soleOwned = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -104,7 +129,38 @@ else
             return;
         }
 
+        soleOwned = await Deletions.SoleOwnedAsync(user.Id, HttpContext.RequestAborted);
         await LoadAsync();
+    }
+
+    private async Task DeleteAccountAsync()
+    {
+        if (user is null)
+        {
+            return;
+        }
+
+        // Wrong guesses lock the account as they do at sign-in.
+        var check = await SignIn.CheckPasswordSignInAsync(user, Delete?.DeletePassword ?? "", lockoutOnFailure: true);
+        if (!check.Succeeded)
+        {
+            errors.Add(new("DeletePassword", check.IsLockedOut
+                ? "Too many wrong passwords. Wait 15 minutes and try again."
+                : "The password is not correct. Nothing was deleted."));
+            return;
+        }
+
+        var address = user.Email ?? "";
+        var result = await Deletions.DeleteAsync(user.Id, HttpContext.RequestAborted);
+        if (result.Outcome != Outcome.Ok)
+        {
+            errors.AddRange(result.Errors.Select(e => new ValidationError("DeletePassword", e.Message)));
+            return;
+        }
+
+        await Emails.DeletedAsync(address);
+        await SignIn.SignOutAsync();
+        Navigation.NavigateTo("account/deleted");
     }
 
     private async Task LoadAsync()
@@ -254,6 +310,11 @@ else
     private sealed class DisableInput
     {
         public string? Password { get; set; }
+    }
+
+    private sealed class DeleteInput
+    {
+        public string? DeletePassword { get; set; }
     }
 
     private sealed class PasswordInput

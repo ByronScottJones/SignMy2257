@@ -76,13 +76,19 @@ public static class AppSetup
         services.AddScoped<Outbox>();
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
+        services.AddScoped<ClosureService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();
         services.AddScoped<DraftService>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
+        services.AddScoped<RecordExportService>();
+        services.AddScoped<DeletionService>();
+        services.AddScoped<RetentionService>();
+        services.AddSingleton<DeletionCodes>();
         services.AddScoped<PerformerAccountService>();
+        services.AddScoped<AccountDeletionService>();
         services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
@@ -100,6 +106,7 @@ public static class AppSetup
         services.AddHostedService<OutboxWorker>();
         services.AddHostedService<BackupWorker>();
         services.AddHostedService<ImageCleanupWorker>();
+        services.AddHostedService<RetentionWorker>();
 
         services.AddDataProtection()
             .SetApplicationName("SignMy2257")

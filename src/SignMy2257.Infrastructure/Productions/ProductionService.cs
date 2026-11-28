@@ -16,7 +16,14 @@ public sealed record ProductionView(
     bool CanEdit,
     bool Archived,
     DateTime DeletionDueUtc,
-    ProductionDetails Details);
+    ProductionDetails Details)
+{
+    /// <summary>The primary producer is marked for closure, so nothing can be changed.</summary>
+    public bool Closing { get; init; }
+
+    /// <summary>The user owns the primary producer, so may delete the production and its records.</summary>
+    public bool CanDelete { get; init; }
+}
 
 /// <summary>Every method takes the signed-in user and authorizes through company membership (REQ-SEC-1).</summary>
 public sealed class ProductionService(
@@ -53,13 +60,20 @@ public sealed class ProductionService(
             .Where(p => p.ProductionId == productionId && p.Role == ProducerRole.Primary)
             .Select(p => p.OrgId)
             .SingleAsync(cancellationToken).ConfigureAwait(false);
+        var closing = await db.IsClosingAsync(primary, cancellationToken).ConfigureAwait(false);
         return new ProductionView(
             production.Id,
             primary,
-            roles.Contains(ProducerRole.Primary),
+            roles.Contains(ProducerRole.Primary) && !closing,
             production.ArchivedUtc is not null,
             Due(production),
-            await DetailsAsync(production, cancellationToken).ConfigureAwait(false));
+            await DetailsAsync(production, cancellationToken).ConfigureAwait(false))
+        {
+            Closing = closing,
+            CanDelete = !closing && await db.OrgMembers
+                .AnyAsync(m => m.OrgId == primary && m.UserId == userId && m.Role == OrgRole.Owner, cancellationToken)
+                .ConfigureAwait(false),
+        };
     }
 
     /// <summary>Reads and decrypts a production. Callers must already have authorized the reader.</summary>
@@ -88,6 +102,12 @@ public sealed class ProductionService(
             return Result.Invalid(errors);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Title", CompanyService.ClosingMessage);
+        }
+
         var now = time.GetUtcNow().UtcDateTime;
         var id = Guid.NewGuid();
         var production = new Production { Id = id, Title = string.Empty, Identifier = string.Empty, LocationProtected = string.Empty, CreatedUtc = now };
@@ -97,6 +117,7 @@ public sealed class ProductionService(
         AddUrls(id, normalized.Urls);
         audit.Add(userId, "production.created", nameof(Production), id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok(id);
     }
 
@@ -107,6 +128,11 @@ public sealed class ProductionService(
         if (!roles.Contains(ProducerRole.Primary))
         {
             return Result.NotFound;
+        }
+
+        if (await db.IsProductionClosingAsync(productionId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Title", CompanyService.ClosingMessage);
         }
 
         var production = await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken).ConfigureAwait(false);
@@ -142,10 +168,16 @@ public sealed class ProductionService(
 
     public async Task<Result> SetArchivedAsync(Guid userId, Guid productionId, bool archived, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var roles = await RolesAsync(userId, productionId, cancellationToken).ConfigureAwait(false);
         if (!roles.Contains(ProducerRole.Primary))
         {
             return Result.NotFound;
+        }
+
+        if (await db.IsProductionClosingAsync(productionId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Title", CompanyService.ClosingMessage);
         }
 
         var production = await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken).ConfigureAwait(false);
@@ -154,6 +186,7 @@ public sealed class ProductionService(
             production.ArchivedUtc = archived ? time.GetUtcNow().UtcDateTime : null;
             audit.Add(userId, archived ? "production.archived" : "production.restored", nameof(Production), productionId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Ok(productionId);

@@ -30,6 +30,15 @@ public sealed class AccountEmails(Outbox outbox, AppDbContext db, AuditLog audit
             $"{description}\n\nIf this was not you, reset your password:\n{Link("account/forgot-password")}");
     }
 
+    /// <summary>Tells the former account holder. The address is passed on its own: the account is gone.</summary>
+    public async Task DeletedAsync(string address)
+    {
+        outbox.Add("account-deleted", new EmailMessage(address, "Your SignMy2257 account was deleted",
+            "Your account, profile, and saved photos were deleted. Records you submitted stay with their producers.\n\n"
+            + "If this was not you, contact the operator of the service."));
+        await db.SaveChangesAsync();
+    }
+
     public static string Encode(string token) => Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token));
 
     /// <summary>Returns null for a code that is not valid Base64.</summary>

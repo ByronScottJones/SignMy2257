@@ -2,11 +2,20 @@
 
 ## Status
 
-- Updated: 2026-11-28T17:49:26Z
-- In flight: none. H-2 (retention, deletion, and ZIP download) is next.
+- Updated: 2026-11-28T19:27:59Z
+- In flight: nothing. Retention, downloads, deletion, and company closing are
+  built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 111 unit and 287 integration tests passed.
+  - Tests: 121 unit and 345 integration tests passed. Warnings have not been sent
+    through a real SMTP server.
+  - Chrome on a desktop, with made-up data: account deletion, manual deletion,
+    company closing with cancellation and confirmation, the administrator
+    production and warning pages, a delivered warning email, automatic deletion,
+    and restoring a closed company with the commands. Dates and warning status
+    were changed in the database to reach those states. ZIP contents were read
+    inside the browser; no ZIP was saved and opened. Phone width and dark mode
+    were not checked on these pages.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -21,7 +30,7 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI passed on 2026-11-28: Linux build, 111 unit and 279 integration tests with
+- CI passed on 2026-11-28: Linux build, 111 unit and 287 integration tests with
   none skipped, full `dotnet format`, Markdown lint, and amd64 and arm64 image
   builds (built, not run). Code scanning reported no open alerts.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
@@ -30,13 +39,17 @@
 
 ## Resume here
 
-The next step is H-2. It deletes records permanently, so merge the reviewed work
-into `main` first, or accept that H-2 joins the same review.
+The next step is to start H-3
+(plans, email, and administration) on a branch from `main`.
 
 ```bash
-git switch feature/review-before-signing
+git switch main
+git pull
 dotnet test SignMy2257.slnx
 ```
+
+Starting the application with old development data queues deletion warnings for any
+production within 30 days of its date.
 
 To try the current work, run the application, create a new invitation, open it
 in a private window, add photos, enter details, sign, and submit. Then choose
@@ -51,9 +64,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-None. Branches are stacked and unmerged: each contains the ones before it,
-from `docs/engineering-spec` to `feature/review-before-signing`. The latter contains
-all completed work.
+Nothing.
 
 ## Outstanding work
 
@@ -61,23 +72,15 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, and the deletion, closing, and warning pages at phone width and in dark mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T19:27:59Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
-| H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
+| H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T18:52:06Z |
+| H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
-| H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
-
-### H-2 remaining steps
-
-1. Retention warnings, deletion, and ZIP download of all records and files
-   (REQ-DATA). Deletion must remove stored files as well as rows, including a
-   performer account's saved images when the account is deleted (REQ-DATA-8);
-   account deletion is not built.
+| H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
 ## Decisions needed
 
@@ -85,18 +88,15 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T17:49:26Z.
+Updated: 2026-11-28T19:27:59Z.
 
-- Do not use real data yet: the statements are unreviewed and nothing deletes
-  expired productions.
+- Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
   the statements, privacy policy, and terms.
 - Declining relies on `Clear-Site-Data` to remove download receipt cookies; a
   browser that ignores it keeps them until the browser closes.
 - A new invitation link after a rejection is not emailed; the producer copies it
   (H-3).
-- The data handling statement says the record is deleted after the retention
-  period. That deletion is not built (H-2 step 2), although pages show the date.
 - A performer who submits without signing in and misses the 30-minute download
   cannot get a copy later; the producer can download it.
 - Files that nothing refers to are removed a day later. Restoring a database
@@ -137,15 +137,30 @@ Updated: 2026-11-28T17:49:26Z.
   form, and names no copyright holder; GitHub does not recognize it as MIT.
 - Unsigned details are held for up to 24 hours after the last `Continue`; hourly
   cleanup removes them.
+- After an account is deleted, another signed-in browser lasts up to 5 minutes,
+  and a form it submits then can fail with an error.
+- Preparing a closure builds the whole ZIP while the owner waits; large
+  companies may exceed a proxy timeout. This is unmeasured.
+- Closure files keep what an administrator or retention deletes after they were
+  made, until the owner cancels or the files expire. A confirmation is refused.
+- A closed company's files cannot be read by the operator without restoring it.
+- Restore is tested on the current schema only; a later migration adding a
+  required column would need old restore scripts handled by hand.
+- Daily backups copy closure folders too, so removed records stay in backups for
+  up to 14 days.
+- Deletion depends on email: with SMTP broken, expired productions are kept
+  until a final warning is delivered.
+- The administrator production list shows every production, with no search or
+  paging (H-3).
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T14:11:54Z.
+Updated: 2026-11-28T17:56:47Z.
 
-- The branches are on GitHub. The owner pushes, or asks for a push; the agent's
-  permission check blocked its push on 2026-11-28.
+- The owner pushes, or asks for a push; the agent's permission check blocked its
+  push on 2026-11-28.
 - The GitHub repository is public by the owner's decision (2026-11-28, MIT
   licensed). The owner accepts the commit email address (confirmed 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
@@ -159,7 +174,7 @@ Updated: 2026-11-28T14:11:54Z.
 
 ## Cleanup debt
 
-Updated: 2026-11-27T18:16:19Z.
+Updated: 2026-11-28T17:56:47Z.
 
 - `Data/` mixes current development data with folders left by the prototype. Keep
   `dev-master.key`, `signmy2257.db`, `files/`, `keys/`, `backups/`, and
@@ -171,3 +186,5 @@ Updated: 2026-11-27T18:16:19Z.
   are untracked and have been left as they are.
 - Temporary browser test instances, with made-up data only, are in the agent
   session's scratch folder. Their servers are stopped.
+- The branches merged into `main` through pull request 1 still exist locally, and
+  all but the last also on GitHub. The owner decides whether to delete them.

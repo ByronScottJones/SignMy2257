@@ -15,6 +15,13 @@ public sealed class EncryptedFileStore(DataDirectory data, EnvelopeCipher cipher
     public async Task<Guid> SaveAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
     {
         var id = Guid.NewGuid();
+        await SaveAsync(id, content, cancellationToken).ConfigureAwait(false);
+        return id;
+    }
+
+    /// <summary>Stores a file under a known identifier, replacing any there, to put back a removed file.</summary>
+    internal async Task SaveAsync(Guid id, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+    {
         var path = PathFor(id);
         DataDirectory.CreatePrivate(Path.GetDirectoryName(path) ?? data.Files);
         var temporary = path + TemporaryExtension;
@@ -22,8 +29,7 @@ public sealed class EncryptedFileStore(DataDirectory data, EnvelopeCipher cipher
         {
             var encrypted = cipher.Encrypt(content.Span, Context(id));
             await File.WriteAllBytesAsync(temporary, encrypted, cancellationToken).ConfigureAwait(false);
-            File.Move(temporary, path);
-            return id;
+            File.Move(temporary, path, overwrite: true);
         }
         finally
         {

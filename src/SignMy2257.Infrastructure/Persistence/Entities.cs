@@ -224,6 +224,64 @@ public sealed class AuditEvent
     public DateTime Utc { get; set; }
 }
 
+public enum DeletionWarningKind
+{
+    First = 0,
+    Final = 1,
+}
+
+/// <summary>A deletion warning to one owner, for one deletion date.</summary>
+public sealed class DeletionWarning
+{
+    public Guid Id { get; set; }
+    public Guid ProductionId { get; set; }
+    public Guid UserId { get; set; }
+    public DeletionWarningKind Kind { get; set; }
+
+    /// <summary>The deletion date warned about. A warning for another date no longer counts.</summary>
+    public DateTime DueUtc { get; set; }
+
+    /// <summary>The latest email queued for this warning.</summary>
+    public Guid MessageId { get; set; }
+
+    public DateTime QueuedUtc { get; set; }
+
+    /// <summary>When the mail server accepted it.</summary>
+    public DateTime? AcceptedUtc { get; set; }
+
+    /// <summary>Set while the latest email has been given up on.</summary>
+    public DateTime? FailedUtc { get; set; }
+
+    /// <summary>How many emails for this warning were given up on.</summary>
+    public int Failures { get; set; }
+}
+
+/// <summary>
+/// A company marked for closure. While the row exists the company is read-only; once confirmed, it records only
+/// when the kept files are deleted (REQ-DATA-7).
+/// </summary>
+public sealed class CompanyClosure
+{
+    public Guid OrgId { get; set; }
+    public Guid RequestedByUserId { get; set; }
+    public DateTime RequestedUtc { get; set; }
+
+    /// <summary>When the ZIP and SQL were written.</summary>
+    public DateTime? ReadyUtc { get; set; }
+
+    /// <summary>When an owner last received the whole ZIP.</summary>
+    public DateTime? DownloadedUtc { get; set; }
+
+    /// <summary>When the records were removed.</summary>
+    public DateTime? ConfirmedUtc { get; set; }
+
+    /// <summary>When the ZIP and SQL are deleted.</summary>
+    public DateTime ExpiresUtc { get; set; }
+
+    /// <summary>A digest of the records the files were made from.</summary>
+    public string Fingerprint { get; set; } = "";
+}
+
 public sealed class OutboxMessage
 {
     public Guid Id { get; set; }

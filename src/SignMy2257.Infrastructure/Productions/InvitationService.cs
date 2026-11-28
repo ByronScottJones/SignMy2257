@@ -14,7 +14,11 @@ namespace SignMy2257.Infrastructure.Productions;
 public sealed record ParticipationItem(Guid Id, string Label, ParticipationState State, DateTime? LinkExpiresUtc, bool LinkExpired);
 
 public sealed record ParticipationList(
-    string ProductionTitle, bool CanManage, bool Archived, IReadOnlyList<ParticipationItem> Items);
+    string ProductionTitle, bool CanManage, bool Archived, IReadOnlyList<ParticipationItem> Items)
+{
+    /// <summary>The user may delete a performer and their records.</summary>
+    public bool CanDelete { get; init; }
+}
 
 /// <summary>The link is only ever available here: the database keeps its hash.</summary>
 public sealed record InvitationResult(Result Result, string? Link = null);
@@ -59,7 +63,10 @@ public sealed class InvitationService(
             {
                 DateTime? expires = live.TryGetValue(p.Id, out var value) ? value : null;
                 return new ParticipationItem(p.Id, Label(p), p.State, expires, expires <= now);
-            }).ToList());
+            }).ToList())
+        {
+            CanDelete = production.CanDelete,
+        };
     }
 
     /// <summary>Adds a performer to a production and returns their invitation link.</summary>
@@ -121,7 +128,7 @@ public sealed class InvitationService(
             return null;
         }, cancellationToken);
 
-    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, or archived.</summary>
+    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, archived, or of a closing company.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
     {
         if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not var (participationId, found))
@@ -161,7 +168,9 @@ public sealed class InvitationService(
             .Join(db.Participations.Where(p =>
                     p.State == ParticipationState.Invited || p.State == ParticipationState.Rejected),
                 i => i.ParticipationId, p => p.Id, (i, p) => new { ParticipationId = p.Id, p.ProductionId })
-            .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null),
+            .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null
+                    && !db.ProductionProducers.Any(o => o.ProductionId == p.Id && o.Role == ProducerRole.Primary
+                        && db.CompanyClosures.Any(c => c.OrgId == o.OrgId))),
                 x => x.ProductionId, p => p.Id, (x, p) => new { x.ParticipationId, Production = p })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null ? null : (found.ParticipationId, found.Production);
@@ -257,7 +266,7 @@ public sealed class InvitationService(
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private string Label(Participation participation) =>
+    internal string Label(Participation participation) =>
         cipher.Unprotect(participation.LabelProtected, LabelContext(participation.Id));
 
     private static string LabelContext(Guid id) => $"participation:{id:D}:label";

@@ -5,6 +5,79 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/company-closing: close and restore a company
+
+- Written: 2026-11-28T18:52:06Z
+- Branch: `feature/company-closing`, base `feature/account-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let an owner mark a company for closure, making it read-only, with cancellation
+  - Wrote an encrypted ZIP and restore SQL, and removed the records only after a download and a typed code
+  - Added `--list-closures` and `--restore-company`, deletion of closure files on expiry, and closure folders in backups
+  - Migration `AddCompanyClosures`
+- Spec and docs: company closing behavior, command line, layout, entity, routes; `README.md`, `HANDOFF.md`
+- Verification: 121 unit and 343 integration tests passed, including restore and damaged-file cases; the two commands ran against an empty data folder; whitespace formatting and Markdown lint passed. Not run: a browser check, a restore in a container, a large company
+- Notes: completes the retention and deletion work
+- Later on this branch (2026-11-28T19:27:59Z):
+  - Kept closure files at least 30 days after confirmation, and spaced the links and buttons in table cells
+  - Added REQ-PERF-14 and a test: accounts join no company by performing
+  - Checked the retention, deletion, account, closing, and restore features in Chrome on a desktop
+  - 121 unit and 345 integration tests passed
+
+## feature/account-deletion: delete an account
+
+- Written: 2026-11-28T18:31:39Z
+- Branch: `feature/account-deletion`, base `feature/automatic-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added account deletion to the security page, confirmed with the password
+  - Refused it for the only owner of a company
+  - Removed the account's own data and files and kept submitted records
+- Spec and docs: account deletion behavior; `HANDOFF.md`
+- Verification: 121 unit and 315 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check, passkey removal with a real passkey
+- Notes: company closing is not built
+
+## feature/automatic-deletion: warn owners and delete expired productions
+
+- Written: 2026-11-28T18:24:04Z
+- Branch: `feature/automatic-deletion`, base `feature/manual-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Emailed owners 30 and 7 days before a production's deletion date, retrying failures daily
+  - Deleted expired productions a week or more after the final warning was delivered
+  - Listed undelivered warnings for administrators
+  - Migration `AddDeletionWarnings`
+- Spec and docs: retention behavior, `DeletionWarning` entity, routes; `HANDOFF.md`
+- Verification: 121 unit and 311 integration tests passed, including the retention example on a controlled clock; whitespace formatting and Markdown lint passed. Not run: a real SMTP server, a browser check
+- Notes: starting the application now deletes data once its warnings have been delivered
+
+## feature/manual-deletion: delete records on request
+
+- Written: 2026-11-28T18:17:19Z
+- Branch: `feature/manual-deletion`, base `feature/records-zip`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let primary owners and administrators delete a performer's records or an archived production
+  - Confirmed each deletion with a random 6-character code
+  - Added administrator pages that list productions without performer data
+  - Recorded the owner's company closing decisions
+- Spec and docs: REQ-DATA-7, D-37 to D-39, routes, the confirmation code, retention behavior; `HANDOFF.md`
+- Verification: 121 unit and 302 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check
+- Notes: automatic deletion, account deletion, and company closing are not built
+
+## feature/records-zip: download a production's records
+
+- Written: 2026-11-28T18:10:49Z
+- Branch: `feature/records-zip`, base `docs/after-merge`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added a ZIP download with an index page and every version's PDF
+  - Linked it from the production page, with a storage warning
+  - Recorded the owner's decisions on deletion, warnings, company closing, and account deletion
+- Spec and docs: REQ-DATA-4 to REQ-DATA-8, D-34 to D-36, routes, retention behavior; `HANDOFF.md` steps and open questions
+- Verification: 111 unit and 293 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check, opening the index from an unpacked ZIP, a large production
+- Notes: only the download is built; deletion, warnings, closing, and account deletion are specified or open
+
 ## feature/review-before-signing: keep files and the database consistent
 
 - Written: 2026-11-28T17:49:26Z

@@ -28,6 +28,11 @@ try
 
     await using var app = AppSetup.Build(builder);
     using var instanceLock = await AppSetup.InitializeAsync(app);
+    if (command.ListClosures || command.RestoreCompany is not null)
+    {
+        return await Maintenance.RunAsync(app.Services, command, Console.Out, Console.Error);
+    }
+
     await app.RunAsync();
     return 0;
 }

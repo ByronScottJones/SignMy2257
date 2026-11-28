@@ -68,13 +68,31 @@ npx --yes markdownlint-cli2 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGE
 **Back up `secrets/master.key` somewhere separate. Without it the stored records
 cannot be read.**
 
+## Closed companies
+
+When an owner closes a company, its records are removed and an encrypted ZIP and
+restore script stay in `/data/closures/<company id>/` until the date the last
+production would have been deleted. To restore one, stop the application, then
+run the image with the same volume, settings, and master key:
+
+```bash
+docker compose stop app                                      # the commands need the data directory
+docker compose run --rm app --list-closures                  # ids, dates, and names
+docker compose run --rm app --restore-company=<company id>   # restore one
+docker compose start app
+```
+
+The records and PDFs return; separate images, signatures, and unused invitation
+links do not. Members return if an account with their confirmed email address
+exists, so an owner may need to register again first.
+
 ## Backups and restore
 
-The application writes a daily copy of the database, files, and keys to
-`/data/backups/daily/`, keeping 14. Copy them off the host.
+The application writes a daily copy of the database, files, keys, and closed
+company files to `/data/backups/daily/`, keeping 14. Copy them off the host.
 
-To restore, stop the application, replace `signmy2257.db`, `files/`, and `keys/`
-in the data volume with one daily copy, delete `signmy2257.db-wal` and
+To restore, stop the application, replace `signmy2257.db`, `files/`, `keys/`,
+and `closures/` in the data volume with one daily copy, delete `signmy2257.db-wal` and
 `signmy2257.db-shm`, keep user 1654 as the owner, and start the application with
 the same master key. To undo a failed upgrade, restore the
 `pre-migration-*.db` copy as `signmy2257.db` and run the previous image.

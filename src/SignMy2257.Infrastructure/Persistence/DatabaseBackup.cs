@@ -51,6 +51,7 @@ public sealed class DatabaseBackup(DataDirectory data, EncryptedFileStore files,
         }
 
         CopyDirectory(data.Keys, Path.Combine(partial, "keys"));
+        CopyDirectory(data.Closures, Path.Combine(partial, "closures"));
         Directory.Move(partial, today);
 
         var expired = Directory.GetDirectories(daily)
@@ -77,6 +78,11 @@ public sealed class DatabaseBackup(DataDirectory data, EncryptedFileStore files,
     private static void CopyDirectory(string source, string destination)
     {
         DataDirectory.CreatePrivate(destination);
+        if (!Directory.Exists(source))
+        {
+            return;
+        }
+
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             if (file.EndsWith(".tmp", StringComparison.Ordinal))
@@ -86,7 +92,15 @@ public sealed class DatabaseBackup(DataDirectory data, EncryptedFileStore files,
 
             var target = Path.Combine(destination, Path.GetRelativePath(source, file));
             DataDirectory.CreatePrivate(Path.GetDirectoryName(target) ?? destination);
-            File.Copy(file, target);
+            try
+            {
+                File.Copy(file, target);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException
+                && source.EndsWith("closures", StringComparison.Ordinal))
+            {
+                // A cancelled or expired closure removed its files during the copy.
+            }
         }
     }
 }
