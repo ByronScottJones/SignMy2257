@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-28T17:49:26Z
+- Updated: 2026-11-28T17:52:58Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
@@ -21,7 +21,7 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI passed on 2026-11-28: Linux build, 111 unit and 279 integration tests with
+- CI passed on 2026-11-28: Linux build, 111 unit and 287 integration tests with
   none skipped, full `dotnet format`, Markdown lint, and amd64 and arm64 image
   builds (built, not run). Code scanning reported no open alerts.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
