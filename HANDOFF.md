@@ -2,11 +2,10 @@
 
 ## Status
 
-- Updated: 2026-11-28T14:11:54Z
+- Updated: 2026-11-28T14:16:00Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
-  - Build: no errors. A Linux arm64 publish succeeded before the last changes to
-    image processing and PDF layout.
+  - Build: no errors.
   - Tests: 111 unit and 279 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
@@ -22,15 +21,17 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI has not run: it runs for `main` and for pull requests, and none is open.
+- CI passed on 2026-11-28: Linux build, 111 unit and 279 integration tests with
+  none skipped, full `dotnet format`, Markdown lint, and amd64 and arm64 image
+  builds (built, not run). Code scanning reported no open alerts.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-The next step is H-2. It deletes records permanently, so consider first opening a
-pull request into `main` from the branch below, which runs CI on all the work.
+The next step is H-2. It deletes records permanently, so merge the reviewed work
+into `main` first, or accept that H-2 joins the same review.
 
 ```bash
 git switch feature/review-before-signing
@@ -61,7 +62,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
 | H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
-| H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | A pull request, for CI | 2026-11-28T14:11:54Z |
+| H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
@@ -84,7 +85,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T14:10:25Z.
+Updated: 2026-11-28T14:16:00Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -114,9 +115,9 @@ Updated: 2026-11-28T14:10:25Z.
   from resources inside the package; a test fails if they move.
 - Images are processed one at a time and need about 1 GiB of free memory.
   Behavior under many simultaneous uploads is unmeasured.
-- The Linux container has not been built or run since photo editing and PDF
-  generation were added.
-- HEIC decoding is tested on macOS arm64 with a generated file only (H-7).
+- The Linux container images build in CI but have not been run since photo
+  editing and PDF generation were added.
+- HEIC decoding is tested with a generated file only (H-7).
 - Legal review is needed for the retention period, the drawn signature, the
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The performer form checks run in the browser repeat some server rules, so a
