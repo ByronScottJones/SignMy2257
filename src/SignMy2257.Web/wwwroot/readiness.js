@@ -1,12 +1,18 @@
-// Checks the performer form as it is filled in, and keeps the signature box locked until nothing is left
-// to finish (REQ-SIG-5). These are basic checks for the performer's benefit; the server validates again.
+// Checks the performer's forms as they are filled in and lists what is left to finish. On the signing form the
+// signature box stays locked until nothing is left (REQ-SIG-5). These are basic checks for the performer's
+// benefit; the server validates again.
 for (const form of document.querySelectorAll("form[data-readiness]")) {
     const pad = form.querySelector("[data-signature]");
-    const panel = pad.querySelector("[data-blockers]");
+    const panel = form.querySelector("[data-blockers]");
+    // A signing form with something wrong in the record has no signature box and nothing to check.
+    if (!panel) {
+        continue;
+    }
     const list = panel.querySelector("ul");
     const summary = panel.querySelector("[data-blockers-summary]");
-    const countries = new Set(form.dataset.countries.split(" "));
-    const photos = new Set(form.dataset.photos.split(" ").filter(Boolean));
+    const goal = panel.dataset.goal;
+    const countries = new Set((form.dataset.countries ?? "").split(" "));
+    const photos = new Set((form.dataset.photos ?? "").split(" ").filter(Boolean));
     const productionDate = form.dataset.productionDate;
     const touched = new Set();
 
@@ -124,10 +130,16 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
         }],
         ["AcceptDataHandling", () => ticked("AcceptDataHandling") ? null : "Accept the data handling statement."],
         ["Attest", () => ticked("Attest") ? null : "Certify the attestation."],
-    ];
+        // Line breaks arrive as one character each, as the browser counts them here.
+        ["Addendum", () => longer(text("Addendum"), 2000) ? "The addendum must be at most 2,000 characters." : null],
+        // Each form has only some of the fields.
+    ].filter(([name]) => field(name));
 
     // Photos are added on their own pages, so those items link there.
     const missingPhotos = () => {
+        if (form.dataset.photos === undefined) {
+            return [];
+        }
         const idType = field("IdType").value;
         return [
             ["IdFront", "Add a photo of the front of your ID.", true],
@@ -176,9 +188,11 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
             }
         }
 
-        pad.classList.toggle("locked", items.length > 0);
-        pad.querySelector("canvas").setAttribute("aria-disabled", String(items.length > 0));
-        pad.querySelector("button").disabled = items.length > 0;
+        if (pad) {
+            pad.classList.toggle("locked", items.length > 0);
+            pad.querySelector("canvas").setAttribute("aria-disabled", String(items.length > 0));
+            pad.querySelector("button").disabled = items.length > 0;
+        }
 
         // The list is rebuilt only when it changes, so it is not announced on every key press.
         const current = JSON.stringify(items.map((item) => item.message));
@@ -186,8 +200,8 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
             return;
         }
         shown = current;
-        summary.textContent = items.length === 0 ? "Everything is complete. You can sign now."
-            : `Finish ${items.length === 1 ? "this item" : `these ${items.length} items`} before you can sign:`;
+        summary.textContent = items.length === 0 ? `Everything is complete. You can ${goal} now.`
+            : `Finish ${items.length === 1 ? "this item" : `these ${items.length} items`} before you can ${goal}:`;
         panel.classList.toggle("warning", items.length > 0);
         list.replaceChildren(...items.map((item) => {
             const link = document.createElement("a");

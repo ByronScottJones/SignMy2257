@@ -1,0 +1,146 @@
+@page "/invite/{Token}/review"
+@inject SubmissionService Submissions
+@inject DraftService Drafts
+@inject InvitationService Invitations
+@inject Receipts Receipts
+@inject NavigationManager Navigation
+
+<PageTitle>Review and sign</PageTitle>
+@if (review is null)
+{
+    <h1>Performer record</h1>
+    @if (dead)
+    {
+        <InvalidInvitation />
+    }
+}
+else
+{
+    var entered = Input ?? new SigningInput();
+    <h1>Review and sign</h1>
+    <p>Step 2 of 2. Read the whole record. Nothing is signed or sent until you submit it.</p>
+    <div class="notice warning">
+        <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only.</p>
+    </div>
+    @if (review.Signing.Invitation.ResubmissionReason is { } reason)
+    {
+        <div class="notice warning">
+            <p><strong>The producer asked you to submit again.</strong></p>
+            <p>Reason: @reason</p>
+        </div>
+    }
+    <p>The companies named on this record can see what you submit. Co-producers added later can see it too.</p>
+    <Errors Items="problems" />
+    <form method="post" @formname="sign" @onsubmit="SubmitAsync" data-readiness>
+        <AntiforgeryToken />
+        <RecordPreview Document="review.Document" Token="@Token"
+                       Photos="review.Signing.Images.Where(i => i.Mine).Select(i => i.Kind).Order().ToList()">
+            <AddendumBox>
+                <div class="addendum">
+                    <h3><label for="Addendum">Addendum (optional)</label></h3>
+                    <p id="addendum-rules">Anything you want to add in your own words. It is printed here, under the heading
+                       &quot;@RecordContent.AddendumHeading&quot;, and your signature covers it. Leave it empty for none.
+                       Up to 2,000 characters.</p>
+                    <textarea id="Addendum" name="Input.Addendum" rows="6" maxlength="@RecordContent.MaxAddendum"
+                              aria-describedby="addendum-rules">@entered.Addendum</textarea>
+                </div>
+            </AddendumBox>
+        </RecordPreview>
+        <fieldset id="Agreement">
+            <legend>Your agreement</legend>
+            <CheckBox Name="AcceptDataHandling" Label="I accept the data handling statement shown above" Checked="entered.AcceptDataHandling" />
+            <CheckBox Name="Attest" Label="I certify the attestation shown above" Checked="entered.Attest" />
+        </fieldset>
+        @if (accountId is not null)
+        {
+            <CheckBox Name="SaveDetails" Label="Save my details to my account for next time" Checked="entered.SaveDetails" />
+        }
+        <input type="hidden" name="Input.Reviewed" value="@review.Version" />
+        @if (review.Problems.Count == 0)
+        {
+            <SignaturePad Name="Input.Signature" />
+            <button type="submit">Submit signed record</button>
+        }
+        <p>
+            <button type="submit" class="secondary" name="Input.GoTo" value="details" formnovalidate>Change my details</button>
+            <button type="submit" class="secondary" name="Input.GoTo" value="photos" formnovalidate>Change my photos</button>
+        </p>
+    </form>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "sign")] private SigningInput? Input { get; set; }
+
+    private ReviewPage? review;
+    private IReadOnlyList<ValidationError> problems = [];
+    private string? browserKey;
+    private Guid? accountId;
+    private bool dead;
+
+    protected override async Task OnInitializedAsync()
+    {
+        browserKey = UploadEndpoints.BrowserKey(HttpContext);
+        accountId = PerformerEndpoints.AccountId(HttpContext.User);
+        await LoadAsync();
+        Input ??= new() { Addendum = review?.Draft.Addendum };
+    }
+
+    private async Task LoadAsync()
+    {
+        review = await Submissions.ReviewAsync(Token, browserKey, HttpContext.RequestAborted);
+        problems = review?.Problems ?? [];
+        if (review is not null)
+        {
+            return;
+        }
+
+        dead = await Invitations.OpenAsync(Token, HttpContext.RequestAborted) is null;
+        if (!dead)
+        {
+            // Nothing is held for this browser: start with the details.
+            Navigation.NavigateTo($"invite/{Token}/details");
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (review is null || browserKey is null)
+        {
+            return;
+        }
+
+        if (Input!.GoTo is "details" or "photos")
+        {
+            await Drafts.SaveAddendumAsync(
+                Token, browserKey, TextRules.NormalizeBlock(Input.Addendum), HttpContext.RequestAborted);
+            Navigation.NavigateTo(Input.GoTo == "details" ? $"invite/{Token}/details" : $"invite/{Token}");
+            return;
+        }
+
+        var request = new SubmissionRequest(
+            Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "")
+        {
+            Addendum = Input.Addendum ?? "",
+            AccountId = accountId,
+            SaveDetails = Input.SaveDetails,
+        };
+        var result = await Submissions.SubmitAsync(Token, browserKey, request, HttpContext.RequestAborted);
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Receipts.Issue(HttpContext, result.Id);
+                Navigation.NavigateTo($"receipt/{result.Id}");
+                break;
+            case Outcome.Invalid:
+                await LoadAsync();
+                problems = result.Errors;
+                break;
+            default:
+                review = null;
+                dead = true;
+                break;
+        }
+    }
+}

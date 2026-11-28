@@ -21,6 +21,9 @@ public sealed record SubmissionSnapshot
     public IReadOnlyList<string> Attestation { get; init; } = [];
     public DateTime SignedUtc { get; init; }
 
+    /// <summary>Text the performer added before signing, or empty.</summary>
+    public string Addendum { get; init; } = "";
+
     public string LegalName => string.Join(' ',
         new[] { Performer.FirstName, Performer.MiddleName, Performer.LastName }.Where(part => part.Length > 0));
 }

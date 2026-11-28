@@ -17,6 +17,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Participation> Participations => Set<Participation>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<StagedImage> StagedImages => Set<StagedImage>();
+    public DbSet<StagedDetails> StagedDetails => Set<StagedDetails>();
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<GeneratedPdf> GeneratedPdfs => Set<GeneratedPdf>();
@@ -77,6 +78,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             image.HasIndex(x => new { x.ParticipationId, x.Kind }).IsUnique();
             image.HasOne<Participation>().WithMany().HasForeignKey(x => x.ParticipationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<StagedDetails>(details =>
+        {
+            details.HasKey(d => d.ParticipationId);
+            details.HasOne<Participation>().WithOne().HasForeignKey<StagedDetails>(d => d.ParticipationId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<Submission>(submission =>
         {

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T13:59:07Z
+- Last reviewed against the code: 2026-11-28T14:10:25Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -92,12 +92,12 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PERF-5 | Each submission MUST be stored as a snapshot of the producer, custodian, production, and performer data shown at signing. Later edits MUST NOT change it. |
 | REQ-PERF-6 | A performer MUST NOT be able to see any other performer's data. |
 | REQ-PERF-7 | The primary producer MUST be able to reject a submission with a reason and request resubmission, which issues a new invitation. Producers do not approve submissions. Rejected submissions and their PDFs are kept, marked as rejected, until the production is deleted. |
-| REQ-PERF-8 | The submission page MUST name every producer company that can see the submission, state that co-producers added later can also see it, show the production details, and require the performer to accept a data-handling statement and an accuracy attestation and to draw a signature, recorded with a UTC time. |
+| REQ-PERF-8 | The signing step MUST name every producer company that can see the submission, state that co-producers added later can also see it, show the production details, and require the performer to accept a data-handling statement and an accuracy attestation and to draw a signature, recorded with a UTC time. |
 | REQ-PERF-9 | After submitting, a performer MUST be able to download their PDF from the confirmation page for 30 minutes in the same browser session, without an account. |
 | REQ-PERF-10 | A performer with a confirmed account MUST be able to upload, view, replace, and delete one saved ID front, ID back, and face image. |
 | REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
 | REQ-PERF-12 | Signing MUST take two steps. The first collects everything except the signature. The second MUST show the performer a visual representation of the final document, with their details, images, and every statement they are agreeing to, before the signature area. The performer MUST be able to go back and change anything. The final PDF is generated only when the signed second step is submitted, and MUST match what was shown. |
-| REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. |
+| REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. An addendum is at most 2,000 characters, may hold line breaks, and only characters the record font can print. |
 
 ### Signature
 
@@ -106,8 +106,8 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-SIG-1 | The performer MUST draw a signature with a finger, stylus, or mouse. Typed names and uploaded signature files are not accepted. |
 | REQ-SIG-2 | The signature area MUST work on phones, offer a clear button, and state what is being signed. |
 | REQ-SIG-3 | The server MUST accept only a PNG of 600 to 2,400 by 200 to 800 pixels, at most 1,048,576 bytes, whose marked pixels span at least 100 pixels horizontally and 20 vertically. It re-encodes the image without metadata. |
-| REQ-SIG-4 | Changing any field or image after signing MUST clear the signature. |
-| REQ-SIG-5 | In the browser, the performer form MUST be checked as each field changes, showing a field's problem beneath it once the performer has changed or left it. The signature area MUST stay disabled while any required field, statement, or photo is missing or fails these checks, and a list above it MUST name each unfinished item and link to it. The checks cover required values, dates, age, ID expiry, country codes, ID number characters, other names, and social media lines. The server MUST still validate everything on submission, including rules the browser does not check, such as whether the record font can print the text. |
+| REQ-SIG-4 | Changing the addendum or an agreement after signing MUST clear the signature, and a record whose details, photos, producer, production, or statements changed after the review page was opened MUST NOT be accepted. |
+| REQ-SIG-5 | In the browser, the performer forms MUST be checked as each field changes, showing a field's problem beneath it once the performer has changed or left it, with a list that names each unfinished item and links to it: above `Continue to review` for details and photos, and above the signature area for the statements and addendum. The signature area MUST stay disabled while its list has items. The checks cover required values, dates, age, ID expiry, country codes, ID number characters, other names, social media lines, and addendum length. The server MUST still validate everything, including rules the browser does not check, such as whether the record font can print the text. |
 
 ### Images
 
@@ -129,7 +129,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | --- | --- |
 | REQ-PDF-1 | A PDF MUST be generated as soon as the performer submits valid fields, images, and a signature. No producer approval is required. |
 | REQ-PDF-2 | It MUST embed the ID front image, the face image, the ID back image when present, and the drawn signature, each legible at Letter size. The ID and face images MUST be together on one page, in a grid of quarter-page blocks with a header above each image. |
-| REQ-PDF-3 | It MUST contain every producer, custodian, production, and performer field in section 4, the attestation, the performer name and signing time beside the signature, the generation time in UTC, and page numbers as `Page N of M`. |
+| REQ-PDF-3 | It MUST contain every producer, custodian, production, and performer field in section 4, the data handling statement, the attestation, any addendum above the signature, the performer name and signing time beside the signature, the generation time in UTC, and page numbers as `Page N of M`. |
 | REQ-PDF-4 | The title MUST be `18 U.S.C. § 2257 Performer Record`. It MUST NOT present itself as a government-issued form or mention the FBI. |
 | REQ-PDF-5 | PDFs are immutable, with one per submission, and the SHA-256 of each is stored. They are never regenerated; a correction needs a new signed submission. |
 | REQ-PDF-6 | The file name MUST be `{participationId}_{yyyyMMddTHHmmssfffZ}.pdf` and MUST NOT contain personal data. |
@@ -250,7 +250,7 @@ days; there is no producer branding.
 | --- | --- |
 | `/` | Public |
 | `/account/*` | Public or signed in, as appropriate |
-| `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
+| `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/review`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
 | `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
 | `/join/{token}` | Signed-in user holding a member invitation |
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
@@ -332,6 +332,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
 | `ProfileEntry` | Account, kind (`Email`, `Phone`, `StageName`, `SocialLink`), encrypted value, creation time |
+| `StagedDetails` | Participation (one), browser key hash, encrypted unsigned details and addendum, update time |
 | `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
 | `Participation` | Production, encrypted producer reference, state; later the performer |
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason, the performer's account if signed in |
@@ -379,6 +380,7 @@ control characters. Lengths are in characters. `R` means required.
 | ID issuing country | R | ISO 3166-1 alpha-2 code |
 | ID expiry date | R | On or after the date of original production |
 | Social media accounts | | Up to 20; platform 1 to 50, account 1 to 100, URL optional |
+| Addendum | | 0 to 2,000 characters over any number of lines; line breaks count as one; each line trimmed; printable by the record font |
 | Signature | R | Drawn; see REQ-SIG-3 |
 
 Profile entries are trimmed and normalized like other text. An account holds at
@@ -422,21 +424,32 @@ new production date are flagged.
 2. The performer opens the link. An invalid, expired, used, or revoked token
    shows `This invitation link is not valid. Ask the producer for a new one.`
 3. The performer first uploads or applies saved images, one page each, and
-   previews and adjusts them. On the details page the performer then enters the
-   fields, accepts the statements, draws a signature, and clicks `Submit`.
-   Uploads are kept for the invitation, one per kind, and are deleted after 24
-   hours, or when the link is reissued or revoked.
-4. The server validates everything and reports all errors together. If producer
-   or production details changed since the page loaded, it shows the new values
-   and asks the performer to review and sign again.
-5. The server generates the PDF and encrypts and stores all files. In one
-   transaction it saves the submission, sets `Submitted`, uses the token, and
-   updates the production's last update time. Of two concurrent submissions, only
-   the first succeeds.
-6. If generation or storage fails, nothing is submitted, no partial file remains,
+   previews and adjusts them. Uploads are kept for the invitation, one per kind,
+   and are deleted after 24 hours, or when the link is reissued or revoked.
+4. On the details page the performer enters the fields and clicks
+   `Continue to review`. The server keeps them, encrypted and tied to this
+   browser, even when something is wrong; reports all errors together; and, when
+   there are none, redirects to the review page. Entered details are removed on
+   the same terms as uploads.
+5. The review page shows the record in the order and wording of the PDF, built
+   from the same content (`RecordContent`), with the photos, an addendum box in
+   the addendum's place, and a note where the signature goes. A record number, QR
+   code, page numbers, and generation time exist only in the PDF. Below it the
+   performer accepts the statements, draws a signature, and clicks
+   `Submit signed record`. `Change my details` and `Change my photos` go back,
+   keeping the addendum. Without details held for this browser the page redirects
+   to the details page.
+6. The server validates everything again and reports all errors together. If the
+   details, photos, producer, production, or statements changed since the review
+   page loaded, it shows the new record and asks for a new signature.
+7. The server generates the PDF and encrypts and stores all files. In one
+   transaction it saves the submission, sets `Submitted`, uses the token, removes
+   the held details, and updates the production's last update time. Of two
+   concurrent submissions, only the first succeeds.
+8. If generation or storage fails, nothing is submitted, no partial file remains,
    and the invitation stays usable.
-7. The confirmation page offers the PDF download. Unsubmitted uploads are
-   deleted after 24 hours.
+9. The confirmation page offers the PDF download. The producer's record page
+   shows any addendum.
 
 ### Performer accounts
 
@@ -721,3 +734,5 @@ be used.
 | D-28 | Social platform and account names cannot contain commas | Owner decision; the performer form separates the parts with commas | Changing the performer form | A name containing a comma cannot be entered |
 | D-29 | A lawyer reviews the statement wording before any real data | Owner decision | Review at launch; no review | Real use waits for the review |
 | D-30 | Performers review the document before signing it | Owner decision; until now it was first seen as the finished PDF | Signing at the end of the data form | A second step, and unsigned details must be held between the steps |
+| D-31 | The review step is a web page built from the same content as the PDF | Owner decision; readable on phones | Showing draft PDF pages | Line and page breaks differ from the PDF |
+| D-32 | The repository is public, under the MIT license | Owner decision | A private repository | Documents and history are open to anyone |

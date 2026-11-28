@@ -203,6 +203,8 @@ public sealed class InvitationService(
         var staged = await db.StagedImages.Where(i => i.ParticipationId == participationId)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         db.StagedImages.RemoveRange(staged);
+        db.StagedDetails.RemoveRange(await db.StagedDetails.Where(d => d.ParticipationId == participationId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false));
         var link = change(participation);
         audit.Add(userId, action, nameof(Participation), participationId);
         await SaveAsync(production, transaction, cancellationToken).ConfigureAwait(false);

@@ -28,19 +28,7 @@ public static class PerformerForm
         /// <summary>One account per line: platform, account, and an optional URL, separated by commas.</summary>
         public string? SocialAccounts { get; set; }
 
-        public bool AcceptDataHandling { get; set; }
-        public bool Attest { get; set; }
-
-        /// <summary>The drawing as a PNG data URL, filled in by the signature box.</summary>
-        public string? Signature { get; set; }
-
-        /// <summary>Identifies what the page showed, so that a change is noticed before signing counts.</summary>
-        public string? Reviewed { get; set; }
-
-        /// <summary>Keep these details in the signed-in performer's account.</summary>
-        public bool SaveDetails { get; set; }
-
-        /// <summary>Saved details as form values. Statements and the signature are never filled in.</summary>
+        /// <summary>Held or saved details as form values.</summary>
         public static Input From(PerformerDetails d) => new()
         {
             FirstName = d.FirstName,
@@ -59,19 +47,6 @@ public static class PerformerForm
             SocialAccounts = string.Join('\n', d.SocialAccounts.Select(
                 s => s.Url.Length > 0 ? $"{s.Platform}, {s.Account}, {s.Url}" : $"{s.Platform}, {s.Account}")),
         };
-
-        public byte[]? SignatureImage()
-        {
-            const string prefix = "data:image/png;base64,";
-            if (Signature?.StartsWith(prefix, StringComparison.Ordinal) != true)
-            {
-                return null;
-            }
-
-            var encoded = Signature.AsSpan(prefix.Length);
-            var buffer = new byte[encoded.Length / 4 * 3 + 3];
-            return Convert.TryFromBase64Chars(encoded, buffer, out var length) ? buffer[..length] : null;
-        }
 
         public PerformerDetails ToDetails() => new()
         {

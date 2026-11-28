@@ -1,6 +1,6 @@
 @page "/invite/{Token}/details"
 @inject SubmissionService Submissions
-@inject Receipts Receipts
+@inject DraftService Drafts
 @inject PerformerAccountService Accounts
 @inject ProfileService Profiles
 @inject NavigationManager Navigation
@@ -14,6 +14,7 @@
 else
 {
     <h1>Your details</h1>
+    <p>Step 1 of 2. Next you see the whole record and sign it.</p>
     <p><a href="invite/@Token">Back to your photos</a></p>
     <div class="notice warning">
         <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only.</p>
@@ -23,10 +24,10 @@ else
     {
         <p><a class="button secondary" href="invite/@Token/details?saved=true">Fill in my saved details</a></p>
         <p class="muted">This uses details saved from an earlier record, and the stage names and social links in your profile. It
-           replaces what is in the form. Check every field before you sign.</p>
+           replaces what is in the form. Check every field.</p>
     }
     <Errors Items="errors" />
-    <form method="post" @formname="performer" @onsubmit="SubmitAsync" data-readiness
+    <form method="post" @formname="performer" @onsubmit="ContinueAsync" data-readiness
           data-production-date="@signing.Invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")"
           data-countries="@string.Join(' ', Countries.All)"
           data-photos="@string.Join(' ', signing.Images.Where(i => i.Mine).Select(i => i.Kind))"
@@ -69,31 +70,12 @@ else
             <legend>Social media (optional)</legend>
             <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
         </fieldset>
-        <fieldset id="Agreement">
-            <legend>Statements</legend>
-            <h2>Data handling</h2>
-            @foreach (var paragraph in signing.DataHandling)
-            {
-                <p>@paragraph</p>
-            }
-            <CheckBox Name="AcceptDataHandling" Label="I accept this data handling statement" Checked="Input.AcceptDataHandling" />
-            <h2>Attestation</h2>
-            <p>I certify that:</p>
-            <ul>
-                @foreach (var statement in signing.Attestation)
-                {
-                    <li>@statement</li>
-                }
-            </ul>
-            <CheckBox Name="Attest" Label="I certify this attestation" Checked="Input.Attest" />
-        </fieldset>
-        @if (accountId is not null)
-        {
-            <CheckBox Name="SaveDetails" Label="Save these details to my account for next time" Checked="Input.SaveDetails" />
-        }
-        <input type="hidden" name="Input.Reviewed" value="@signing.Version" />
-        <SignaturePad Name="Input.Signature" />
-        <button type="submit">Submit</button>
+        <div class="notice warning" data-blockers data-goal="continue" hidden>
+            <p role="status" data-blockers-summary></p>
+            <ul></ul>
+        </div>
+        <p class="muted">Continuing keeps what you entered, encrypted, for up to 24 hours so that you can review and sign it.</p>
+        <button type="submit">Continue to review</button>
     </form>
 }
 
@@ -113,15 +95,13 @@ else
     private SigningPage? signing;
     private IReadOnlyList<ValidationError> errors = [];
     private string? browserKey;
-    private Guid? accountId;
     private bool hasSaved;
 
     protected override async Task OnInitializedAsync()
     {
         browserKey = UploadEndpoints.BrowserKey(HttpContext);
         signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
-        accountId = PerformerEndpoints.AccountId(HttpContext.User);
-        if (accountId is { } id && signing is not null)
+        if (PerformerEndpoints.AccountId(HttpContext.User) is { } id && signing is not null)
         {
             var saved = await Accounts.DetailsAsync(id, HttpContext.RequestAborted);
             var entries = await Profiles.ListAsync(id, HttpContext.RequestAborted);
@@ -136,36 +116,42 @@ else
             }
         }
 
+        // Coming back from the review, the form holds what was entered.
+        if (Input is null && signing is not null
+            && await Drafts.ReadAsync(Token, browserKey, HttpContext.RequestAborted) is { } draft)
+        {
+            Input = PerformerForm.Input.From(draft.Performer);
+        }
+
         Input ??= new();
     }
 
-    private async Task SubmitAsync()
+    private async Task ContinueAsync()
     {
         if (signing is null)
         {
             return;
         }
 
-        var request = new SubmissionRequest(
-            Input!.ToDetails(), Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "")
+        var performer = Input!.ToDetails().Normalized();
+        browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
+        // Kept even when something is wrong, so that leaving to add a photo loses nothing.
+        if (!await Drafts.SaveAsync(Token, browserKey, performer, HttpContext.RequestAborted))
         {
-            AccountId = accountId,
-            SaveDetails = Input.SaveDetails,
-        };
-        var result = await Submissions.SubmitAsync(Token, browserKey, request, HttpContext.RequestAborted);
-        switch (result.Outcome)
+            signing = null;
+            return;
+        }
+
+        signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
+        if (signing is null)
         {
-            case Outcome.Ok:
-                Receipts.Issue(HttpContext, result.Id);
-                Navigation.NavigateTo($"receipt/{result.Id}");
-                break;
-            case Outcome.Invalid:
-                errors = result.Errors;
-                signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
-                break;
-            default:
-                signing = null;
-                break;
+            return;
+        }
+
+        errors = Submissions.CheckDetails(signing, performer);
+        if (errors.Count == 0)
+        {
+            Navigation.NavigateTo($"invite/{Token}/review");
         }
     }
 }

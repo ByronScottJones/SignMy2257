@@ -53,18 +53,16 @@ public sealed class PerformerAccountTests : IDisposable
 
     private static async Task SubmitAsync(Browser performer, string link, bool saveDetails)
     {
-        var page = await HtmlAsync(performer, $"{link}/details");
         var fields = InvitationTests.PerformerFields();
         fields["Input.AcceptDataHandling"] = "true";
         fields["Input.Attest"] = "true";
         fields["Input.Signature"] = TestSignatures.DataUrl(TestSignatures.Draw());
-        fields["Input.Reviewed"] = Regex.Match(page, "name=\"Input.Reviewed\" value=\"([^\"]+)\"").Groups[1].Value;
         if (saveDetails)
         {
             fields["Input.SaveDetails"] = "true";
         }
 
-        (await performer.SubmitAsync($"{link}/details", "performer", fields)).StatusCode.Should().Be(HttpStatusCode.Found);
+        (await Signing.SubmitAsync(performer, link, fields)).StatusCode.Should().Be(HttpStatusCode.Found);
     }
 
     private async Task<T> DatabaseAsync<T>(Func<AppDbContext, Task<T>> query)

@@ -664,6 +664,27 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("SavedImages");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.StagedDetails", b =>
+                {
+                    b.Property<Guid>("ParticipationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BrowserHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DataProtected")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ParticipationId");
+
+                    b.ToTable("StagedDetails");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.StagedImage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -970,6 +991,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasOne("SignMy2257.Infrastructure.Persistence.AppUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.StagedDetails", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.Participation", null)
+                        .WithOne()
+                        .HasForeignKey("SignMy2257.Infrastructure.Persistence.StagedDetails", "ParticipationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

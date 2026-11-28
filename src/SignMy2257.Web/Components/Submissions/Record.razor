@@ -76,6 +76,13 @@
             <dd>@(performer.SocialAccounts.Count == 0 ? "None" : string.Join("; ", performer.SocialAccounts.Select(s => $"{s.Platform}: {s.Account} {s.Url}")))</dd>
         </dl>
     </section>
+    @if (record.Snapshot.Addendum.Length > 0)
+    {
+        <section class="card" aria-labelledby="addendum">
+            <h2 id="addendum">@RecordContent.AddendumHeading</h2>
+            <p class="verbatim">@record.Snapshot.Addendum</p>
+        </section>
+    }
     <section class="card" aria-labelledby="images">
         <h2 id="images">Photos and signature</h2>
         @if (record.Images.Count == 0)

@@ -22,9 +22,22 @@ public sealed record SigningPage(
     IReadOnlyList<string> Attestation,
     string Version);
 
+/// <summary>The document as it will be signed, built from the details held for this browser.</summary>
+/// <param name="Problems">What must be corrected before it can be signed.</param>
+/// <param name="Version">Changes when anything shown changes, other than the performer's addendum.</param>
+public sealed record ReviewPage(
+    SigningPage Signing,
+    SubmissionDraft Draft,
+    SubmissionSnapshot Document,
+    IReadOnlyList<ValidationError> Problems,
+    string Version);
+
 public sealed record SubmissionRequest(
-    PerformerDetails Performer, bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion)
+    bool AcceptsDataHandling, bool Attests, byte[]? Signature, string ReviewedVersion)
 {
+    /// <summary>Text the performer adds to the record, above the signature.</summary>
+    public string Addendum { get; init; } = "";
+
     /// <summary>The signed-in performer, if any: the record is listed in that account.</summary>
     public Guid? AccountId { get; init; }
 
@@ -68,12 +81,14 @@ public sealed class SubmissionService(
     AuditLog audit,
     InvitationService invitations,
     UploadService uploads,
+    DraftService drafts,
     ProductionService productions,
     TimeProvider time,
     IOptions<SignMyOptions> options)
 {
     public const string AgreementField = "Agreement";
     public const string SignatureField = "Signature";
+    public const string AddendumField = "Addendum";
 
     public async Task<SigningPage?> PrepareAsync(string token, string? browserKey, CancellationToken cancellationToken)
     {
@@ -96,35 +111,73 @@ public sealed class SubmissionService(
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shown))));
     }
 
+    /// <summary>Everything wrong with the details and photos, before any signature (REQ-PERF-12).</summary>
+    public IReadOnlyList<ValidationError> CheckDetails(SigningPage page, PerformerDetails performer)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(performer);
+        var normalized = performer.Normalized();
+        var errors = normalized
+            .Validate(page.Invitation.Production.OriginalDate!.Value, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
+            .ToList();
+        PrintableDetails.Check(errors, normalized);
+        errors.AddRange(RequiredImages.Check(normalized.IdType, page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet()));
+        return errors;
+    }
+
+    /// <summary>The document to sign, or null when the link is dead or no details are held for this browser.</summary>
+    public async Task<ReviewPage?> ReviewAsync(string token, string? browserKey, CancellationToken cancellationToken)
+    {
+        if (await PrepareAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } page
+            || await drafts.ReadAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } draft)
+        {
+            return null;
+        }
+
+        var performer = draft.Performer.Normalized();
+        var problems = CheckDetails(page, performer).ToList();
+        CheckProducerText(problems, page.Invitation);
+        var document = Document(page, performer, draft.Addendum, time.GetUtcNow().UtcDateTime);
+        var shown = page.Version + JsonSerializer.Serialize(performer);
+        return new ReviewPage(page, draft, document, problems,
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shown))));
+    }
+
     /// <summary>
-    /// Validates everything, generates the PDF, and records the submission in one step. On success the
-    /// result's identifier is the submission's.
+    /// Validates the signature and everything it covers, generates the PDF, and records the submission in one
+    /// step. On success the result's identifier is the submission's.
     /// </summary>
     public async Task<Result> SubmitAsync(
         string token, string? browserKey, SubmissionRequest request, CancellationToken cancellationToken)
     {
-        if (await PrepareAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } page
-            || await invitations.FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { } open)
+        if (await invitations.FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not { } open)
         {
             return Result.NotFound;
         }
 
-        var now = time.GetUtcNow().UtcDateTime;
-        var performer = request.Performer.Normalized();
-        var errors = performer
-            .Validate(page.Invitation.Production.OriginalDate!.Value, DateOnly.FromDateTime(now)).ToList();
-        PrintableDetails.Check(errors, performer);
-        errors.AddRange(RequiredImages.Check(performer.IdType, page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet()));
-        CheckProducerText(errors, page.Invitation);
+        if (await ReviewAsync(token, browserKey, cancellationToken).ConfigureAwait(false) is not { } review)
+        {
+            return Result.Invalid(SignatureField, "Your details are no longer saved. Enter them again.");
+        }
+
+        var errors = review.Problems.ToList();
+        var addendum = TextRules.NormalizeBlock(request.Addendum);
+        var before = errors.Count;
+        TextRules.CheckBlock(errors, AddendumField, "The addendum", addendum, RecordContent.MaxAddendum);
+        if (errors.Count == before)
+        {
+            PdfFonts.Check(errors, AddendumField, "The addendum", addendum.Split('\n'));
+        }
+
         if (!request.AcceptsDataHandling || !request.Attests)
         {
             errors.Add(new(AgreementField, "Accept the data handling statement and certify the attestation."));
         }
 
-        if (request.ReviewedVersion != page.Version)
+        if (request.ReviewedVersion != review.Version)
         {
             errors.Add(new(SignatureField,
-                "The details on this page changed since you opened it. Review them, then sign again."));
+                "The document changed since you opened it. Review it, then sign again."));
         }
 
         var (signature, problem) = SignatureProcessor.Process(request.Signature);
@@ -138,26 +191,13 @@ public sealed class SubmissionService(
             return Result.Invalid(errors);
         }
 
-        return await StoreAsync(token, open.ParticipationId, page, performer, signature!, request, now, cancellationToken)
+        return await StoreAsync(token, open.ParticipationId, review, addendum, signature!, request, cancellationToken)
             .ConfigureAwait(false);
     }
 
-    private async Task<Result> StoreAsync(
-        string token,
-        Guid participationId,
-        SigningPage page,
-        PerformerDetails performer,
-        Signature signature,
-        SubmissionRequest request,
-        DateTime now,
-        CancellationToken cancellationToken)
-    {
-        var owned = page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet();
-        var staged = (await db.StagedImages.AsNoTracking().Where(i => i.ParticipationId == participationId)
-                .ToListAsync(cancellationToken).ConfigureAwait(false))
-            .Where(i => owned.Contains(i.Kind)).ToList();
-        var submissionId = Guid.NewGuid();
-        var snapshot = new SubmissionSnapshot
+    // The preview and the signed record are built the same way, so they cannot differ in what they hold.
+    private static SubmissionSnapshot Document(
+        SigningPage page, PerformerDetails performer, string addendum, DateTime signedUtc) => new()
         {
             Producers = page.Invitation.Producers,
             Production = page.Invitation.Production,
@@ -165,8 +205,28 @@ public sealed class SubmissionService(
             StatementVersion = Statements.Version,
             DataHandling = page.DataHandling,
             Attestation = page.Attestation,
-            SignedUtc = now,
+            Addendum = addendum,
+            SignedUtc = signedUtc,
         };
+
+    private async Task<Result> StoreAsync(
+        string token,
+        Guid participationId,
+        ReviewPage review,
+        string addendum,
+        Signature signature,
+        SubmissionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var page = review.Signing;
+        var now = time.GetUtcNow().UtcDateTime;
+        var performer = review.Document.Performer;
+        var owned = page.Images.Where(i => i.Mine).Select(i => i.Kind).ToHashSet();
+        var staged = (await db.StagedImages.AsNoTracking().Where(i => i.ParticipationId == participationId)
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
+            .Where(i => owned.Contains(i.Kind)).ToList();
+        var submissionId = Guid.NewGuid();
+        var snapshot = Document(page, performer, addendum, now);
 
         var photos = new Dictionary<DocumentKind, byte[]>();
         foreach (var image in staged)
@@ -200,6 +260,14 @@ public sealed class SubmissionService(
                 || open.ParticipationId != participationId)
             {
                 return Result.NotFound;
+            }
+
+            var held = await db.StagedDetails.SingleOrDefaultAsync(d => d.ParticipationId == participationId, cancellationToken)
+                .ConfigureAwait(false);
+            // Details changed meanwhile, in another tab, were not what the performer signed.
+            if (held is not null && held.DataProtected != review.Draft.Stored)
+            {
+                return Result.Invalid(SignatureField, "Your details changed while you were submitting. Review them, then sign again.");
             }
 
             // Only one of two concurrent submissions finds the invitation unused.
@@ -245,6 +313,11 @@ public sealed class SubmissionService(
                 CreatedUtc = now,
             });
             db.StagedImages.RemoveRange(current);
+            if (held is not null)
+            {
+                db.StagedDetails.Remove(held);
+            }
+
             var production = await db.Productions.SingleAsync(p => p.Id == participation.ProductionId, cancellationToken)
                 .ConfigureAwait(false);
             production.LastUpdateUtc = now;

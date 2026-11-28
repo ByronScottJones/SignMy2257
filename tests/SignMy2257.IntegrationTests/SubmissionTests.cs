@@ -69,21 +69,19 @@ public sealed partial class SubmissionTests : IDisposable
         return new(owner, production, performers, link, performer);
     }
 
-    private static async Task<Dictionary<string, string>> FieldsAsync(Setup setup)
+    private static Task<Dictionary<string, string>> FieldsAsync(Setup setup)
     {
-        var page = await (await setup.Performer.GetAsync($"{setup.Link}/details")).Content.ReadAsStringAsync();
         var fields = InvitationTests.PerformerFields();
         fields["Input.MiddleName"] = "Quinn";
         fields["Input.LastName"] = "Łukasz-Жанна";
         fields["Input.AcceptDataHandling"] = "true";
         fields["Input.Attest"] = "true";
         fields["Input.Signature"] = TestSignatures.DataUrl(TestSignatures.Draw());
-        fields["Input.Reviewed"] = Regex.Match(page, "name=\"Input.Reviewed\" value=\"([^\"]+)\"").Groups[1].Value;
-        return fields;
+        return Task.FromResult(fields);
     }
 
     private static Task<HttpResponseMessage> SubmitAsync(Setup setup, Dictionary<string, string> fields) =>
-        setup.Performer.SubmitAsync($"{setup.Link}/details", "performer", fields);
+        Signing.SubmitAsync(setup.Performer, setup.Link, fields);
 
     private async Task<Setup> SubmittedAsync()
     {
@@ -119,11 +117,12 @@ public sealed partial class SubmissionTests : IDisposable
 
         var html = await (await setup.Performer.GetAsync($"{setup.Link}/details")).Content.ReadAsStringAsync();
 
-        html.Should().Contain("data-readiness").And.Contain("data-blockers")
+        html.Should().Contain("data-readiness").And.Contain("data-blockers").And.Contain("data-goal=\"continue\"")
+            .And.NotContain("data-signature").And.NotContain("AcceptDataHandling")
             .And.Contain($"data-production-date=\"{DateTime.UtcNow:yyyy-MM-dd}\"")
             .And.MatchRegex("data-countries=\"[A-Z ]*\\bUS\\b").And.Contain("data-photos=\"IdFront Face\"")
             .And.Contain($"data-photo-page=\"invite/{setup.Link.Split('/')[^1]}/photos\"")
-            .And.Contain("id=\"AcceptDataHandling\"").And.Contain("readiness.js");
+            .And.Contain("readiness.js");
         (await setup.Performer.GetAsync("/readiness.js")).EnsureSuccessStatusCode();
     }
 
@@ -203,11 +202,11 @@ public sealed partial class SubmissionTests : IDisposable
     [Fact]
     public async Task Submit_PhotoChangedAfterReview_AsksToReviewAgain()
     {
-        var setup = await PrepareAsync();
-        var fields = await FieldsAsync(setup);
+        var setup = await EnteredAsync();
+        var fields = await OpenedAsync(setup);
         await setup.Performer.SubmitFilesAsync($"{setup.Link}/photos/Face", "upload", [], ("photo", TestImages.Jpeg(1500, 900)));
 
-        var response = await SubmitAsync(setup, fields);
+        var response = await setup.Performer.SubmitAsync($"{setup.Link}/review", "sign", fields);
 
         (await response.Content.ReadAsStringAsync()).Should().Contain("changed since you opened it");
     }
@@ -215,8 +214,8 @@ public sealed partial class SubmissionTests : IDisposable
     [Fact]
     public async Task Submit_ProductionChangedAfterReview_AsksToReviewAgain()
     {
-        var setup = await PrepareAsync();
-        var fields = await FieldsAsync(setup);
+        var setup = await EnteredAsync();
+        var fields = await OpenedAsync(setup);
         await setup.Owner.SubmitAsync($"/productions/{setup.Production}", "production", new()
         {
             ["Input.Title"] = "Renamed Title",
@@ -224,10 +223,24 @@ public sealed partial class SubmissionTests : IDisposable
             ["Input.Location"] = "Elsewhere",
         });
 
-        var html = await (await SubmitAsync(setup, fields)).Content.ReadAsStringAsync();
+        var html = await (await setup.Performer.SubmitAsync($"{setup.Link}/review", "sign", fields)).Content.ReadAsStringAsync();
 
         html.Should().Contain("changed since you opened it").And.Contain("Renamed Title");
     }
+
+    private static readonly PerformerDetails TwiceDetails = new()
+    {
+        FirstName = "Alex",
+        LastName = "Example",
+        StageName = "Stage",
+        NoOtherNames = true,
+        DateOfBirth = new DateOnly(1990, 5, 1),
+        Address = new Address { Line1 = "1 Street", City = "City", Country = "GB" },
+        IdType = IdType.Passport,
+        IdNumber = "X1",
+        IdCountry = "GB",
+        IdExpiry = new DateOnly(2035, 1, 1),
+    };
 
     [Fact]
     public async Task Submit_Twice_OnlyTheFirstSucceeds()
@@ -244,26 +257,14 @@ public sealed partial class SubmissionTests : IDisposable
                 await uploads.SaveAsync(token, key, kind, TestImages.Jpeg(1200, 800), CancellationToken.None);
             }
 
+            await scope.ServiceProvider.GetRequiredService<DraftService>()
+                .SaveAsync(token, key, TwiceDetails, CancellationToken.None);
             reviewed = (await scope.ServiceProvider.GetRequiredService<SubmissionService>()
-                .PrepareAsync(token, key, CancellationToken.None))!.Version;
+                .ReviewAsync(token, key, CancellationToken.None))!.Version;
         }
 
         // Both copies of the form are loaded before either is sent.
-        var request = new SubmissionRequest(
-            new PerformerDetails
-            {
-                FirstName = "Alex",
-                LastName = "Example",
-                StageName = "Stage",
-                NoOtherNames = true,
-                DateOfBirth = new DateOnly(1990, 5, 1),
-                Address = new Address { Line1 = "1 Street", City = "City", Country = "GB" },
-                IdType = IdType.Passport,
-                IdNumber = "X1",
-                IdCountry = "GB",
-                IdExpiry = new DateOnly(2035, 1, 1),
-            },
-            true, true, TestSignatures.Draw(), reviewed);
+        var request = new SubmissionRequest(true, true, TestSignatures.Draw(), reviewed);
 
         async Task<SignMy2257.Infrastructure.Companies.Outcome> RunAsync()
         {

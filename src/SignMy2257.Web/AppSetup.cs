@@ -78,6 +78,7 @@ public static class AppSetup
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();
+        services.AddScoped<DraftService>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
         services.AddScoped<PerformerAccountService>();

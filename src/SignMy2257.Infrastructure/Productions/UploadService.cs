@@ -254,6 +254,6 @@ public sealed class UploadService(
         json.Length == 0 ? new ImageEdit() : JsonSerializer.Deserialize<ImageEdit>(json) ?? new ImageEdit();
 
     // A missing key hashes to a value no stored row has, because keys are never empty.
-    private static string Hash(string? key) =>
+    internal static string Hash(string? key) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key ?? string.Empty)));
 }

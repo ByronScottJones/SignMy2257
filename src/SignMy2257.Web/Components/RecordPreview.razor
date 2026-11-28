@@ -1,0 +1,52 @@
+@* The record as it will be signed, drawn from the same content as the PDF. *@
+<article class="record-preview" aria-labelledby="record-title">
+    <h2 id="record-title">@RecordContent.Title</h2>
+    @foreach (var section in RecordContent.Details(Document).Concat(RecordContent.Agreements(Document)))
+    {
+        <h3>@section.Heading</h3>
+        @if (section.Fields.Count > 0)
+        {
+            <dl>
+                @foreach (var field in section.Fields)
+                {
+                    <dt>@field.Label</dt>
+                    <dd>
+                        @foreach (var value in field.Values)
+                        {
+                            <span>@value</span>
+                        }
+                    </dd>
+                }
+            </dl>
+        }
+        @foreach (var paragraph in section.Paragraphs)
+        {
+            <p>@paragraph</p>
+        }
+    }
+    @AddendumBox
+    <h3>@RecordContent.SignatureHeading</h3>
+    <p class="placeholder">Your signature, drawn below, is printed here with the words
+       &quot;Signed by @Document.LegalName on&quot; and the time you submit.</p>
+    <h3>Photos</h3>
+    <div class="photos">
+        @foreach (var kind in Photos)
+        {
+            <figure>
+                <figcaption>@RecordContent.PhotoCaption(kind)</figcaption>
+                <img src="invite/@Token/photos/@kind/image" alt="@RecordContent.PhotoCaption(kind)" />
+            </figure>
+        }
+    </div>
+    <p class="muted">The finished PDF also has a record number, a QR code, page numbers, and the time it was made.
+       Its lines and pages may break differently.</p>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public SubmissionSnapshot Document { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<ImageKind> Photos { get; set; } = [];
+    [Parameter, EditorRequired] public string Token { get; set; } = "";
+
+    /// <summary>Where the addendum appears on the record.</summary>
+    [Parameter] public RenderFragment? AddendumBox { get; set; }
+}

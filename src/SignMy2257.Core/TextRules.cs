@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace SignMy2257.Core;
@@ -33,6 +34,24 @@ public static class TextRules
         else if (length < min || length > max)
         {
             errors.Add(new(field, $"{label} must be {min} to {max} characters."));
+        }
+    }
+
+    /// <summary>Normalizes text that may hold several lines: line endings become "\n" and tabs become spaces.</summary>
+    public static string NormalizeBlock(string? value) =>
+        string.Join('\n', (value ?? string.Empty).ReplaceLineEndings("\n").Replace('\t', ' ')
+            .Split('\n').Select(Normalize)).Trim('\n');
+
+    /// <summary>Checks normalized text of several lines, which may be empty. Line breaks count as characters.</summary>
+    public static void CheckBlock(ICollection<ValidationError> errors, string field, string label, string value, int max)
+    {
+        if (value.Split('\n').Any(HasInvalidCharacters))
+        {
+            errors.Add(new(field, $"{label} contains characters that are not allowed."));
+        }
+        else if (value.EnumerateRunes().Count() > max)
+        {
+            errors.Add(new(field, string.Create(CultureInfo.InvariantCulture, $"{label} must be at most {max:N0} characters.")));
         }
     }
 

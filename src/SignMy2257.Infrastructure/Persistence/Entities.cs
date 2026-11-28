@@ -192,6 +192,18 @@ public sealed class PerformerProfile
     public DateTime UpdatedUtc { get; set; }
 }
 
+/// <summary>
+/// What a performer has entered but not yet signed, so it can be reviewed first. Only the browser that
+/// entered it may see it.
+/// </summary>
+public sealed class StagedDetails
+{
+    public Guid ParticipationId { get; set; }
+    public required string BrowserHash { get; set; }
+    public required string DataProtected { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
 /// <summary>One email address, phone number, stage name, or social link of an account; encrypted.</summary>
 public sealed class ProfileEntry
 {

@@ -14,7 +14,7 @@ public sealed record GrayImage(int Width, int Height, byte[] Pixels);
 /// <summary>Lays out the performer record on Letter pages (REQ-PDF).</summary>
 public sealed class RecordPdf
 {
-    public const string Title = "18 U.S.C. § 2257 Performer Record";
+    public const string Title = RecordContent.Title;
 
     private const double PageWidth = 612;
     private const double PageHeight = 792;
@@ -52,67 +52,54 @@ public sealed class RecordPdf
         NewPage();
         Header(link);
 
-        for (var i = 0; i < record.Producers.Count; i++)
-        {
-            var producer = record.Producers[i];
-            Heading(i == 0 ? "Producer" : "Co-producer");
-            Field("Legal name", producer.LegalName);
-            Field("Contact legal name", producer.ContactLegalName);
-            Field("Address", Format(producer.Address));
-            Field("Custodian of records", producer.CustodianName);
-            Field("Custodian title", producer.CustodianTitle);
-            Field("Custodian address", Format(producer.CustodianAddress));
-        }
-
-        var production = record.Production;
-        Heading("Production");
-        Field("Title", production.Title);
-        Field("Identifier", production.Identifier);
-        Field("Date of original production", Date(production.OriginalDate));
-        Field("Location", production.Location);
-        Field("URLs", production.Urls);
-
-        var performer = record.Performer;
-        Heading("Performer");
-        Field("First legal name", performer.NoFirstName ? "No first name" : performer.FirstName);
-        Field("Middle name", performer.MiddleName);
-        Field("Last legal name", performer.LastName);
-        Field("Stage name", performer.StageName);
-        Field("Every other name used", performer.OtherNames);
-        Field("Date of birth", Date(performer.DateOfBirth));
-        Field("Home address", Format(performer.Address));
-        Field("Social media", performer.SocialAccounts
-            .Select(s => string.Join(", ", new[] { s.Platform, s.Account, s.Url }.Where(v => v.Length > 0))).ToList());
-
-        Heading("Identity document");
-        Field("Type", performer.IdType switch
-        {
-            IdType.Passport => "Passport",
-            IdType.DriverLicense => "Driver license",
-            _ => "National ID card",
-        });
-        Field("Number", performer.IdNumber);
-        Field("Issuing country", performer.IdCountry);
-        Field("Expiry date", Date(performer.IdExpiry));
-
-        Heading("Data handling statement, accepted by the performer");
-        foreach (var paragraph in record.DataHandling)
-        {
-            Paragraph(paragraph);
-        }
-
-        Heading("Attestation, certified by the performer");
-        foreach (var statement in record.Attestation)
-        {
-            Paragraph("• " + statement);
-        }
-
-        Paragraph($"Statement version: {record.StatementVersion}");
+        Sections(RecordContent.Details(record));
+        Sections(RecordContent.Agreements(record));
+        Addendum(record.Addendum);
         Signature(record, signature);
 
         Photos(photos);
         Space(2 * Leading);
         Paragraph($"Generated {Time(record.SignedUtc)}");
+    }
+
+    private void Sections(IEnumerable<RecordSection> sections)
+    {
+        foreach (var section in sections)
+        {
+            Heading(section.Heading);
+            foreach (var field in section.Fields)
+            {
+                Field(field.Label, field.Values);
+            }
+
+            foreach (var paragraph in section.Paragraphs)
+            {
+                Paragraph(paragraph);
+            }
+        }
+    }
+
+    /// <summary>The performer's own text, above the signature that covers it, keeping their line breaks.</summary>
+    private void Addendum(string text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        Heading(RecordContent.AddendumHeading);
+        foreach (var line in text.Split('\n'))
+        {
+            if (line.Length > 0)
+            {
+                Paragraph(line);
+            }
+            else
+            {
+                Space(Leading);
+                _y -= Leading;
+            }
+        }
     }
 
     private void Header(string link)
@@ -165,7 +152,7 @@ public sealed class RecordPdf
         var height = SignatureWidth * signature.Height / signature.Width;
         // The signature stays together with the name and time beneath it.
         Space(height + (5 * Leading));
-        Heading("Performer signature");
+        Heading(RecordContent.SignatureHeading);
         _y -= height + Gap;
         Page.DrawImage(
             PdfImage.FromGray(signature.Width, signature.Height, signature.Pixels, CompressionLevel.Optimal),
@@ -188,9 +175,9 @@ public sealed class RecordPdf
         var blockHeight = (_y - Margin - (2 * Leading) - Gap) / 2;
         var shown = new[]
         {
-            (Kind: DocumentKind.IdFront, Caption: "ID front"),
-            (Kind: DocumentKind.IdBack, Caption: "ID back"),
-            (Kind: DocumentKind.Face, Caption: "Face with ID"),
+            (Kind: DocumentKind.IdFront, Caption: RecordContent.PhotoCaption(ImageKind.IdFront)),
+            (Kind: DocumentKind.IdBack, Caption: RecordContent.PhotoCaption(ImageKind.IdBack)),
+            (Kind: DocumentKind.Face, Caption: RecordContent.PhotoCaption(ImageKind.Face)),
         }.Where(photo => photos.ContainsKey(photo.Kind)).ToList();
         var top = _y;
         for (var i = 0; i < shown.Count; i++)
@@ -244,12 +231,9 @@ public sealed class RecordPdf
         }
     }
 
-    private void Field(string label, string value) => Field(label, new[] { value });
-
     private void Field(string label, IReadOnlyList<string> values)
     {
-        var lines = values.Where(v => v.Length > 0).SelectMany(v => Wrap(v, PdfFonts.Regular, Body, ContentWidth - LabelWidth))
-            .DefaultIfEmpty("None").ToList();
+        var lines = values.SelectMany(v => Wrap(v, PdfFonts.Regular, Body, ContentWidth - LabelWidth)).ToList();
         var labels = Wrap(label, PdfFonts.Bold, Body, LabelWidth - 8);
         for (var i = 0; i < Math.Max(lines.Count, labels.Count); i++)
         {
@@ -330,11 +314,6 @@ public sealed class RecordPdf
 
         return document.Build();
     }
-
-    private static string Format(Address a) =>
-        string.Join(", ", new[] { a.Line1, a.Line2, a.City, a.Region, a.PostalCode, a.Country }.Where(part => part.Length > 0));
-
-    private static string Date(DateOnly? date) => date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "";
 
     private static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd HH:mm:ss 'UTC'", CultureInfo.InvariantCulture);
 }

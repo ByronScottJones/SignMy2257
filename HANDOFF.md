@@ -2,12 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-28T13:59:35Z
-- In flight: none. H-18 (review the document before signing) is next.
-- Verified 2026-11-27 on macOS arm64:
+- Updated: 2026-11-28T14:10:25Z
+- In flight: none. H-2 (retention, deletion, and ZIP download) is next.
+- Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
     image processing and PDF layout.
-  - Tests: 104 unit and 267 integration tests passed.
+  - Tests: 111 unit and 279 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -19,7 +19,9 @@
     checks, locked signature box, and a submission; saving photos, applying them
     to a form, and the performer record list; the contact grid (edit, save,
     confirmed delete, and its stacked layout in a window about 400 pixels wide); and the
-    redirect to the moved security page.
+    redirect to the moved security page; and, in light mode at that width, the
+    details form, review page, going back with details kept, addendum, drawn
+    signature, and submission. No PDF holding an addendum was inspected visually.
 - CI has not run: no branch has been pushed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -27,12 +29,12 @@
 
 ## Resume here
 
-The next step is H-18, once its two decisions are answered. The owner asked for
-the branches to be pushed; the agent's permission check blocked it, so run
+The next step is H-2. It deletes records permanently, so consider pushing the
+branches first. The agent's permission check blocked a push, so run
 `git push -u --all origin`. A pull request into `main` would then run CI.
 
 ```bash
-git switch feature/profile-delete-confirm
+git switch feature/review-before-signing
 dotnet test SignMy2257.slnx
 ```
 
@@ -50,7 +52,7 @@ dotnet run --project src/SignMy2257.Web
 ## In progress
 
 None. Branches are stacked and unpublished: each contains the ones before it,
-from `docs/engineering-spec` to `feature/profile-delete-confirm`. The latter contains
+from `docs/engineering-spec` to `feature/review-before-signing`. The latter contains
 all completed work.
 
 ## Outstanding work
@@ -59,11 +61,10 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-18 | Review before signing: collect everything but the signature, show the document with an optional performer addendum and the signature box, and generate the PDF on submit. This replaces signing on the data form, so REQ-PERF-8, REQ-SIG-4, REQ-SIG-5, REQ-PDF-3, and section 5 need updating when built | Requested by the owner: performers cannot read what they sign until it is a PDF | REQ-PERF-12 and REQ-PERF-13 verified | The two H-18 decisions below | 2026-11-28T13:59:07Z |
 | H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
 | H-7 | Verify the foundation: amd64 container build, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC on Linux and from real phones | Not yet run | CI passes and the manual checks are recorded | Pushing, for CI | 2026-11-27T18:16:19Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
-| H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda (H-18); then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
+| H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
@@ -80,14 +81,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-| Question | Options | Recommendation | Updated |
-| --- | --- | --- | --- |
-| What validation applies to the addendum (H-18)? | A length limit and allowed content | Optional, up to 2,000 characters, line breaks allowed, only characters the record font can print, as for other fields | 2026-11-28T13:59:07Z |
-| What does the document shown before signing look like (H-18)? | A page in the browser built from the same content as the PDF; draft PDF pages | A browser page: readable on phones, with the same wording and images in the same order, though line and page breaks differ | 2026-11-28T13:59:07Z |
+None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-27T22:55:34Z.
+Updated: 2026-11-28T14:10:25Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -135,18 +133,21 @@ Updated: 2026-11-27T22:55:34Z.
   checked.
 - Passkeys have not been tried since the security page moved to
   `/profile/security`.
+- `LICENSE` holds the MIT text under the prototype's heading, which names an FBI
+  form, and names no copyright holder; GitHub does not recognize it as MIT.
+- Unsigned details are held for up to 24 hours after the last `Continue`; hourly
+  cleanup removes them.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T13:59:35Z.
+Updated: 2026-11-28T14:10:25Z.
 
-- The owner pushes, or asks for a push. This work exists only in the local
-  repository until it is pushed.
-- The GitHub repository was made private on 2026-11-28 at the owner's request. It
-  had been public when checked that day, so earlier `main` history may have been
-  copied. The owner accepts the commit email address (confirmed 2026-11-27).
+- The owner pushes, or asks for a push. Only `main` is on GitHub; the rebuilt
+  application exists only in the local repository.
+- The GitHub repository is public by the owner's decision (2026-11-28, MIT
+  licensed). The owner accepts the commit email address (confirmed 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
   Git). Deployment secrets are read from files in `secrets/` (ignored by Git).
 - The official domain is `signmy2257.com`; deploy with

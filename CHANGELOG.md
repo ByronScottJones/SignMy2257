@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/review-before-signing: review the record before signing
+
+- Written: 2026-11-28T14:10:25Z
+- Branch: `feature/review-before-signing`, base `feature/profile-delete-confirm`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Split signing into a details step and a review step that shows the whole record
+  - Added an optional performer addendum, printed above the signature and shown to the producer
+  - Drew the review page and the PDF from the same content
+  - Kept unsigned details encrypted, per browser, for up to 24 hours
+  - Migration `AddStagedDetails`
+- Spec and docs: REQ-PERF-8, REQ-PERF-13, REQ-SIG-4, REQ-SIG-5, REQ-PDF-3, D-31, D-32, routes, entities, validation, submission behavior; `HANDOFF.md` H-18 and its decisions removed
+- Verification: 111 unit and 279 integration tests passed; whitespace formatting, Markdown lint, and a script syntax check passed. Chrome desktop in a window about 400 pixels wide, light mode: both steps, going back, and submission. Not run: a visual check of a PDF with an addendum, a phone, other browsers, screen reader
+- Notes: the storage request now says the browser key also links entered details. The statement wording is unchanged
+
 ## feature/profile-delete-confirm: specify review before signing
 
 - Written: 2026-11-28T13:59:07Z
