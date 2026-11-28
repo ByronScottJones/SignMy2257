@@ -34,6 +34,17 @@
         {
             <p>This production is archived. Archiving does not stop the deletion date.</p>
         }
+        @if (production.CanDelete)
+        {
+            if (production.Archived)
+            {
+                <p><a href="productions/@production.Id/delete">Delete this production now</a></p>
+            }
+            else
+            {
+                <p>To delete this production now, archive it first.</p>
+            }
+        }
     }
     <Errors Items="errors" />
     <form method="post" @formname="production" @onsubmit="SaveAsync">

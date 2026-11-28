@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/manual-deletion: delete records on request
+
+- Written: 2026-11-28T18:17:19Z
+- Branch: `feature/manual-deletion`, base `feature/records-zip`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let primary owners and administrators delete a performer's records or an archived production
+  - Confirmed each deletion with a random 6-character code
+  - Added administrator pages that list productions without performer data
+  - Recorded the owner's company closing decisions
+- Spec and docs: REQ-DATA-7, D-37 to D-39, routes, the confirmation code, retention behavior; `HANDOFF.md`
+- Verification: 121 unit and 302 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check
+- Notes: automatic deletion, account deletion, and company closing are not built
+
 ## feature/records-zip: download a production's records
 
 - Written: 2026-11-28T18:10:49Z

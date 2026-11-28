@@ -1,0 +1,71 @@
+@page "/admin/productions/{ProductionId:guid}"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject DeletionService Deletions
+@inject NavigationManager Navigation
+
+<PageTitle>Production</PageTitle>
+@if (production is not null)
+{
+    <h1>@production.Title</h1>
+    <p><a href="admin/productions">All productions</a></p>
+    <p>@production.Company. Performer names and records are not shown to administrators.</p>
+    @if (Deleted == true)
+    {
+        <div class="notice" role="status"><p>Deleted.</p></div>
+    }
+    @if (participations.Count == 0)
+    {
+        <p class="card">No performers.</p>
+    }
+    else
+    {
+        <div class="card table">
+            <table>
+                <caption>Dates are UTC</caption>
+                <thead>
+                    <tr><th scope="col">Performer ID</th><th scope="col">State</th><th scope="col">Added</th><th scope="col">Completed forms</th><th scope="col">Actions</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in participations)
+                    {
+                        <tr>
+                            <td><code>@item.Id</code></td>
+                            <td><span class="tag">@item.State</span></td>
+                            <td>@item.CreatedUtc.ToString("yyyy-MM-dd")</td>
+                            <td>@item.Records</td>
+                            <td><a href="admin/productions/@ProductionId/performers/@item.Id/delete" aria-label="Delete performer @item.Id">Delete</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    if (production.Archived)
+    {
+        <p><a class="button secondary" href="admin/productions/@ProductionId/delete">Delete this production</a></p>
+    }
+    else
+    {
+        <p>A production can be deleted once its producer has archived it.</p>
+    }
+}
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private bool? Deleted { get; set; }
+    private AdminProduction? production;
+    private IReadOnlyList<AdminParticipation> participations = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        production = (await Deletions.ProductionsAsync(HttpContext.RequestAborted)).SingleOrDefault(p => p.Id == ProductionId);
+        if (production is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        participations = await Deletions.ParticipationsAsync(ProductionId, HttpContext.RequestAborted);
+    }
+}

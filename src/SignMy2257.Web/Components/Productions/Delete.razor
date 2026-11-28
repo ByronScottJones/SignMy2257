@@ -1,0 +1,10 @@
+@page "/productions/{ProductionId:guid}/delete"
+@page "/productions/{ProductionId:guid}/performers/{ParticipationId:guid}/delete"
+@attribute [Authorize]
+
+<DeletionForm ProductionId="ProductionId" ParticipationId="ParticipationId" />
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [Parameter] public Guid? ParticipationId { get; set; }
+}

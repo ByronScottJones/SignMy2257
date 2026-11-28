@@ -16,7 +16,11 @@ public sealed record ProductionView(
     bool CanEdit,
     bool Archived,
     DateTime DeletionDueUtc,
-    ProductionDetails Details);
+    ProductionDetails Details)
+{
+    /// <summary>The user owns the primary producer, so may delete the production and its records.</summary>
+    public bool CanDelete { get; init; }
+}
 
 /// <summary>Every method takes the signed-in user and authorizes through company membership (REQ-SEC-1).</summary>
 public sealed class ProductionService(
@@ -59,7 +63,12 @@ public sealed class ProductionService(
             roles.Contains(ProducerRole.Primary),
             production.ArchivedUtc is not null,
             Due(production),
-            await DetailsAsync(production, cancellationToken).ConfigureAwait(false));
+            await DetailsAsync(production, cancellationToken).ConfigureAwait(false))
+        {
+            CanDelete = await db.OrgMembers
+                .AnyAsync(m => m.OrgId == primary && m.UserId == userId && m.Role == OrgRole.Owner, cancellationToken)
+                .ConfigureAwait(false),
+        };
     }
 
     /// <summary>Reads and decrypts a production. Callers must already have authorized the reader.</summary>

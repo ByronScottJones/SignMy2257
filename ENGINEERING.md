@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T18:10:49Z
+- Last reviewed against the code: 2026-11-28T18:17:19Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -191,7 +191,7 @@ the link instead, and existing PDFs still download.
 | REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server for at least one owner of the primary producer. A failed warning is retried daily and shown to administrators. |
 | REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer every producer a ZIP download of its records: an `index.html` with the production details and a table of every completed form, linking each version's PDF, including rejected ones. The ZIP holds no separate image or signature files; the PDFs embed them. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
 | REQ-DATA-6 | An owner of the primary producer, or an administrator, MUST be able to delete a participation or an archived production earlier, after the same statement and after typing or pasting a random 6-character alphanumeric code shown for that deletion. Other members MUST NOT. REQ-ADM-2 still applies to administrators. Archiving does not stop the retention period. |
-| REQ-DATA-7 | An owner MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated, and the company becomes read-only: no new productions or forms. After the owner has downloaded the ZIP, the company's records are removed from the database and everything in its folder except the ZIP and SQL is deleted. |
+| REQ-DATA-7 | An owner, and no one else, MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated into a folder for that company, encrypted at rest. The company becomes read-only: no new productions, forms, edits, or reviews, and unused invitation links stop working. After downloading, the owner confirms with a code as in REQ-DATA-6; only then are the company\'s records removed from the database and everything in its folder except the ZIP and SQL deleted. Until then the owner MAY cancel, and retention continues. Afterwards only the server operator has access. A command MUST restore the company from the SQL and re-import the PDFs from the ZIP, checking each against its recorded hash; separate images and signatures are not restored. Both files are deleted on the latest date any of its productions would have been deleted. |
 | REQ-DATA-8 | A person MUST be able to delete their account from the security page after re-entering their password, refused while they are the only owner of a company. Deleting an account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
@@ -259,8 +259,8 @@ days; there is no producer branding.
 | `/profile`, `/profile/saved`, `/profile/security` | The signed-in account's contact details, saved photos and details, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
+| `/admin/*` | Administrators with a second factor. `/admin/productions`, and each production beneath it, list and delete records without performer data |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
@@ -382,6 +382,7 @@ control characters. Lengths are in characters. `R` means required.
 | Social media accounts | | Up to 20; platform 1 to 50, account 1 to 100, URL optional |
 | Addendum | | 0 to 2,000 characters over any number of lines; line breaks count as one; each line trimmed; printable by the record font |
 | Signature | R | Drawn; see REQ-SIG-3 |
+| Deletion confirmation code | R | The 6 characters shown; case and surrounding space are ignored |
 
 Profile entries are trimmed and normalized like other text. An account holds at
 most 20 of each kind, and no two of a kind that match ignoring case; social links
@@ -547,6 +548,17 @@ files are not encrypted, and per record the producer's label, legal name, stage
 name, version, status, and signing time. It loads nothing external and runs no
 script. It is built and sent one record at a time, is not cached, and is available
 for archived productions. A download writes audit entries and is not an update.
+
+Manual deletion is at `/productions/{productionId}/delete` and
+`.../performers/{participationId}/delete`, and under `/admin/productions`. A
+whole production can be deleted only once archived; a performer can be deleted at
+any time, with every version of their record. The page states what will be
+removed, that it cannot be undone, the deletion date, and the legal retention
+duty, and offers owners the ZIP. The code uses letters and digits that are hard to
+confuse, is bound to the user and target for 15 minutes in a sealed ticket, and
+stays the same after a wrong entry. Rows are removed in one transaction and files
+afterwards; audit entries remain. Deletion is not an update. Administrators see
+company names, production titles, identifiers, states, counts, and dates only.
 
 The data handling statement and the attestation are versioned text in the code,
 shown on the details page and printed with their version in each record. The
@@ -755,3 +767,6 @@ be used.
 | D-34 | The records ZIP holds an index page and PDFs only | Owner decision; the PDFs embed the images | Also including the separate image files | Separate originals cannot be downloaded in bulk |
 | D-35 | Only primary owners and administrators delete records, confirming with a random code | Owner decision; deletion is permanent | Any member; typing the name | Members must ask an owner |
 | D-36 | A final deletion warning counts once one primary owner's mail server accepts it | Owner decision; one bad address cannot block deletion forever | Requiring every owner | Other owners may miss the warning |
+| D-37 | A closed company can be restored by a command from retained SQL and the ZIP | Owner decision | Keeping the encrypted files | Separate images are not restored |
+| D-38 | Closure files are encrypted at rest and deleted when the last production would have expired | Owner decision; they hold identity documents | Plain files; keeping them forever | No restore after that date |
+| D-39 | Records are removed only after the owner confirms the download | Owner decision; the server cannot tell that a file was saved | Removing when the transfer ends | An unconfirmed company stays, read-only |

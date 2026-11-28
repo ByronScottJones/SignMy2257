@@ -18,6 +18,10 @@
     {
         <div class="notice" role="status"><p>@message</p></div>
     }
+    @if (Deleted == true)
+    {
+        <div class="notice" role="status"><p>Deleted.</p></div>
+    }
     <Errors Items="errors" />
     @if (list.Items.Count == 0)
     {
@@ -64,6 +68,10 @@
                                     {
                                         <a href="productions/@ProductionId/submissions/@item.Id" aria-label="View the record of @item.Label">View record</a>
                                     }
+                                    @if (list.CanDelete)
+                                    {
+                                        <a href="productions/@ProductionId/performers/@item.Id/delete" aria-label="Delete @item.Label and their records">Delete</a>
+                                    }
                                     @if (list is { CanManage: true, Archived: false }
                                         && item.State is ParticipationState.Invited or ParticipationState.Rejected)
                                     {
@@ -95,6 +103,7 @@
 
 @code {
     [Parameter] public Guid ProductionId { get; set; }
+    [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "participations", Name = "Change")] private ChangeInput? Change { get; set; }
     [SupplyParameterFromForm(FormName = "invite-performer", Name = "Invite")] private InviteInput? Invite { get; set; }

@@ -183,7 +183,7 @@ public sealed class AccountTests : IDisposable
     }
 
     /// <summary>RFC 6238 with SHA-1, 30 second steps, and six digits.</summary>
-    private static string Totp(string base32Key)
+    internal static string Totp(string base32Key)
     {
         var bits = string.Concat(base32Key.Select(c =>
             Convert.ToString("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".IndexOf(c), 2).PadLeft(5, '0')));

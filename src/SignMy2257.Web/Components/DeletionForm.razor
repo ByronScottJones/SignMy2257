@@ -1,0 +1,131 @@
+@* The confirmation of a permanent deletion, shared by producer and administrator pages. *@
+@inject DeletionService Deletions
+@inject DeletionCodes Codes
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Delete</PageTitle>
+@if (target is not null)
+{
+    <h1>@(ParticipationId is null ? "Delete a production" : "Delete a performer's record")</h1>
+    <p><a href="@Cancel">Cancel and go back</a></p>
+    <div class="notice warning">
+        <p>
+            This permanently deletes
+            @if (ParticipationId is null)
+            {
+                <span>the production <strong>@target.ProductionTitle</strong>, its performers,</span>
+            }
+            else
+            {
+                <span>@(target.Label is null ? "performer" : "")
+                    <strong>@(target.Label ?? ParticipationId.ToString())</strong> from the production
+                    <strong>@target.ProductionTitle</strong>,</span>
+            }
+            and <strong>@target.Records completed @(target.Records == 1 ? "form" : "forms")</strong> with
+            @(target.Records == 1 ? "its" : "their") PDFs, images, and invitation links. It cannot be undone.
+            Backup copies remain until the backups expire.
+        </p>
+        <p>
+            The service would otherwise delete this on <strong>@target.DeletionDueUtc.ToString("yyyy-MM-dd")</strong>
+            (UTC) unless the production is updated. Laws can require you to keep records longer. Keeping them is
+            your responsibility.
+        </p>
+    </div>
+    @if (!Administrator)
+    {
+        <p><a class="button secondary" href="/productions/@ProductionId/records.zip" download>Download all records (ZIP)</a></p>
+    }
+    @if (!target.Allowed)
+    {
+        <p class="card">Archive the production before deleting it.</p>
+    }
+    else
+    {
+        <Errors Items="errors" />
+        <form method="post" @formname="delete" @onsubmit="DeleteAsync">
+            <AntiforgeryToken />
+            <p>To confirm, type or paste this code: <code id="deletion-code">@challenge!.Code</code></p>
+            <input type="hidden" name="Confirm.Ticket" value="@challenge.Ticket" />
+            <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" />
+            <button type="submit">Delete permanently</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid ProductionId { get; set; }
+    [Parameter] public Guid? ParticipationId { get; set; }
+    [Parameter] public bool Administrator { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "delete", Name = "Confirm")] private ConfirmInput? Confirm { get; set; }
+
+    private DeletionTarget? target;
+    private DeletionChallenge? challenge;
+    private IReadOnlyList<ValidationError> errors = [];
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    private string Cancel => Administrator ? $"admin/productions/{ProductionId}"
+        : ParticipationId is null ? $"productions/{ProductionId}"
+        : $"productions/{ProductionId}/performers";
+
+    protected override async Task OnInitializedAsync()
+    {
+        target = await Deletions.FindAsync(UserId, ProductionId, ParticipationId, Administrator, HttpContext.RequestAborted);
+        if (target is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        // A refused entry keeps the same code; an expired or foreign ticket gets a new one.
+        challenge = Codes.Read(Confirm?.Ticket, UserId, target.Id) ?? Codes.Issue(UserId, target.Id);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (target is null)
+        {
+            return;
+        }
+
+        var sent = Codes.Read(Confirm?.Ticket, UserId, target.Id);
+        if (sent is null)
+        {
+            errors = [new("Code", "The code has expired. Enter the new code.")];
+            return;
+        }
+
+        if (!DeletionCode.Matches(sent.Code, Confirm?.Code))
+        {
+            errors = [new("Code", "That is not the code. Nothing was deleted.")];
+            return;
+        }
+
+        var result = await Deletions.DeleteAsync(
+            UserId, ProductionId, ParticipationId, Administrator, HttpContext.RequestAborted);
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Navigation.NavigateTo(Administrator
+                    ? (ParticipationId is null ? "admin/productions?deleted=true" : $"admin/productions/{ProductionId}?deleted=true")
+                    : ParticipationId is null ? $"companies/{target.PrimaryOrgId}/productions?deleted=true"
+                    : $"productions/{ProductionId}/performers?deleted=true");
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                break;
+            default:
+                target = null;
+                Navigation.NotFound();
+                break;
+        }
+    }
+
+    private sealed class ConfirmInput
+    {
+        public string? Ticket { get; set; }
+        public string? Code { get; set; }
+    }
+}

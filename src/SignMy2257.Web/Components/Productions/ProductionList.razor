@@ -9,6 +9,10 @@
 {
     <h1>Productions</h1>
     <p><a href="/companies/@CompanyId">Company details</a></p>
+    @if (Deleted == true)
+    {
+        <div class="notice" role="status"><p>Deleted.</p></div>
+    }
     @if (productions.Count == 0)
     {
         <p class="card">This company has no productions yet.</p>
@@ -40,6 +44,7 @@
 
 @code {
     [Parameter] public Guid CompanyId { get; set; }
+    [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<ProductionSummary>? productions;
 

@@ -14,7 +14,11 @@ namespace SignMy2257.Infrastructure.Productions;
 public sealed record ParticipationItem(Guid Id, string Label, ParticipationState State, DateTime? LinkExpiresUtc, bool LinkExpired);
 
 public sealed record ParticipationList(
-    string ProductionTitle, bool CanManage, bool Archived, IReadOnlyList<ParticipationItem> Items);
+    string ProductionTitle, bool CanManage, bool Archived, IReadOnlyList<ParticipationItem> Items)
+{
+    /// <summary>The user may delete a performer and their records.</summary>
+    public bool CanDelete { get; init; }
+}
 
 /// <summary>The link is only ever available here: the database keeps its hash.</summary>
 public sealed record InvitationResult(Result Result, string? Link = null);
@@ -59,7 +63,10 @@ public sealed class InvitationService(
             {
                 DateTime? expires = live.TryGetValue(p.Id, out var value) ? value : null;
                 return new ParticipationItem(p.Id, Label(p), p.State, expires, expires <= now);
-            }).ToList());
+            }).ToList())
+        {
+            CanDelete = production.CanDelete,
+        };
     }
 
     /// <summary>Adds a performer to a production and returns their invitation link.</summary>

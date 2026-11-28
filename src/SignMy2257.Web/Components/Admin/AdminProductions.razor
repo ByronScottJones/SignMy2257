@@ -1,0 +1,47 @@
+@page "/admin/productions"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject DeletionService Deletions
+
+<PageTitle>All productions</PageTitle>
+<h1>All productions</h1>
+<p><a href="admin">Administration</a></p>
+@if (Deleted == true)
+{
+    <div class="notice" role="status"><p>Deleted.</p></div>
+}
+@if (productions.Count == 0)
+{
+    <p class="card">There are no productions.</p>
+}
+else
+{
+    <div class="card table">
+        <table>
+            <caption>Dates are UTC</caption>
+            <thead>
+                <tr><th scope="col">Company</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Completed forms</th><th scope="col">Deletion date</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var production in productions)
+                {
+                    <tr>
+                        <td>@production.Company</td>
+                        <td><a href="admin/productions/@production.Id">@production.Title</a></td>
+                        <td><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
+                        <td>@production.Records</td>
+                        <td>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private bool? Deleted { get; set; }
+    private IReadOnlyList<AdminProduction> productions = [];
+
+    protected override async Task OnInitializedAsync() =>
+        productions = await Deletions.ProductionsAsync(HttpContext.RequestAborted);
+}

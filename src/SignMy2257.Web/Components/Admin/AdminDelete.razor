@@ -1,0 +1,10 @@
+@page "/admin/productions/{ProductionId:guid}/delete"
+@page "/admin/productions/{ProductionId:guid}/performers/{ParticipationId:guid}/delete"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+
+<DeletionForm ProductionId="ProductionId" ParticipationId="ParticipationId" Administrator="true" />
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [Parameter] public Guid? ParticipationId { get; set; }
+}
