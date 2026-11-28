@@ -19,7 +19,10 @@ public sealed record ExportedRecord(
     Guid PdfFileId)
 {
     /// <summary>Where the PDF sits in the ZIP: identifiers and numbers only (REQ-DATA-5).</summary>
-    public string Path => string.Create(CultureInfo.InvariantCulture, $"records/{ParticipationId:D}/v{Version}.pdf");
+    public string Path => PathOf(ParticipationId, Version);
+
+    internal static string PathOf(Guid participationId, int version) =>
+        string.Create(CultureInfo.InvariantCulture, $"records/{participationId:D}/v{version}.pdf");
 
     public string Status => RejectedUtc is { } rejected ? $"Rejected {RecordExport.Date(rejected)}"
         : ReviewedUtc is { } reviewed ? $"Reviewed {RecordExport.Date(reviewed)}"
@@ -38,6 +41,9 @@ public sealed record RecordExport(
 {
     public const string IndexName = "index.html";
 
+    /// <summary>Replaces the sentence about the deletion date, when a download is made for another reason.</summary>
+    public string? Notice { get; init; }
+
     public string FileName => string.Create(
         CultureInfo.InvariantCulture, $"{ProductionId:D}_{CreatedUtc:yyyyMMdd'T'HHmmssfff'Z'}.zip");
 
@@ -46,29 +52,11 @@ public sealed record RecordExport(
     /// <summary>The page that opens from the unpacked ZIP: the production, then a table linking each PDF.</summary>
     public string Index()
     {
-        var html = new StringBuilder("""
-            <!doctype html>
-            <html lang="en">
-            <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-            <title>Performer records</title>
-            <style>
-            body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 1rem auto; max-width: 70rem; padding: 0 1rem; }
-            dt { font-weight: 600; }
-            dd { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
-            .table { overflow-x: auto; }
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #888; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-            </style>
-            </head>
-            <body>
-            <h1>Performer records</h1>
-
-            """);
+        var html = Start("Performer records");
+        var notice = Notice
+            ?? $"The service deletes this production on {Date(DeletionDueUtc)} unless it is updated.";
         html.Append(CultureInfo.InvariantCulture,
-            $"<p>Downloaded {Date(CreatedUtc)} (UTC). The service deletes this production on {Date(DeletionDueUtc)} unless it is updated. ")
+            $"<p>Downloaded {Date(CreatedUtc)} (UTC). {WebUtility.HtmlEncode(notice)} ")
             .Append("Laws can require you to keep records longer. Keeping them is your responsibility.</p>\n")
             .Append("<p>These files are not encrypted and hold identity documents. Store them securely.</p>\n");
 
@@ -122,6 +110,26 @@ public sealed record RecordExport(
 
         return html.Append("</body>\n</html>\n").ToString();
     }
+
+    /// <summary>The opening of an index page, up to and including its heading. The title is fixed text.</summary>
+    internal static StringBuilder Start(string title) => new StringBuilder("""
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+        <style>
+        body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 1rem auto; max-width: 70rem; padding: 0 1rem; }
+        dt { font-weight: 600; }
+        dd { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+        .table { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #888; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+        </style>
+
+        """)
+        .Append(CultureInfo.InvariantCulture, $"<title>{title}</title>\n</head>\n<body>\n<h1>{title}</h1>\n");
 
     private static void Item(StringBuilder html, string term, string? value)
     {

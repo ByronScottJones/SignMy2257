@@ -14,6 +14,12 @@
         <div class="notice" role="status"><p>Saved.</p></div>
     }
     <Errors Items="errors" />
+    @if (closing)
+    {
+        <div class="notice warning" role="status">
+            <p>This company is marked for closure and is read-only.</p>
+        </div>
+    }
     @if (CompanyId is not null)
     {
         <p><a href="/companies/@CompanyId/productions">Productions</a></p>
@@ -24,7 +30,7 @@
     }
     <form method="post" @formname="company" @onsubmit="SaveAsync">
         <AntiforgeryToken />
-        <fieldset disabled="@(!canManage)">
+        <fieldset disabled="@(!Editable)">
             <legend>Producer</legend>
             <Field Name="LegalName" Label="Company legal name" Value="@Input!.LegalName" MaxLength="200" Errors="errors" />
             <Field Name="ContactLegalName" Label="Producer contact legal name" Value="@Input.ContactLegalName" MaxLength="200" Errors="errors" />
@@ -32,12 +38,16 @@
             <Field Name="CustodianName" Label="Custodian of records name" Value="@Input.CustodianName" MaxLength="200" Errors="errors" />
             <Field Name="CustodianTitle" Label="Custodian title" Value="@Input.CustodianTitle" MaxLength="100" Errors="errors" />
             <AddressFields Name="CustodianAddress" Legend="Custodian street address" Value="Input.CustodianAddress" Errors="errors" />
-            @if (canManage)
+            @if (Editable)
             {
                 <button type="submit">Save</button>
             }
         </fieldset>
     </form>
+    @if (CompanyId is not null && canManage)
+    {
+        <p><a href="companies/@CompanyId/close">@(closing ? "Continue or cancel the closure" : "Close this company")</a></p>
+    }
 }
 
 @code {
@@ -48,8 +58,11 @@
 
     private IReadOnlyList<ValidationError> errors = [];
     private bool canManage = true;
+    private bool closing;
     private bool ready;
     private bool saved;
+
+    private bool Editable => canManage && !closing;
 
     private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
@@ -65,7 +78,12 @@
             }
 
             canManage = CompanyAccess.CanManage(company.Role);
-            Input ??= CompanyForm.Input.From(company.Details);
+            closing = company.Closing;
+            // A disabled fieldset posts nothing, so a read-only page always shows stored values.
+            if (Input is null || !Editable)
+            {
+                Input = CompanyForm.Input.From(company.Details);
+            }
         }
 
         Input ??= new();

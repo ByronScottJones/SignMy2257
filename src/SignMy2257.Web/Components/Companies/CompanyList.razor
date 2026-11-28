@@ -5,6 +5,10 @@
 
 <PageTitle>Companies</PageTitle>
 <h1>Your producer companies</h1>
+@if (Closed == true)
+{
+    <div class="notice" role="status"><p>The company was closed.</p></div>
+}
 @if (companies.Count == 0)
 {
     <p class="card">You do not belong to a company yet.</p>
@@ -22,6 +26,7 @@ else
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private bool? Closed { get; set; }
     private IReadOnlyList<CompanySummary> companies = [];
 
     protected override async Task OnInitializedAsync() =>

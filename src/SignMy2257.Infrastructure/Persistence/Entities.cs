@@ -256,6 +256,32 @@ public sealed class DeletionWarning
     public int Failures { get; set; }
 }
 
+/// <summary>
+/// A company marked for closure. While the row exists the company is read-only; once confirmed, it records only
+/// when the kept files are deleted (REQ-DATA-7).
+/// </summary>
+public sealed class CompanyClosure
+{
+    public Guid OrgId { get; set; }
+    public Guid RequestedByUserId { get; set; }
+    public DateTime RequestedUtc { get; set; }
+
+    /// <summary>When the ZIP and SQL were written.</summary>
+    public DateTime? ReadyUtc { get; set; }
+
+    /// <summary>When an owner last received the whole ZIP.</summary>
+    public DateTime? DownloadedUtc { get; set; }
+
+    /// <summary>When the records were removed.</summary>
+    public DateTime? ConfirmedUtc { get; set; }
+
+    /// <summary>When the ZIP and SQL are deleted.</summary>
+    public DateTime ExpiresUtc { get; set; }
+
+    /// <summary>A digest of the records the files were made from.</summary>
+    public string Fingerprint { get; set; } = "";
+}
+
 public sealed class OutboxMessage
 {
     public Guid Id { get; set; }

@@ -45,6 +45,13 @@ public sealed class CommandLineTests
     }
 
     [Theory]
+    [InlineData("--restore-company")]
+    [InlineData("--restore-company=not-an-id")]
+    [InlineData("--list-closures --restore-company=2f1c1a52-9d0e-4a7a-9c57-0a4a1f5f7a11")]
+    public void Parse_BadMaintenanceArguments_ExitTwo(string arguments) =>
+        CommandLine.Parse(arguments.Split(' ')).ExitCode.Should().Be(2);
+
+    [Theory]
     [InlineData("--nonsense")]
     [InlineData("--format=xml")]
     [InlineData("--format=json")]

@@ -32,7 +32,11 @@ public sealed record Result(Outcome Outcome, IReadOnlyList<ValidationError> Erro
 
 public sealed record CompanySummary(Guid Id, string LegalName, OrgRole Role);
 
-public sealed record CompanyView(Guid Id, OrgRole Role, CompanyDetails Details);
+public sealed record CompanyView(Guid Id, OrgRole Role, CompanyDetails Details)
+{
+    /// <summary>The company is marked for closure, so nothing can be changed.</summary>
+    public bool Closing { get; init; }
+}
 
 public sealed record MemberView(Guid UserId, string Email, OrgRole Role);
 
@@ -42,6 +46,7 @@ public sealed class CompanyService(
 {
     public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(14);
     public const int InvitationsPerRecipientPerDay = 3;
+    internal const string ClosingMessage = "The company is being closed, so nothing can be changed.";
 
     public async Task<IReadOnlyList<CompanySummary>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.OrgMembers.Where(m => m.UserId == userId)
@@ -59,7 +64,10 @@ public sealed class CompanyService(
         }
 
         var org = await db.ProducerOrgs.AsNoTracking().SingleAsync(o => o.Id == orgId, cancellationToken).ConfigureAwait(false);
-        return new CompanyView(org.Id, role.Value, Details(org));
+        return new CompanyView(org.Id, role.Value, Details(org))
+        {
+            Closing = await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false),
+        };
     }
 
     /// <summary>Decrypts a company. Callers must already have authorized the reader.</summary>
@@ -121,6 +129,12 @@ public sealed class CompanyService(
             return Result.Invalid(errors);
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("LegalName", ClosingMessage);
+        }
+
         var org = await db.ProducerOrgs.SingleAsync(o => o.Id == orgId, cancellationToken).ConfigureAwait(false);
         org.LegalName = normalized.LegalName;
         org.ContactLegalName = normalized.ContactLegalName;
@@ -130,6 +144,7 @@ public sealed class CompanyService(
         org.CustodianAddressProtected = Seal(normalized.CustodianAddress, orgId, "custodian-address");
         audit.Add(userId, "company.updated", nameof(ProducerOrg), orgId);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return Result.Ok(orgId);
     }
 
@@ -170,6 +185,11 @@ public sealed class CompanyService(
         if (!Enum.IsDefined(role))
         {
             return Result.Invalid("Role", "Choose a role.");
+        }
+
+        if (await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Email", ClosingMessage);
         }
 
         var normalized = email.ToUpperInvariant();
@@ -220,7 +240,8 @@ public sealed class CompanyService(
             .ConfigureAwait(false);
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.EmailConfirmed, cancellationToken)
             .ConfigureAwait(false);
-        if (invitation is null || user?.Email is null || user.Email.ToUpperInvariant() != invitation.NormalizedEmail)
+        if (invitation is null || user?.Email is null || user.Email.ToUpperInvariant() != invitation.NormalizedEmail
+            || await db.IsClosingAsync(invitation.OrgId, cancellationToken).ConfigureAwait(false))
         {
             return Result.NotFound;
         }
@@ -244,6 +265,11 @@ public sealed class CompanyService(
         if (!CompanyAccess.CanManage(await RoleAsync(userId, orgId, cancellationToken).ConfigureAwait(false)))
         {
             return Result.NotFound;
+        }
+
+        if (await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Role", ClosingMessage);
         }
 
         if (role is { } requested && !Enum.IsDefined(requested))

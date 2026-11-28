@@ -128,7 +128,7 @@ public sealed class InvitationService(
             return null;
         }, cancellationToken);
 
-    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, or archived.</summary>
+    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, archived, or of a closing company.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
     {
         if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not var (participationId, found))
@@ -168,7 +168,9 @@ public sealed class InvitationService(
             .Join(db.Participations.Where(p =>
                     p.State == ParticipationState.Invited || p.State == ParticipationState.Rejected),
                 i => i.ParticipationId, p => p.Id, (i, p) => new { ParticipationId = p.Id, p.ProductionId })
-            .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null),
+            .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null
+                    && !db.ProductionProducers.Any(o => o.ProductionId == p.Id && o.Role == ProducerRole.Primary
+                        && db.CompanyClosures.Any(c => c.OrgId == o.OrgId))),
                 x => x.ProductionId, p => p.Id, (x, p) => new { x.ParticipationId, Production = p })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null ? null : (found.ParticipationId, found.Production);

@@ -2,14 +2,16 @@
 
 ## Status
 
-- Updated: 2026-11-28T18:31:39Z
-- In flight: H-2 (retention and deletion). Everything but company closing and
-  restore is built.
+- Updated: 2026-11-28T18:52:06Z
+- In flight: nothing. Retention, downloads, deletion, and company closing are
+  built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 121 unit and 315 integration tests passed. The ZIP download, its index
-    page, and the record, account, and warning pages have not been tried in a browser.
-    Warnings have not been sent through a real SMTP server.
+  - Tests: 121 unit and 343 integration tests passed. The ZIP downloads, their
+    index pages, and the deletion, account, closing, and warning pages have not
+    been tried in a browser. Warnings have not been sent through a real SMTP
+    server.
+  - The closure list and restore commands were run against an empty data folder.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -33,11 +35,12 @@
 
 ## Resume here
 
-The next step is H-2 company closing and restore, on a branch from
-`feature/account-deletion`. Open one pull request when H-2 is complete.
+The next step is to try the new pages in a browser (H-8), then start H-3
+(plans, email, and administration) on a branch from `feature/company-closing`,
+or from `main` once it holds that work.
 
 ```bash
-git switch feature/account-deletion
+git switch feature/company-closing
 dotnet test SignMy2257.slnx
 ```
 
@@ -57,9 +60,9 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-`feature/account-deletion` is complete and unmerged. It contains
-`feature/automatic-deletion`, `feature/manual-deletion`, `feature/records-zip`,
-and `docs/after-merge`.
+`feature/company-closing` is complete and unmerged. It contains
+`feature/account-deletion`, `feature/automatic-deletion`,
+`feature/manual-deletion`, `feature/records-zip`, and `docs/after-merge`.
 
 ## Outstanding work
 
@@ -67,21 +70,15 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-28T18:31:39Z |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, the ZIP downloads, and the deletion, account deletion, company closing, and warning pages | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T18:52:06Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | H-2 | 2026-11-27T18:16:19Z |
-| H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | H-2 | 2026-11-27T18:16:19Z |
+| H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T18:52:06Z |
+| H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
 | H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
-| H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | H-2 | 2026-11-27T18:16:19Z |
-
-### H-2 remaining steps
-
-1. Company closing and restore (REQ-DATA-7). Until then the only owner of a
-   company cannot delete their account without adding another owner.
+| H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
 ## Decisions needed
 
@@ -89,7 +86,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T18:31:39Z.
+Updated: 2026-11-28T18:52:06Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
@@ -140,6 +137,15 @@ Updated: 2026-11-28T18:31:39Z.
   cleanup removes them.
 - After an account is deleted, another signed-in browser lasts up to 5 minutes,
   and a form it submits then can fail with an error.
+- Preparing a closure builds the whole ZIP while the owner waits; large
+  companies may exceed a proxy timeout. This is unmeasured.
+- Closure files keep what an administrator or retention deletes after they were
+  made, until the owner cancels or the files expire. A confirmation is refused.
+- A closed company's files cannot be read by the operator without restoring it.
+- Restore is tested on the current schema only; a later migration adding a
+  required column would need old restore scripts handled by hand.
+- Daily backups copy closure folders too, so removed records stay in backups for
+  up to 14 days.
 - Deletion depends on email: with SMTP broken, expired productions are kept
   until a final warning is delivered.
 - The administrator production list shows every production, with no search or

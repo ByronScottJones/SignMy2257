@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/company-closing: close and restore a company
+
+- Written: 2026-11-28T18:52:06Z
+- Branch: `feature/company-closing`, base `feature/account-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let an owner mark a company for closure, making it read-only, with cancellation
+  - Wrote an encrypted ZIP and restore SQL, and removed the records only after a download and a typed code
+  - Added `--list-closures` and `--restore-company`, deletion of closure files on expiry, and closure folders in backups
+  - Migration `AddCompanyClosures`
+- Spec and docs: company closing behavior, command line, layout, entity, routes; `README.md`, `HANDOFF.md`
+- Verification: 121 unit and 343 integration tests passed, including restore and damaged-file cases; the two commands ran against an empty data folder; whitespace formatting and Markdown lint passed. Not run: a browser check, a restore in a container, a large company
+- Notes: completes the retention and deletion work
+
 ## feature/account-deletion: delete an account
 
 - Written: 2026-11-28T18:31:39Z

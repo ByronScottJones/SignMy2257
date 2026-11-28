@@ -1,6 +1,7 @@
 @page "/companies/{CompanyId:guid}/productions"
 @attribute [Authorize]
 @inject ProductionService Productions
+@inject CompanyService Companies
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
@@ -39,7 +40,14 @@
         </table>
         </div>
     }
-    <p><a class="button" href="/companies/@CompanyId/productions/new">Create a production</a></p>
+    @if (closing)
+    {
+        <p class="card">This company is marked for closure, so no production can be added or changed.</p>
+    }
+    else
+    {
+        <p><a class="button" href="/companies/@CompanyId/productions/new">Create a production</a></p>
+    }
 }
 
 @code {
@@ -47,11 +55,13 @@
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<ProductionSummary>? productions;
+    private bool closing;
 
     protected override async Task OnInitializedAsync()
     {
-        productions = await Productions.ListAsync(
-            Guid.Parse(Users.GetUserId(HttpContext.User)!), CompanyId, HttpContext.RequestAborted);
+        var userId = Guid.Parse(Users.GetUserId(HttpContext.User)!);
+        closing = await Companies.GetAsync(userId, CompanyId, HttpContext.RequestAborted) is { Closing: true };
+        productions = await Productions.ListAsync(userId, CompanyId, HttpContext.RequestAborted);
         if (productions is null)
         {
             Navigation.NotFound();

@@ -14,6 +14,10 @@ public sealed class EnvelopeCipher
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private const int HeaderSize = 3 + NonceSize + TagSize + KeySize + NonceSize + TagSize;
+
+    /// <summary>How much longer an encrypted value is than its content.</summary>
+    public const int Overhead = HeaderSize;
+
     private static readonly byte[] Magic = "SM1"u8.ToArray();
     private readonly byte[] _masterKey;
 

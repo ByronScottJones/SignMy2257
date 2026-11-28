@@ -27,6 +27,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
     public DbSet<DeletionWarning> DeletionWarnings => Set<DeletionWarning>();
+    public DbSet<CompanyClosure> CompanyClosures => Set<CompanyClosure>();
+
+    /// <summary>True while the company is marked for closure.</summary>
+    public Task<bool> IsClosingAsync(Guid orgId, CancellationToken cancellationToken) =>
+        CompanyClosures.AnyAsync(c => c.OrgId == orgId, cancellationToken);
+
+    /// <summary>True while the production's primary producer is marked for closure.</summary>
+    public Task<bool> IsProductionClosingAsync(Guid productionId, CancellationToken cancellationToken) =>
+        ProductionProducers.AnyAsync(
+            p => p.ProductionId == productionId && p.Role == ProducerRole.Primary
+                && CompanyClosures.Any(c => c.OrgId == p.OrgId),
+            cancellationToken);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -119,6 +131,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entry.HasIndex(e => e.UserId);
             entry.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
+        builder.Entity<CompanyClosure>().HasKey(c => c.OrgId);
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
         builder.Entity<DeletionWarning>(warning =>
         {

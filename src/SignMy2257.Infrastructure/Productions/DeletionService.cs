@@ -65,6 +65,12 @@ public sealed class DeletionService(
             return null;
         }
 
+        // Owners cannot change a company that is closing; an administrator still can.
+        if (!administrator && await db.IsClosingAsync(primary, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
         Participation? participation = null;
         if (participationId is not null)
         {

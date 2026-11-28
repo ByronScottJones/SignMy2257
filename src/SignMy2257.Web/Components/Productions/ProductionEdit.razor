@@ -15,6 +15,12 @@
     {
         <div class="notice" role="status"><p>Saved.</p></div>
     }
+    @if (production is { Closing: true })
+    {
+        <div class="notice warning" role="status">
+            <p>The company is marked for closure, so this production is read-only.</p>
+        </div>
+    }
     @if (production is not null)
     {
         <p><a class="button" href="/productions/@production.Id/performers">Performers</a></p>

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Productions;
@@ -57,12 +58,15 @@ public sealed class ImageCleanupWorker(IServiceScopeFactory scopes, ILogger<Imag
     }
 }
 
-/// <summary>Sends deletion warnings and deletes expired productions.</summary>
+/// <summary>Sends deletion warnings, deletes expired productions, and clears up closed companies.</summary>
 public sealed class RetentionWorker(IServiceScopeFactory scopes, ILogger<RetentionWorker> logger)
     : PeriodicWorker(scopes, TimeSpan.FromHours(1), logger)
 {
-    protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
-        services.GetRequiredService<RetentionService>().RunAsync(cancellationToken);
+    protected override async Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        await services.GetRequiredService<RetentionService>().RunAsync(cancellationToken).ConfigureAwait(false);
+        await services.GetRequiredService<ClosureService>().PurgeAsync(cancellationToken).ConfigureAwait(false);
+    }
 }
 
 public sealed class BackupWorker(IServiceScopeFactory scopes, ILogger<BackupWorker> logger)

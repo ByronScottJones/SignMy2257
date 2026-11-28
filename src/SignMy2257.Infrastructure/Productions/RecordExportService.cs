@@ -31,6 +31,20 @@ public sealed class RecordExportService(
             return null;
         }
 
+        var export = await LoadAsync(productionId, cancellationToken).ConfigureAwait(false);
+        audit.Add(userId, "production.downloaded", nameof(Production), productionId);
+        foreach (var record in export.Records)
+        {
+            audit.Add(userId, "pdf.downloaded", nameof(Submission), record.SubmissionId);
+        }
+
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return export;
+    }
+
+    /// <summary>What a download of the production holds. Callers must already have authorized the reader.</summary>
+    internal async Task<RecordExport> LoadAsync(Guid productionId, CancellationToken cancellationToken)
+    {
         var production = await db.Productions.AsNoTracking()
             .SingleAsync(p => p.Id == productionId, cancellationToken).ConfigureAwait(false);
         var participations = await db.Participations.AsNoTracking().Where(p => p.ProductionId == productionId)
@@ -53,13 +67,6 @@ public sealed class RecordExportService(
             .ThenBy(r => r.Version).ToList();
         var current = await invitations.CurrentAsync(production, cancellationToken).ConfigureAwait(false);
 
-        audit.Add(userId, "production.downloaded", nameof(Production), productionId);
-        foreach (var record in records)
-        {
-            audit.Add(userId, "pdf.downloaded", nameof(Submission), record.SubmissionId);
-        }
-
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return new RecordExport(
             productionId, current.Production, current.Producers,
             Retention.DeletionDueUtc(production.LastUpdateUtc, options.Value.RetentionDays),
@@ -76,23 +83,31 @@ public sealed class RecordExportService(
         using var buffer = new ForwardOnlyBuffer();
         using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
         {
-            Add(archive, RecordExport.IndexName, Encoding.UTF8.GetBytes(export.Index()),
-                CompressionLevel.Optimal, export.CreatedUtc);
-            await buffer.SendAsync(destination, cancellationToken).ConfigureAwait(false);
-            foreach (var record in export.Records)
-            {
-                var pdf = await files.ReadAsync(record.PdfFileId, cancellationToken).ConfigureAwait(false);
-                // A PDF holds compressed images, so compressing it harder gains little.
-                Add(archive, record.Path, pdf, CompressionLevel.Fastest, record.SignedUtc);
-                await buffer.SendAsync(destination, cancellationToken).ConfigureAwait(false);
-            }
+            await AddAsync(archive, "", export, () => buffer.SendAsync(destination, cancellationToken), cancellationToken)
+                .ConfigureAwait(false);
         }
 
         // Closing the archive wrote its list of entries.
         await buffer.SendAsync(destination, cancellationToken).ConfigureAwait(false);
     }
 
-    private static void Add(
+    /// <summary>Adds the production's index page and PDFs under a folder, pausing after each entry.</summary>
+    internal async Task AddAsync(
+        ZipArchive archive, string folder, RecordExport export, Func<Task> added, CancellationToken cancellationToken)
+    {
+        Add(archive, folder + RecordExport.IndexName, Encoding.UTF8.GetBytes(export.Index()),
+            CompressionLevel.Optimal, export.CreatedUtc);
+        await added().ConfigureAwait(false);
+        foreach (var record in export.Records)
+        {
+            var pdf = await files.ReadAsync(record.PdfFileId, cancellationToken).ConfigureAwait(false);
+            // A PDF holds compressed images, so compressing it harder gains little.
+            Add(archive, folder + record.Path, pdf, CompressionLevel.Fastest, record.SignedUtc);
+            await added().ConfigureAwait(false);
+        }
+    }
+
+    internal static void Add(
         ZipArchive archive, string name, byte[] content, CompressionLevel level, DateTime writtenUtc)
     {
         var entry = archive.CreateEntry(name, level);

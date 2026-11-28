@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.DataProtection;
 using SignMy2257.Core;
+using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Productions;
 
 namespace SignMy2257.Web;
@@ -59,6 +60,20 @@ public static class RecordEndpoints
                 http.Response.Headers.CacheControl = "no-store";
                 return Results.Stream(
                     body => exports.WriteAsync(export, body, http.RequestAborted), "application/zip", export.FileName);
+            }).RequireAuthorization();
+
+        app.MapGet("/companies/{companyId:guid}/closure.zip",
+            async (Guid companyId, HttpContext http, ClosureService closures) =>
+            {
+                if (await closures.PrepareDownloadAsync(UserId(http), companyId, http.RequestAborted) is not { } download)
+                {
+                    return Results.NotFound();
+                }
+
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Stream(
+                    body => closures.WriteDownloadAsync(download, body, http.RequestAborted),
+                    "application/zip", download.FileName);
             }).RequireAuthorization();
 
         var records = app.MapGroup("/productions/{productionId:guid}/submissions/{participationId:guid}")

@@ -1,0 +1,164 @@
+@page "/companies/{CompanyId:guid}/close"
+@attribute [Authorize]
+@inject ClosureService Closures
+@inject DeletionCodes Codes
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Close company</PageTitle>
+@if (status is not null)
+{
+    <h1>Close @status.Company</h1>
+    <p><a href="companies/@CompanyId">Back to company details</a></p>
+    <Errors Items="errors" />
+    @if (status.Closure is null)
+    {
+        <div class="notice warning">
+            <p>
+                Closing removes this company, its <strong>@status.Productions @(status.Productions == 1 ? "production" : "productions")</strong>
+                and <strong>@status.Records completed @(status.Records == 1 ? "form" : "forms")</strong> from your account.
+                Laws can require you to keep records longer. Keeping them is your responsibility.
+            </p>
+            <p>
+                First a ZIP of all records is prepared and the company becomes read-only: no new productions, forms,
+                edits, or reviews, and unused invitation links stop working. Nothing is removed until you have
+                downloaded the ZIP and confirmed. Until then you can cancel.
+            </p>
+        </div>
+        <form method="post" @formname="prepare-closure" @onsubmit="PrepareAsync">
+            <AntiforgeryToken />
+            <button type="submit">Prepare closure</button>
+        </form>
+    }
+    else
+    {
+        <div class="notice warning">
+            <p>This company is marked for closure and is read-only. Nothing has been removed yet.</p>
+        </div>
+        @if (status.Closure.ReadyUtc is null)
+        {
+            <p>The files are still being prepared. Reload this page. If this message remains, cancel and start again.</p>
+        }
+        else
+        {
+            <h2>1. Download your records</h2>
+            <p><a class="button secondary" href="companies/@CompanyId/closure.zip" download>Download the ZIP</a></p>
+            <p>
+                It holds an index page and the PDF of every completed form. Separate images are not included. It is
+                not encrypted and holds identity documents, so store it securely.
+            </p>
+            <h2>2. Confirm the closure</h2>
+            @if (status.Closure.DownloadedUtc is null)
+            {
+                <p><a href="companies/@CompanyId/close">Continue</a> after the download has finished.</p>
+            }
+            else
+            {
+                <p>
+                    Check that the ZIP opens. Confirming permanently removes the company and its records, and you
+                    cannot reach them again. The server operator keeps an encrypted copy until
+                    <strong>@status.Closure.ExpiresUtc.ToString("yyyy-MM-dd")</strong> (UTC), then deletes it.
+                    Backup copies remain until the backups expire.
+                </p>
+                <form method="post" @formname="confirm-closure" @onsubmit="ConfirmAsync">
+                    <AntiforgeryToken />
+                    <p>To confirm, type or paste this code: <code id="deletion-code">@challenge!.Code</code></p>
+                    <input type="hidden" name="Confirm.Ticket" value="@challenge.Ticket" />
+                    <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" />
+                    <button type="submit">Close the company permanently</button>
+                </form>
+            }
+        }
+        <form method="post" @formname="cancel-closure" @onsubmit="CancelAsync">
+            <AntiforgeryToken />
+            <button type="submit" class="secondary">Cancel the closure</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public Guid CompanyId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "confirm-closure", Name = "Confirm")] private ConfirmInput? Confirm { get; set; }
+
+    private ClosureStatus? status;
+    private DeletionChallenge? challenge;
+    private IReadOnlyList<ValidationError> errors = [];
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override async Task OnInitializedAsync()
+    {
+        status = await Closures.GetAsync(UserId, CompanyId, HttpContext.RequestAborted);
+        if (status is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        // A refused entry keeps the same code; an expired or foreign ticket gets a new one.
+        challenge = Codes.Read(Confirm?.Ticket, UserId, CompanyId) ?? Codes.Issue(UserId, CompanyId);
+    }
+
+    private async Task PrepareAsync()
+    {
+        if (status is not null)
+        {
+            Finish(await Closures.RequestAsync(UserId, CompanyId, HttpContext.RequestAborted), $"companies/{CompanyId}/close");
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (status is not null)
+        {
+            Finish(await Closures.CancelAsync(UserId, CompanyId, HttpContext.RequestAborted), $"companies/{CompanyId}/close");
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (status is null)
+        {
+            return;
+        }
+
+        var sent = Codes.Read(Confirm?.Ticket, UserId, CompanyId);
+        if (sent is null)
+        {
+            errors = [new("Code", "The code has expired. Enter the new code.")];
+            return;
+        }
+
+        if (!DeletionCode.Matches(sent.Code, Confirm?.Code))
+        {
+            errors = [new("Code", "That is not the code. Nothing was removed.")];
+            return;
+        }
+
+        Finish(await Closures.ConfirmAsync(UserId, CompanyId, HttpContext.RequestAborted), "companies?closed=true");
+    }
+
+    private void Finish(Result result, string next)
+    {
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Navigation.NavigateTo(next);
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                break;
+            default:
+                status = null;
+                Navigation.NotFound();
+                break;
+        }
+    }
+
+    private sealed class ConfirmInput
+    {
+        public string? Ticket { get; set; }
+        public string? Code { get; set; }
+    }
+}

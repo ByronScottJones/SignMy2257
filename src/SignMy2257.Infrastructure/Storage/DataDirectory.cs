@@ -15,12 +15,15 @@ public sealed class DataDirectory(string root)
     public string Keys => Path.Combine(Root, "keys");
     public string Backups => Path.Combine(Root, "backups");
 
+    /// <summary>One folder for each closed or closing company.</summary>
+    public string Closures => Path.Combine(Root, "closures");
+
     /// <summary>Creates the layout and proves the directory is writable.</summary>
     public void Prepare()
     {
         try
         {
-            foreach (var directory in new[] { Root, Files, Keys, Backups })
+            foreach (var directory in new[] { Root, Files, Keys, Backups, Closures })
             {
                 CreatePrivate(directory);
             }

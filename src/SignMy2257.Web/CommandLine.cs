@@ -8,6 +8,12 @@ namespace SignMy2257.Web;
 public sealed record CommandLine(
     int? ExitCode, string Output, string Error, string? ConfigPath, IReadOnlyList<string> HostArguments)
 {
+    /// <summary>Set to list the closed companies and exit.</summary>
+    public bool ListClosures { get; init; }
+
+    /// <summary>Set to restore this closed company and exit.</summary>
+    public Guid? RestoreCompany { get; init; }
+
     private const string Usage = "Run 'signmy2257 --help' for usage.";
 
     // Arguments consumed by the ASP.NET Core host and by the integration test host.
@@ -27,6 +33,8 @@ public sealed record CommandLine(
           -c <path>, --config=<path>   Settings file used instead of appsettings.json
           --urls=<url>                 Address to listen on
           --environment=<name>         Development or Production (default: Production)
+          --list-closures              List closed companies and exit
+          --restore-company=<id>       Restore a closed company and exit; stop the server first
           --SignMy2257:<Key>=<value>   Override one setting
 
         Environment variables:
@@ -56,7 +64,8 @@ public sealed record CommandLine(
 
     public static CommandLine Parse(IReadOnlyList<string> args)
     {
-        bool help = false, version = false, about = false;
+        bool help = false, version = false, about = false, listClosures = false;
+        Guid? restore = null;
         string? format = null, config = null;
         var host = new List<string>();
 
@@ -81,6 +90,19 @@ public sealed record CommandLine(
             else if (arg is "--about")
             {
                 about = true;
+            }
+            else if (arg is "--list-closures")
+            {
+                listClosures = true;
+            }
+            else if (name == "--restore-company")
+            {
+                if (!Guid.TryParse(Value(), out var company))
+                {
+                    return Invalid("--restore-company needs a company identifier.");
+                }
+
+                restore = company;
             }
             else if (name == "--format")
             {
@@ -131,8 +153,17 @@ public sealed record CommandLine(
             return Exit(About(format == "json"));
         }
 
+        if (listClosures && restore is not null)
+        {
+            return Invalid("Use --list-closures or --restore-company, not both.");
+        }
+
         return format is null
             ? new CommandLine(null, string.Empty, string.Empty, config, host)
+            {
+                ListClosures = listClosures,
+                RestoreCompany = restore,
+            }
             : Invalid("--format applies only to --about.");
 
         CommandLine Exit(string output) => new(0, output, string.Empty, null, []);
