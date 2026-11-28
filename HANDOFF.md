@@ -2,11 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-28T17:56:47Z
-- In flight: none. H-2 (retention, deletion, and ZIP download) is next.
+- Updated: 2026-11-28T18:10:49Z
+- In flight: H-2 (retention and deletion). The ZIP download is built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 111 unit and 287 integration tests passed.
+  - Tests: 111 unit and 293 integration tests passed. The ZIP download and its
+    index page have not been tried in a browser.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -30,11 +31,11 @@
 
 ## Resume here
 
-The next step is H-2. Start its branch from the local branch `docs/after-merge`,
-which is `main` plus this handoff, so these updates merge with H-2.
+The next step is H-2 step 2, manual deletion, on a branch from
+`feature/records-zip`.
 
 ```bash
-git switch docs/after-merge
+git switch feature/records-zip
 dotnet test SignMy2257.slnx
 ```
 
@@ -51,7 +52,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-None. All completed application work is in `main`.
+`feature/records-zip` is complete and unmerged. It contains `docs/after-merge`.
 
 ## Outstanding work
 
@@ -59,7 +60,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-27T22:15:14Z |
+| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Step 4 waits on the decisions below | 2026-11-28T18:10:49Z |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
@@ -72,18 +73,27 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ### H-2 remaining steps
 
-1. Retention warnings, deletion, and ZIP download of all records and files
-   (REQ-DATA). Deletion must remove stored files as well as rows, including a
-   performer account's saved images when the account is deleted (REQ-DATA-8);
-   account deletion is not built.
+1. Manual deletion of a participation or archived production (REQ-DATA-6):
+   primary owners and administrators, confirmed with a random 6-character code.
+   Administrator pages must show no performer data, including producer labels.
+2. Warning emails and automatic deletion (REQ-DATA-1 to REQ-DATA-4). A later
+   update cancels earlier warnings; an already overdue production still gets a
+   final warning and 7 days; failed warnings are listed on the admin page.
+3. Account deletion (REQ-DATA-8).
+4. Company closing (REQ-DATA-7).
 
 ## Decisions needed
 
-None.
+| Question | Options | Recommendation | Raised |
+| --- | --- | --- | --- |
+| How are PDFs restored after closure, when SQL restores only rows? | A command that runs the SQL and re-imports the PDFs from the ZIP; keeping the encrypted files | The command, checking each PDF against its recorded hash; folder `closed/{companyId}/` in the data directory | 2026-11-28T18:10:49Z |
+| Are the retained ZIP and SQL encrypted on the server? | Encrypted with the master key; plain | Encrypted, decrypted while downloading and restoring | 2026-11-28T18:10:49Z |
+| How long are they kept? | Until the productions would have expired; a fixed period; forever | Until the latest date any of its productions would have been deleted | 2026-11-28T18:10:49Z |
+| What counts as downloaded, and can closure be cancelled? | The owner confirms with the code; automatic when the transfer ends | The owner confirms after downloading; cancellable until then; retention continues meanwhile | 2026-11-28T18:10:49Z |
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T17:49:26Z.
+Updated: 2026-11-28T18:10:49Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.

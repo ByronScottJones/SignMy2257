@@ -82,6 +82,7 @@ public static class AppSetup
         services.AddScoped<DraftService>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
+        services.AddScoped<RecordExportService>();
         services.AddScoped<PerformerAccountService>();
         services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();

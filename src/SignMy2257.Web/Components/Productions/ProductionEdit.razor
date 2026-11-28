@@ -25,6 +25,11 @@
                 Laws can require you to keep records longer. Keeping them is your responsibility.
             </p>
         </div>
+        <p><a class="button secondary" href="/productions/@production.Id/records.zip" download>Download all records (ZIP)</a></p>
+        <p>
+            The ZIP holds an index page and the PDF of every completed form, including rejected ones. It is not
+            encrypted and holds identity documents, so store it securely.
+        </p>
         @if (production.Archived)
         {
             <p>This production is archived. Archiving does not stop the deletion date.</p>

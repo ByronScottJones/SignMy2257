@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/records-zip: download a production's records
+
+- Written: 2026-11-28T18:10:49Z
+- Branch: `feature/records-zip`, base `docs/after-merge`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added a ZIP download with an index page and every version's PDF
+  - Linked it from the production page, with a storage warning
+  - Recorded the owner's decisions on deletion, warnings, company closing, and account deletion
+- Spec and docs: REQ-DATA-4 to REQ-DATA-8, D-34 to D-36, routes, retention behavior; `HANDOFF.md` steps and open questions
+- Verification: 111 unit and 293 integration tests passed; whitespace formatting and Markdown lint passed. Not run: a browser check, opening the index from an unpacked ZIP, a large production
+- Notes: only the download is built; deletion, warnings, closing, and account deletion are specified or open
+
 ## feature/review-before-signing: keep files and the database consistent
 
 - Written: 2026-11-28T17:49:26Z

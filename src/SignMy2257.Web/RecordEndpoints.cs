@@ -48,6 +48,19 @@ public static class RecordEndpoints
                     ? File(await submissions.ReadReceiptPdfAsync(submissionId, http.RequestAborted))
                     : Results.NotFound());
 
+        app.MapGet("/productions/{productionId:guid}/records.zip",
+            async (Guid productionId, HttpContext http, RecordExportService exports) =>
+            {
+                if (await exports.PrepareAsync(UserId(http), productionId, http.RequestAborted) is not { } export)
+                {
+                    return Results.NotFound();
+                }
+
+                http.Response.Headers.CacheControl = "no-store";
+                return Results.Stream(
+                    body => exports.WriteAsync(export, body, http.RequestAborted), "application/zip", export.FileName);
+            }).RequireAuthorization();
+
         var records = app.MapGroup("/productions/{productionId:guid}/submissions/{participationId:guid}")
             .RequireAuthorization();
         records.MapGet("/pdf",

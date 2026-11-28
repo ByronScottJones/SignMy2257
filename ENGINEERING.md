@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T17:49:26Z
+- Last reviewed against the code: 2026-11-28T18:10:49Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -188,11 +188,11 @@ the link instead, and existing PDFs still download.
 | REQ-DATA-1 | A production and all its invitations, submissions, images, signatures, and PDFs MUST be deleted a configured number of days after its last update, 365 by default. |
 | REQ-DATA-2 | An update is a change to production details or co-producers, or an invitation, submission, review, rejection, or revocation. Viewing, downloading, archiving, restoring, and automatic actions are not updates. An update restarts the retention period. |
 | REQ-DATA-3 | Owners of the primary and co-producer companies MUST be emailed 30 days and 7 days before deletion, with a link to download the records. These emails are free and do not count against limits. |
-| REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server. A failed warning is retried daily and shown to administrators. |
-| REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer a ZIP download of all its records and files: every version's PDF, including rejected ones, and the separate image and signature files still stored. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
-| REQ-DATA-6 | The primary producer MUST be able to delete a participation or an archived production earlier, after the same statement and a typed confirmation. Archiving does not stop the retention period. |
-| REQ-DATA-7 | Before closing a company, the owner MUST be offered a ZIP download of all its records and files, as in REQ-DATA-5. |
-| REQ-DATA-8 | Deleting a performer account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
+| REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server for at least one owner of the primary producer. A failed warning is retried daily and shown to administrators. |
+| REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer every producer a ZIP download of its records: an `index.html` with the production details and a table of every completed form, linking each version's PDF, including rejected ones. The ZIP holds no separate image or signature files; the PDFs embed them. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
+| REQ-DATA-6 | An owner of the primary producer, or an administrator, MUST be able to delete a participation or an archived production earlier, after the same statement and after typing or pasting a random 6-character alphanumeric code shown for that deletion. Other members MUST NOT. REQ-ADM-2 still applies to administrators. Archiving does not stop the retention period. |
+| REQ-DATA-7 | An owner MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated, and the company becomes read-only: no new productions or forms. After the owner has downloaded the ZIP, the company's records are removed from the database and everything in its folder except the ZIP and SQL is deleted. |
+| REQ-DATA-8 | A person MUST be able to delete their account from the security page after re-entering their password, refused while they are the only owner of a company. Deleting an account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
 #### Retention example
@@ -259,7 +259,7 @@ days; there is no producer branding.
 | `/profile`, `/profile/saved`, `/profile/security` | The signed-in account's contact details, saved photos and details, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
 | `/admin/*` | Administrators |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
@@ -540,6 +540,14 @@ is saved, so a failed save loses no file. An hourly task removes files more than
 day old that no database row refers to, including partly written ones. It removes
 no record file when the database refers to none.
 
+`records.zip` holds `index.html` and `records/{participationId}/v{n}.pdf` for
+every submission, named `{productionId}_{yyyyMMddTHHmmssfffZ}.zip`. The index
+shows the current production and producer details, the deletion date, that the
+files are not encrypted, and per record the producer's label, legal name, stage
+name, version, status, and signing time. It loads nothing external and runs no
+script. It is built and sent one record at a time, is not cached, and is available
+for archived productions. A download writes audit entries and is not an update.
+
 The data handling statement and the attestation are versioned text in the code,
 shown on the details page and printed with their version in each record. The
 current version is a draft that has not had legal review. The data handling
@@ -744,3 +752,6 @@ be used.
 | D-31 | The review step is a web page built from the same content as the PDF | Owner decision; readable on phones | Showing draft PDF pages | Line and page breaks differ from the PDF |
 | D-32 | The repository is public, under the MIT license | Owner decision | A private repository | Documents and history are open to anyone |
 | D-33 | Unreferenced files are removed by an age-limited sweep | Files left by an interrupted change would otherwise be kept forever | A table of pending deletions | A restore with a database older than its files loses the newer files after a day |
+| D-34 | The records ZIP holds an index page and PDFs only | Owner decision; the PDFs embed the images | Also including the separate image files | Separate originals cannot be downloaded in bulk |
+| D-35 | Only primary owners and administrators delete records, confirming with a random code | Owner decision; deletion is permanent | Any member; typing the name | Members must ask an owner |
+| D-36 | A final deletion warning counts once one primary owner's mail server accepts it | Owner decision; one bad address cannot block deletion forever | Requiring every owner | Other owners may miss the warning |

@@ -257,7 +257,7 @@ public sealed class InvitationService(
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private string Label(Participation participation) =>
+    internal string Label(Participation participation) =>
         cipher.Unprotect(participation.LabelProtected, LabelContext(participation.Id));
 
     private static string LabelContext(Guid id) => $"participation:{id:D}:label";
