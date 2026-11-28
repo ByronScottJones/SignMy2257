@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-28T13:59:07Z
+- Updated: 2026-11-28T13:59:35Z
 - In flight: none. H-18 (review the document before signing) is next.
 - Verified 2026-11-27 on macOS arm64:
   - Build: no errors. A Linux arm64 publish succeeded before the last changes to
@@ -27,8 +27,9 @@
 
 ## Resume here
 
-The next step is H-18, once its two decisions are answered. Consider pushing
-the branches: that backs up the work and allows review, and a pull request into `main` runs CI. Pushing waits for the owner.
+The next step is H-18, once its two decisions are answered. The owner asked for
+the branches to be pushed; the agent's permission check blocked it, so run
+`git push -u --all origin`. A pull request into `main` would then run CI.
 
 ```bash
 git switch feature/profile-delete-confirm
@@ -83,7 +84,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | --- | --- | --- | --- |
 | What validation applies to the addendum (H-18)? | A length limit and allowed content | Optional, up to 2,000 characters, line breaks allowed, only characters the record font can print, as for other fields | 2026-11-28T13:59:07Z |
 | What does the document shown before signing look like (H-18)? | A page in the browser built from the same content as the PDF; draft PDF pages | A browser page: readable on phones, with the same wording and images in the same order, though line and page breaks differ | 2026-11-28T13:59:07Z |
-| Push the branches while the repository is public? | Make it private first; push while public | Make it private first, unless publishing is intended | 2026-11-28T13:59:07Z |
 
 ## Known issues, risks, and unverified areas
 
@@ -140,13 +140,13 @@ Updated: 2026-11-27T22:55:34Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T13:59:07Z.
+Updated: 2026-11-28T13:59:35Z.
 
-- The owner pushes, or asks for a push. Nothing has been pushed, so this work
-  exists only in the local repository.
-- The GitHub repository was public when checked on 2026-11-28, although the
-  owner described it as private on 2026-11-27, when accepting the commit email
-  address.
+- The owner pushes, or asks for a push. This work exists only in the local
+  repository until it is pushed.
+- The GitHub repository was made private on 2026-11-28 at the owner's request. It
+  had been public when checked that day, so earlier `main` history may have been
+  copied. The owner accepts the commit email address (confirmed 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
   Git). Deployment secrets are read from files in `secrets/` (ignored by Git).
 - The official domain is `signmy2257.com`; deploy with
