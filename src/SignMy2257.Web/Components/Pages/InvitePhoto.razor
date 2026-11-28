@@ -1,0 +1,255 @@
+@page "/invite/{Token}/photos/{Kind}"
+@inject UploadService Uploads
+@inject PerformerAccountService Accounts
+@inject NavigationManager Navigation
+
+<PageTitle>Photo</PageTitle>
+@if (kind is null)
+{
+    return;
+}
+
+<h1>@label</h1>
+@if (uploaded is null)
+{
+    <InvalidInvitation />
+}
+else
+{
+    <p><a href="invite/@Token" data-leave>Back to your photos</a></p>
+    @if (message is not null)
+    {
+        <div class="notice" role="status"><p>@message</p></div>
+    }
+    <Errors Items="errors" />
+    @if (image is { Mine: true })
+    {
+        @* Shown by the server after an upload with no file, and by script before one is sent or edits are left behind. *@
+        <div id="upload-saved" class="notice" role="status" tabindex="-1" hidden="@(!nothingChosen)">
+            <p data-nothing-chosen>No new file was chosen. Your earlier upload of this photo was successful, and it is saved.</p>
+            <p data-unsaved hidden>You have adjustments that are not saved. Choose <em>Save adjustments</em> to keep them; leaving discards them.</p>
+            @if (nothingChosen)
+            {
+                <p>Adjustments you had not saved on this page were not kept.</p>
+            }
+            <p>Do you want to return to your photos?</p>
+            <p class="actions">
+                <a class="button" href="invite/@Token">Yes, return to your photos</a>
+                <a class="button secondary" href="invite/@Token/photos/@kind" data-stay>No, stay on this page</a>
+            </p>
+        </div>
+    }
+    @if (savedImage is not null)
+    {
+        <form method="post" class="card" @formname="apply" @onsubmit="ApplyAsync">
+            <AntiforgeryToken />
+            <h2>Your saved photo</h2>
+            <p><img class="result" src="me/images/@kind?v=@savedImage.Sha256" alt="Saved: @label" /></p>
+            <p class="muted">A copy is added to this form only if you choose it. You can then adjust the copy.</p>
+            <button type="submit">Use my saved photo</button>
+        </form>
+    }
+    <form method="post" enctype="multipart/form-data" data-upload @formname="upload" @onsubmit="UploadAsync">
+        <AntiforgeryToken />
+        @if (image is { Mine: true })
+        {
+            <label for="photo">To replace this photo, choose a new file</label>
+        }
+        else
+        {
+            <label for="photo">Choose a photo file</label>
+        }
+        <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/heic,.heic,.heif"
+               required="@(image is not { Mine: true })" aria-describedby="photo-rules" />
+        <p id="photo-rules" class="muted">JPEG, PNG, or HEIC, at most 10 MiB, with a longer side of at least 1,000 pixels. All text must be readable.</p>
+        @if (image is { Mine: true })
+        {
+            <p class="muted">Your photo is already saved. This button is only for sending a different file, which replaces the photo and its adjustments.</p>
+            <button type="submit">Upload replacement photo</button>
+        }
+        else
+        {
+            <p class="muted">This button sends the chosen file and saves it. You can then check and adjust it.</p>
+            <button type="submit">Upload chosen file</button>
+        }
+    </form>
+    @if (image is { Mine: true })
+    {
+        <h2>Photo as it will be used</h2>
+        <p><img class="result" src="invite/@Token/photos/@kind/image?v=@image.Sha256" alt="@label, as it will be used" /></p>
+        <p class="muted">@image.Width × @image.Height pixels</p>
+        <h2>Adjust</h2>
+        <form method="post" class="editor" data-editor @formname="edit" @onsubmit="EditAsync">
+            <AntiforgeryToken />
+            <p>Drag the four corners around what you want to keep. Turn off <em>Keep a rectangle</em> to place each corner on a
+               corner of a tilted card; the card is then straightened, with the first corner at the top left.</p>
+            <div class="viewport">
+                <div class="stage" data-stage>
+                    <img src="invite/@Token/photos/@kind/image?original=true&v=@image.Sha256" alt="@label, before adjustment" draggable="false" />
+                </div>
+            </div>
+            <div class="script-only">
+                <label class="check"><input type="checkbox" data-rectangle checked /> <span>Keep a rectangle</span></label>
+                <label for="zoom">Zoom (<output data-for="zoom">100</output>%)</label>
+                <input type="range" id="zoom" data-zoom min="100" max="400" step="10" value="100" />
+            </div>
+            <label for="brightness">Brightness (<output data-for="brightness">@image.Edit.Brightness</output>)</label>
+            <input type="range" id="brightness" name="Edit.Brightness" min="-50" max="50" value="@image.Edit.Brightness" />
+            <label for="contrast">Contrast (<output data-for="contrast">@image.Edit.Contrast</output>)</label>
+            <input type="range" id="contrast" name="Edit.Contrast" min="-50" max="50" value="@image.Edit.Contrast" />
+            <details>
+                <summary>Corner positions, as percentages</summary>
+                <div class="corner-grid">
+                    @for (var i = 0; i < 4; i++)
+                    {
+                        var corner = image.Edit.Corners[i];
+                        <label>@CornerNames[i], across <input type="number" name="@($"Edit.X{i}")" min="0" max="100" step="0.01" value="@Percent(corner.X)" /></label>
+                        <label>@CornerNames[i], down <input type="number" name="@($"Edit.Y{i}")" min="0" max="100" step="0.01" value="@Percent(corner.Y)" /></label>
+                    }
+                </div>
+            </details>
+            <button type="submit">Save adjustments</button>
+            <button type="submit" name="Edit.Reset" value="true" class="secondary">Undo all adjustments</button>
+        </form>
+    }
+    else if (image is not null)
+    {
+        <p>A photo was added from another browser, so it is not shown here. Upload it again to use it.</p>
+    }
+}
+
+@code {
+    private static readonly string[] CornerNames = ["Top left", "Top right", "Bottom right", "Bottom left"];
+
+    [Parameter] public string Token { get; set; } = "";
+    [Parameter] public string Kind { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "edit", Name = "Edit")] private EditInput? Edit { get; set; }
+
+    private ImageKind? kind;
+    private string label = "";
+    private IReadOnlyList<UploadedImage>? uploaded;
+    private UploadedImage? image;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? message;
+    private string? browserKey;
+    private bool nothingChosen;
+    private Guid? accountId;
+    private SavedImageInfo? savedImage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var match = PhotoKinds.All.FirstOrDefault(p => p.Kind.ToString() == Kind);
+        if (match.Label is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        (kind, label) = (match.Kind, match.Label);
+        browserKey = UploadEndpoints.BrowserKey(HttpContext);
+        await LoadAsync();
+        accountId = PerformerEndpoints.AccountId(HttpContext.User);
+        // Nothing saved is shown unless this link works.
+        if (accountId is { } id && uploaded is not null)
+        {
+            savedImage = (await Accounts.ImagesAsync(id, HttpContext.RequestAborted)).FirstOrDefault(i => i.Kind == kind);
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        uploaded = await Uploads.ListAsync(Token, browserKey, HttpContext.RequestAborted);
+        image = uploaded?.FirstOrDefault(u => u.Kind == kind);
+    }
+
+    private async Task UploadAsync()
+    {
+        if (kind is not { } chosen || uploaded is null)
+        {
+            return;
+        }
+
+        if (HttpContext.Request.Form.Files.GetFile("photo") is not { Length: > 0 } file)
+        {
+            nothingChosen = image is { Mine: true };
+            errors = nothingChosen ? [] : [new("photo", "Choose a photo file, then upload it.")];
+            return;
+        }
+
+        Result result;
+        if (file.Length > ImageProcessor.MaxBytes)
+        {
+            result = Result.Invalid("photo", "The file is larger than 10 MiB.");
+        }
+        else
+        {
+            using var buffer = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+            browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
+            result = await Uploads.SaveAsync(Token, browserKey, chosen, buffer.ToArray(), HttpContext.RequestAborted);
+        }
+
+        await ShowAsync(result, "Photo uploaded. Check it, and adjust it if needed.");
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (kind is not { } chosen || uploaded is null || accountId is not { } id)
+        {
+            return;
+        }
+
+        browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
+        await ShowAsync(await Uploads.ApplySavedAsync(id, Token, browserKey, chosen, HttpContext.RequestAborted),
+            "Your saved photo was added. Check it, and adjust it if needed.");
+    }
+
+    private async Task EditAsync()
+    {
+        if (kind is not { } chosen || uploaded is null || Edit is null)
+        {
+            return;
+        }
+
+        var change = Edit.Reset ? new ImageEdit() : Edit.ToEdit();
+        await ShowAsync(await Uploads.EditAsync(Token, browserKey, chosen, change, HttpContext.RequestAborted), "Adjustments saved.");
+    }
+
+    private async Task ShowAsync(Result result, string success)
+    {
+        errors = result.Errors;
+        message = result.Outcome == Outcome.Ok ? success : null;
+        await LoadAsync();
+        // A missing image with a working link means it belongs to another browser or was replaced.
+        if (result.Outcome == Outcome.NotFound && uploaded is not null)
+        {
+            errors = [new("photo", "That photo changed. Upload it again.")];
+        }
+    }
+
+    private static string Percent(double fraction) =>
+        (fraction * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    private sealed class EditInput
+    {
+        public int Brightness { get; set; }
+        public int Contrast { get; set; }
+        public double X0 { get; set; }
+        public double Y0 { get; set; }
+        public double X1 { get; set; }
+        public double Y1 { get; set; }
+        public double X2 { get; set; }
+        public double Y2 { get; set; }
+        public double X3 { get; set; }
+        public double Y3 { get; set; }
+        public bool Reset { get; set; }
+
+        public ImageEdit ToEdit() => new()
+        {
+            Brightness = Brightness,
+            Contrast = Contrast,
+            Corners = [new(X0 / 100, Y0 / 100), new(X1 / 100, Y1 / 100), new(X2 / 100, Y2 / 100), new(X3 / 100, Y3 / 100)],
+        };
+    }
+}

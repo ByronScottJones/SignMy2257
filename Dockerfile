@@ -1,49 +1,21 @@
-# Multi-stage build for FBI 2257 Form Application
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG TARGETARCH
+WORKDIR /source
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/SignMy2257.Core/SignMy2257.Core.csproj src/SignMy2257.Core/
+COPY src/SignMy2257.Infrastructure/SignMy2257.Infrastructure.csproj src/SignMy2257.Infrastructure/
+COPY src/SignMy2257.Web/SignMy2257.Web.csproj src/SignMy2257.Web/
+RUN dotnet restore src/SignMy2257.Web -a "$TARGETARCH"
+COPY src/ src/
+RUN dotnet publish src/SignMy2257.Web -c Release -a "$TARGETARCH" --no-restore --self-contained false -o /app
 
-# Build Stage - Use -bookworm for ARM64 support
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
-
-# Copy project files
-COPY ["SignMy2257.csproj", "./"]
-
-# Restore dependencies
-RUN dotnet restore "SignMy2257.csproj"
-
-# Copy application source code
-COPY . .
-
-# Build the application
-RUN dotnet build "SignMy2257.csproj" -c Release -o /app/build
-
-# Publish Stage
-FROM build AS publish
-RUN dotnet publish "SignMy2257.csproj" -c Release -o /app/publish /p:UseAppHost=false
-
-# Runtime Stage - Use -bookworm for ARM64 support
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS final
-WORKDIR /app
-
-# Install curl for health checks
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
-
-# Create data directory for form storage
-RUN mkdir -p /app/data /app/logs
-
-# Copy published application
-COPY --from=publish /app/publish .
-
-# Set environment variables
-ENV ASPNETCORE_URLS=http://+:5000
-ENV ASPNETCORE_ENVIRONMENT=Production
-ENV Storage__BasePath=/app/data
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:5000/health || exit 1
-
-# Expose port
-EXPOSE 5000
-
-# Run the application
-ENTRYPOINT ["dotnet", "SignMy2257.dll"]
+RUN mkdir /data && chown "$APP_UID" /data
+COPY --from=build /app .
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    SignMy2257__DataPath=/data \
+    DOTNET_hostBuilder__reloadConfigOnChange=false
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "signmy2257.dll"]

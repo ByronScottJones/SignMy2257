@@ -1,0 +1,47 @@
+@page "/me"
+@attribute [Authorize]
+@inject PerformerAccountService Accounts
+
+<PageTitle>My records</PageTitle>
+<h1>My records</h1>
+<p>Only you can see this list. Photos and details saved for later forms are in
+   <a href="profile/saved">your profile</a>.</p>
+
+<section class="card" aria-labelledby="records">
+    <h2 id="records">Records you signed</h2>
+    @if (records.Count == 0)
+    {
+        <p>None yet. A record is listed here when you are signed in while you submit it.</p>
+    }
+    else
+    {
+        <ul class="items">
+            @foreach (var record in records)
+            {
+                <li>
+                    <span>
+                        <strong>@record.ProductionTitle</strong><br />
+                        <span class="muted">@record.Producer, signed @record.SignedUtc.ToString("yyyy-MM-dd")</span>
+                        @if (record.Rejected)
+                        {
+                            <span class="tag">Resubmission requested</span>
+                        }
+                    </span>
+                    <a href="me/records/@(record.SubmissionId)/pdf">Download PDF</a>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private IReadOnlyList<OwnRecord> records = [];
+
+    protected override async Task OnInitializedAsync() =>
+        records = await Accounts.RecordsAsync(
+            PerformerEndpoints.AccountId(HttpContext.User)
+                ?? throw new InvalidOperationException("The page requires a signed-in account."),
+            HttpContext.RequestAborted);
+}

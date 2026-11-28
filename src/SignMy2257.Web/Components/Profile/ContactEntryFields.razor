@@ -1,0 +1,33 @@
+@* The inputs for one entry; IdPrefix keeps ids unique when a page holds many forms. *@
+@if (Kind == ContactKind.SocialLink)
+{
+    <label for="@(IdPrefix)-Platform">Platform</label>
+    <input id="@(IdPrefix)-Platform" name="Platform" value="@Value.Platform" maxlength="50" required autocomplete="off" />
+    <label for="@(IdPrefix)-Value">Account name</label>
+    <input id="@(IdPrefix)-Value" name="Value" value="@Value.Value" maxlength="100" required autocomplete="off" />
+    <label for="@(IdPrefix)-Url">Web address (optional)</label>
+    <input id="@(IdPrefix)-Url" name="Url" type="url" value="@Value.Url" maxlength="2000" autocomplete="off" />
+}
+else
+{
+    <label for="@(IdPrefix)-Value">@Label</label>
+    <input id="@(IdPrefix)-Value" name="Value" type="@InputType" value="@Value.Value" maxlength="@MaxLength" required
+           autocomplete="@Autocomplete" />
+}
+
+@code {
+    [Parameter, EditorRequired] public ContactKind Kind { get; set; }
+    [Parameter, EditorRequired] public string IdPrefix { get; set; } = "";
+    [Parameter] public ContactValue Value { get; set; } = new("");
+
+    private string Label => Kind switch
+    {
+        ContactKind.Email => "Email address",
+        ContactKind.Phone => "Phone number with country code, such as +1 555 010 0100",
+        _ => "Stage name",
+    };
+
+    private string InputType => Kind switch { ContactKind.Email => "email", ContactKind.Phone => "tel", _ => "text" };
+    private string Autocomplete => Kind switch { ContactKind.Email => "email", ContactKind.Phone => "tel", _ => "off" };
+    private int MaxLength => Kind switch { ContactKind.Email => 254, ContactKind.Phone => 30, _ => 100 };
+}

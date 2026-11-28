@@ -1,0 +1,43 @@
+@page "/account/confirm"
+@inject UserManager<AppUser> Users
+@inject AdminRole Admin
+
+<PageTitle>Confirm your email</PageTitle>
+<h1>Confirm your email</h1>
+@if (confirmed)
+{
+    <div class="notice" role="status"><p>Your address is confirmed. <a href="/account/login">Sign in.</a></p></div>
+}
+else if (invalid)
+{
+    <div class="errors" role="alert"><p>This link is not valid. <a href="/account/resend">Send a new one.</a></p></div>
+}
+else
+{
+    @* Confirming needs a button press, so that mail scanners following links change nothing. *@
+    <form method="post" @formname="confirm" @onsubmit="ConfirmAsync">
+        <AntiforgeryToken />
+        <button type="submit">Confirm my email address</button>
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "user")] private string? UserId { get; set; }
+    [SupplyParameterFromQuery] private string? Code { get; set; }
+    private bool confirmed;
+    private bool invalid;
+
+    private async Task ConfirmAsync()
+    {
+        var user = UserId is null ? null : await Users.FindByIdAsync(UserId);
+        var token = AccountEmails.Decode(Code);
+        if (user is null || token is null || !(await Users.ConfirmEmailAsync(user, token)).Succeeded)
+        {
+            invalid = true;
+            return;
+        }
+
+        await Admin.EnsureAsync(user);
+        confirmed = true;
+    }
+}

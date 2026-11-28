@@ -1,0 +1,62 @@
+@page "/invite/{Token}"
+@inject InvitationService Invitations
+@inject UploadService Uploads
+
+<PageTitle>Performer record</PageTitle>
+<h1>Performer record</h1>
+@if (invitation is null)
+{
+    <InvalidInvitation />
+}
+else
+{
+    <div class="notice warning">
+        <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only. Photos that are not submitted are deleted within 24 hours.</p>
+    </div>
+    <InvitationSummary Invitation="invitation" />
+    <AuthorizeView>
+        <Authorized>
+            <p class="muted">You are signed in as @context.User.Identity?.Name. A record you submit is listed under
+                <a href="me">My records</a>, and you can use photos and details saved in <a href="profile">your profile</a>.</p>
+        </Authorized>
+        <NotAuthorized>
+            <p class="muted">No account is needed. If you have one, <a href="account/login?ReturnUrl=@Uri.EscapeDataString($"/invite/{Token}")">sign in</a>
+                to use your saved photos and details and to keep a copy of this record.</p>
+        </NotAuthorized>
+    </AuthorizeView>
+    <section class="card" aria-labelledby="photos">
+        <h2 id="photos">Step 1: your photos</h2>
+        <ul class="items photos">
+            @foreach (var (kind, label) in PhotoKinds.All)
+            {
+                var image = uploaded.FirstOrDefault(u => u.Kind == kind);
+                <li>
+                    @if (image is { Mine: true })
+                    {
+                        <img src="invite/@Token/photos/@kind/image?v=@image.Sha256" alt="Preview: @label" />
+                    }
+                    <span>
+                        <strong>@label</strong><br />
+                        <span class="muted">@(image is null ? "Not added" : image.Mine ? "Added" : "Added from another browser")</span><br />
+                        <a href="invite/@Token/photos/@kind">@(image is { Mine: true } ? "Adjust or replace" : "Add photo")</a>
+                    </span>
+                </li>
+            }
+        </ul>
+    </section>
+    <p><a class="button" href="invite/@Token/details">Step 2: your details</a></p>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private OpenInvitation? invitation;
+    private IReadOnlyList<UploadedImage> uploaded = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        invitation = await Invitations.OpenAsync(Token, HttpContext.RequestAborted);
+        uploaded = await Uploads.ListAsync(Token, UploadEndpoints.BrowserKey(HttpContext), HttpContext.RequestAborted) ?? [];
+    }
+}

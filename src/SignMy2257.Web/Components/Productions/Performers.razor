@@ -1,0 +1,164 @@
+@page "/productions/{ProductionId:guid}/performers"
+@attribute [Authorize]
+@inject InvitationService Invitations
+@inject ReviewService Reviews
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Performers</PageTitle>
+@if (list is not null)
+{
+    <h1>Performers</h1>
+    <p><a href="/productions/@ProductionId">Back to @list.ProductionTitle</a></p>
+    @if (link is not null)
+    {
+        <InvitationLink Link="@link" />
+    }
+    @if (message is not null)
+    {
+        <div class="notice" role="status"><p>@message</p></div>
+    }
+    <Errors Items="errors" />
+    @if (list.Items.Count == 0)
+    {
+        <p class="card">No performers yet.</p>
+    }
+    else
+    {
+        <form method="post" class="plain" @formname="participations" @onsubmit="ChangeAsync">
+            <AntiforgeryToken />
+            <div class="card table">
+                <table>
+                    <caption>Dates are UTC</caption>
+                    <thead>
+                        <tr><th scope="col">Performer</th><th scope="col">State</th><th scope="col">Link expires</th><th scope="col">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in list.Items)
+                        {
+                            <tr>
+                                <td>@item.Label</td>
+                                <td>
+                                    <span class="tag">@item.State</span>
+                                    @if (statuses.GetValueOrDefault(item.Id) is { Rejected: false } status && item.State == ParticipationState.Submitted)
+                                    {
+                                        <span class="tag">@(status.Reviewed ? "Reviewed" : "Not yet reviewed")</span>
+                                        @if (status.DetailsChanged)
+                                        {
+                                            <span class="tag">Details changed since signing</span>
+                                        }
+                                        @if (status.HasProblems)
+                                        {
+                                            <span class="tag">Check age or ID</span>
+                                        }
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.LinkExpiresUtc is { } expires)
+                                    {
+                                        @($"{expires:yyyy-MM-dd}{(item.LinkExpired ? " (expired)" : "")}")
+                                    }
+                                </td>
+                                <td>
+                                    @if (statuses.ContainsKey(item.Id))
+                                    {
+                                        <a href="productions/@ProductionId/submissions/@item.Id" aria-label="View the record of @item.Label">View record</a>
+                                    }
+                                    @if (list is { CanManage: true, Archived: false }
+                                        && item.State is ParticipationState.Invited or ParticipationState.Rejected)
+                                    {
+                                        <button type="submit" name="Change.Reissue" value="@item.Id" aria-label="New link for @item.Label">New link</button>
+                                        <button type="submit" name="Change.Revoke" value="@item.Id" aria-label="Revoke the link for @item.Label" class="secondary">Revoke</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    }
+    @if (list.Archived)
+    {
+        <p>This production is archived. Invitation links do not work until it is restored.</p>
+    }
+    else if (list.CanManage)
+    {
+        <h2>Invite a performer</h2>
+        <form method="post" @formname="invite-performer" @onsubmit="CreateAsync">
+            <AntiforgeryToken />
+            <Field Name="Label" Prefix="Invite" Label="Performer reference, such as a name (only your company sees it)" MaxLength="200" Errors="errors" />
+            <button type="submit">Create invitation link</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "participations", Name = "Change")] private ChangeInput? Change { get; set; }
+    [SupplyParameterFromForm(FormName = "invite-performer", Name = "Invite")] private InviteInput? Invite { get; set; }
+
+    private ParticipationList? list;
+    private IReadOnlyDictionary<Guid, RecordStatus> statuses = new Dictionary<Guid, RecordStatus>();
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? link;
+    private string? message;
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        list = await Invitations.ListAsync(UserId, ProductionId, HttpContext.RequestAborted);
+        if (list is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        statuses = await Reviews.StatusesAsync(UserId, ProductionId, HttpContext.RequestAborted);
+    }
+
+    private async Task CreateAsync() =>
+        await ShowAsync(await Invitations.CreateAsync(UserId, ProductionId, Invite?.Label ?? "", HttpContext.RequestAborted), null);
+
+    private async Task ChangeAsync()
+    {
+        if (Change?.Reissue is { } reissue)
+        {
+            await ShowAsync(await Invitations.ReissueAsync(UserId, ProductionId, reissue, HttpContext.RequestAborted), null);
+        }
+        else if (Change?.Revoke is { } revoke)
+        {
+            await ShowAsync(await Invitations.RevokeAsync(UserId, ProductionId, revoke, HttpContext.RequestAborted), "Invitation revoked.");
+        }
+    }
+
+    private async Task ShowAsync(InvitationResult outcome, string? success)
+    {
+        if (outcome.Result.Outcome == Outcome.NotFound)
+        {
+            list = null;
+            Navigation.NotFound();
+            return;
+        }
+
+        errors = outcome.Result.Errors;
+        link = outcome.Link;
+        message = outcome.Result.Outcome == Outcome.Ok ? success : null;
+        await LoadAsync();
+    }
+
+    private sealed class ChangeInput
+    {
+        public Guid? Reissue { get; set; }
+        public Guid? Revoke { get; set; }
+    }
+
+    private sealed class InviteInput
+    {
+        public string? Label { get; set; }
+    }
+}

@@ -1,0 +1,240 @@
+using Microsoft.AspNetCore.Identity;
+using SignMy2257.Core;
+
+namespace SignMy2257.Infrastructure.Persistence;
+
+public sealed class AppUser : IdentityUser<Guid>
+{
+    /// <summary>When the latest failed sign-in happened; older failures stop counting (REQ-AUTH-4).</summary>
+    public DateTime? LastAccessFailureUtc { get; set; }
+}
+
+public sealed class ProducerOrg
+{
+    public Guid Id { get; set; }
+    public required string LegalName { get; set; }
+    public required string ContactLegalName { get; set; }
+    public required string CustodianName { get; set; }
+    public required string CustodianTitle { get; set; }
+    public required string AddressProtected { get; set; }
+    public required string CustodianAddressProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public sealed class OrgMember
+{
+    public Guid OrgId { get; set; }
+    public Guid UserId { get; set; }
+    public OrgRole Role { get; set; }
+}
+
+public sealed class OrgInvitation
+{
+    public Guid Id { get; set; }
+    public Guid OrgId { get; set; }
+    public required string NormalizedEmail { get; set; }
+    public OrgRole Role { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? UsedUtc { get; set; }
+}
+
+public enum ProducerRole
+{
+    Primary = 0,
+    CoProducer = 1,
+}
+
+public sealed class Production
+{
+    public Guid Id { get; set; }
+    public required string Title { get; set; }
+    public required string Identifier { get; set; }
+    public DateOnly OriginalDate { get; set; }
+    public required string LocationProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+
+    /// <summary>The retention period counts from here (REQ-DATA-2).</summary>
+    public DateTime LastUpdateUtc { get; set; }
+
+    public DateTime? ArchivedUtc { get; set; }
+}
+
+public sealed class ProductionUrl
+{
+    public Guid ProductionId { get; set; }
+    public int Position { get; set; }
+    public required string Url { get; set; }
+}
+
+public sealed class ProductionProducer
+{
+    public Guid ProductionId { get; set; }
+    public Guid OrgId { get; set; }
+    public ProducerRole Role { get; set; }
+}
+
+public sealed class Participation
+{
+    public Guid Id { get; set; }
+    public Guid ProductionId { get; set; }
+
+    /// <summary>The producer's encrypted reference for the performer.</summary>
+    public required string LabelProtected { get; set; }
+
+    public ParticipationState State { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public sealed class Invitation
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? UsedUtc { get; set; }
+    public DateTime? RevokedUtc { get; set; }
+}
+
+/// <summary>A processed upload awaiting submission; the file is encrypted.</summary>
+public sealed class StagedImage
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public ImageKind Kind { get; set; }
+    /// <summary>The processed upload, kept so that adjustments can be redone.</summary>
+    public Guid SourceFileId { get; set; }
+
+    /// <summary>The image as adjusted: the one that is submitted.</summary>
+    public Guid FileId { get; set; }
+
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    /// <summary>The adjustments as JSON, or empty for none.</summary>
+    public string Edit { get; set; } = "";
+
+    /// <summary>Hash of the key held by the browser that uploaded the image.</summary>
+    public required string BrowserHash { get; set; }
+
+    public DateTime UploadedUtc { get; set; }
+}
+
+public sealed class Submission
+{
+    public Guid Id { get; set; }
+    public Guid ParticipationId { get; set; }
+    public int Version { get; set; }
+
+    /// <summary>The encrypted snapshot of everything shown at signing.</summary>
+    public required string SnapshotProtected { get; set; }
+
+    public DateTime SignedUtc { get; set; }
+
+    /// <summary>When a member of the primary producer marked it reviewed. This is not an approval.</summary>
+    public DateTime? ReviewedUtc { get; set; }
+
+    public Guid? ReviewedByUserId { get; set; }
+
+    /// <summary>When resubmission was requested. The record and its files are kept.</summary>
+    public DateTime? RejectedUtc { get; set; }
+
+    public Guid? RejectedByUserId { get; set; }
+    public string? RejectionReasonProtected { get; set; }
+
+    /// <summary>The performer's account, when they signed in to submit. Deleting the account clears it.</summary>
+    public Guid? PerformerUserId { get; set; }
+}
+
+/// <summary>A separate image or signature file, removed after a configured period.</summary>
+public sealed class Document
+{
+    public Guid Id { get; set; }
+    public Guid SubmissionId { get; set; }
+    public DocumentKind Kind { get; set; }
+    public Guid FileId { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+}
+
+public sealed class GeneratedPdf
+{
+    public Guid Id { get; set; }
+    public Guid SubmissionId { get; set; }
+    public Guid FileId { get; set; }
+    public required string Sha256 { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+/// <summary>An ID or face image a performer keeps for later forms; the file is encrypted.</summary>
+public sealed class SavedImage
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public ImageKind Kind { get; set; }
+    public Guid FileId { get; set; }
+    public long Size { get; set; }
+    public required string Sha256 { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+    public DateTime UploadedUtc { get; set; }
+}
+
+/// <summary>The details a performer chose to keep for later forms.</summary>
+public sealed class PerformerProfile
+{
+    public Guid UserId { get; set; }
+    public required string DetailsProtected { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+/// <summary>
+/// What a performer has entered but not yet signed, so it can be reviewed first. Only the browser that
+/// entered it may see it.
+/// </summary>
+public sealed class StagedDetails
+{
+    public Guid ParticipationId { get; set; }
+    public required string BrowserHash { get; set; }
+    public required string DataProtected { get; set; }
+    public DateTime UpdatedUtc { get; set; }
+}
+
+/// <summary>One email address, phone number, stage name, or social link of an account; encrypted.</summary>
+public sealed class ProfileEntry
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public ContactKind Kind { get; set; }
+    public required string ValueProtected { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
+public sealed class AuditEvent
+{
+    public long Id { get; set; }
+    public Guid? ActorUserId { get; set; }
+    public required string Action { get; set; }
+    public required string TargetType { get; set; }
+    public Guid TargetId { get; set; }
+    public DateTime Utc { get; set; }
+}
+
+public sealed class OutboxMessage
+{
+    public Guid Id { get; set; }
+    public required string Kind { get; set; }
+
+    /// <summary>The encrypted recipient, subject, and body; cleared once delivery ends.</summary>
+    public string? PayloadProtected { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+    public DateTime NextAttemptUtc { get; set; }
+    public int Attempts { get; set; }
+    public DateTime? SentUtc { get; set; }
+    public DateTime? FailedUtc { get; set; }
+}

@@ -1,0 +1,41 @@
+@page "/account/login-2fa"
+@inject SignInManager<AppUser> SignIn
+@inject NavigationManager Navigation
+
+<PageTitle>Enter your code</PageTitle>
+<h1>Enter your code</h1>
+<Errors Items="errors" />
+<form method="post" @formname="second-factor" @onsubmit="SubmitAsync">
+    <AntiforgeryToken />
+    <Field Name="Code" Label="Authenticator code or recovery code" Autocomplete="one-time-code" MaxLength="40" Errors="errors" />
+    <button type="submit">Continue</button>
+</form>
+
+@code {
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromForm(FormName = "second-factor")] private FormInput? Input { get; set; }
+    private List<ValidationError> errors = [];
+
+    protected override void OnInitialized() => Input ??= new();
+
+    private async Task SubmitAsync()
+    {
+        var code = (Input!.Code ?? "").Replace(" ", "");
+        // Authenticator codes are six digits; anything else is tried as a recovery code.
+        var result = code.Length == 6 && code.All(char.IsAsciiDigit)
+            ? await SignIn.TwoFactorAuthenticatorSignInAsync(code, isPersistent: false, rememberClient: false)
+            : await SignIn.TwoFactorRecoveryCodeSignInAsync(code);
+        if (!result.Succeeded)
+        {
+            errors.Add(new("Code", "That code was not accepted."));
+            return;
+        }
+
+        Navigation.NavigateTo(ReturnUrl is ['/', ..] && !ReturnUrl.StartsWith("//") && !ReturnUrl.Contains('\\') ? ReturnUrl : "/companies");
+    }
+
+    private sealed class FormInput
+    {
+        public string? Code { get; set; }
+    }
+}

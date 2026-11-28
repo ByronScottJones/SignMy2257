@@ -1,0 +1,122 @@
+@page "/profile/saved"
+@attribute [Authorize]
+@inject PerformerAccountService Accounts
+
+<PageTitle>Saved photos and details</PageTitle>
+<h1>Your profile</h1>
+<ProfileNav />
+@if (message is not null)
+{
+    <div class="notice" role="status"><p>@message</p></div>
+}
+<Errors Items="errors" />
+
+<h2>Saved photos</h2>
+<p>Keep your ID and face photos here to use on later forms. Nothing is added to a form, or shown to a producer, until you
+   choose it on that form. Saved photos stay until you delete them.</p>
+@foreach (var (kind, label) in PhotoKinds.All)
+{
+    var image = images.FirstOrDefault(i => i.Kind == kind);
+    <section class="card" aria-label="@label">
+        <h2>@label</h2>
+        @if (image is null)
+        {
+            <p class="muted">Not saved.</p>
+        }
+        else
+        {
+            <p><img class="result" src="me/images/@kind?v=@image.Sha256" alt="Saved: @label" /></p>
+            <p class="muted">@image.Width × @image.Height pixels, saved @image.UploadedUtc.ToString("yyyy-MM-dd")</p>
+        }
+        <form method="post" enctype="multipart/form-data" class="plain" @formname="@($"save-{kind}")" @onsubmit="() => SaveAsync(kind)">
+            <AntiforgeryToken />
+            <label for="photo-@kind">@(image is null ? "Choose a photo file" : "To replace this photo, choose a new file")</label>
+            <input type="file" id="photo-@kind" name="photo" accept="image/jpeg,image/png,image/heic,.heic,.heif" required />
+            <button type="submit">@(image is null ? "Save this photo" : "Replace saved photo")</button>
+        </form>
+        @if (image is not null)
+        {
+            <form method="post" class="plain" @formname="@($"delete-{kind}")" @onsubmit="() => DeleteAsync(kind)">
+                <AntiforgeryToken />
+                <button type="submit" class="secondary">Delete saved photo</button>
+            </form>
+        }
+    </section>
+}
+<p class="muted">JPEG, PNG, or HEIC, at most 10 MiB, with a longer side of at least 1,000 pixels. You can crop and adjust a copy on each form.</p>
+
+<section class="card" aria-labelledby="details">
+    <h2 id="details">Saved details</h2>
+    @if (saved is null)
+    {
+        <p>None. Tick “Save these details to my account” when you submit a form.</p>
+    }
+    else
+    {
+        <p>
+            <strong>@string.Join(" ", new[] { saved.Details.FirstName, saved.Details.MiddleName, saved.Details.LastName }.Where(n => n.Length > 0))</strong><br />
+            Stage name: @saved.Details.StageName<br />
+            <span class="muted">Saved @saved.UpdatedUtc.ToString("yyyy-MM-dd"), with your date of birth, address, ID details, other names, and social media accounts.</span>
+        </p>
+        <form method="post" class="plain" @formname="delete-details" @onsubmit="DeleteDetailsAsync">
+            <AntiforgeryToken />
+            <button type="submit" class="secondary">Delete saved details</button>
+        </form>
+    }
+</section>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private Guid userId;
+    private IReadOnlyList<SavedImageInfo> images = [];
+    private SavedDetails? saved;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = PerformerEndpoints.AccountId(HttpContext.User)
+            ?? throw new InvalidOperationException("The page requires a signed-in account.");
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        images = await Accounts.ImagesAsync(userId, HttpContext.RequestAborted);
+        saved = await Accounts.DetailsAsync(userId, HttpContext.RequestAborted);
+    }
+
+    private async Task SaveAsync(ImageKind kind)
+    {
+        if (HttpContext.Request.Form.Files.GetFile("photo") is not { Length: > 0 } file)
+        {
+            errors = [new("photo", "Choose a photo file first.")];
+            return;
+        }
+
+        if (file.Length > ImageProcessor.MaxBytes)
+        {
+            errors = [new("photo", "The file is larger than 10 MiB.")];
+            return;
+        }
+
+        using var buffer = new MemoryStream((int)file.Length);
+        await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+        var result = await Accounts.SaveImageAsync(userId, kind, buffer.ToArray(), HttpContext.RequestAborted);
+        await ShowAsync(result, "Photo saved.");
+    }
+
+    private async Task DeleteAsync(ImageKind kind) =>
+        await ShowAsync(await Accounts.DeleteImageAsync(userId, kind, HttpContext.RequestAborted), "Saved photo deleted.");
+
+    private async Task DeleteDetailsAsync() =>
+        await ShowAsync(await Accounts.DeleteDetailsAsync(userId, HttpContext.RequestAborted), "Saved details deleted.");
+
+    private async Task ShowAsync(Result result, string success)
+    {
+        errors = result.Errors;
+        message = result.Outcome == Outcome.Ok ? success : null;
+        await LoadAsync();
+    }
+}

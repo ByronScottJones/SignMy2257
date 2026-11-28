@@ -1,0 +1,149 @@
+@page "/companies/{CompanyId:guid}/productions/new"
+@page "/productions/{ProductionId:guid}"
+@attribute [Authorize]
+@inject ProductionService Productions
+@inject CompanyService Companies
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Production</PageTitle>
+@if (ready)
+{
+    <h1>@(ProductionId is null ? "Create a production" : "Production")</h1>
+    <p><a href="/companies/@companyId/productions">All productions</a></p>
+    @if (saved)
+    {
+        <div class="notice" role="status"><p>Saved.</p></div>
+    }
+    @if (production is not null)
+    {
+        <p><a class="button" href="/productions/@production.Id/performers">Performers</a></p>
+        <div class="notice warning">
+            <p>
+                This production and all its records are deleted on
+                <strong>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</strong> (UTC) unless it is updated.
+                Laws can require you to keep records longer. Keeping them is your responsibility.
+            </p>
+        </div>
+        @if (production.Archived)
+        {
+            <p>This production is archived. Archiving does not stop the deletion date.</p>
+        }
+    }
+    <Errors Items="errors" />
+    <form method="post" @formname="production" @onsubmit="SaveAsync">
+        <AntiforgeryToken />
+        <fieldset disabled="@(!Editable)">
+            <legend>Details</legend>
+            <Field Name="Title" Label="Production title" Value="@Input!.Title" MaxLength="200" Errors="errors" />
+            <Field Name="Identifier" Label="Production identifier (optional)" Value="@Input.Identifier" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="OriginalDate" Label="Date of original production (YYYY-MM-DD)" Value="@Input.OriginalDate"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+            <Field Name="Location" Label="Production location" Value="@Input.Location" MaxLength="300" Errors="errors" />
+            <label for="Urls">URLs, one per line (optional)</label>
+            <textarea id="Urls" name="Input.Urls" rows="4"
+                      aria-invalid="@(errors.Any(e => e.Field == "Urls") ? "true" : null)"
+                      aria-describedby="@(errors.Any(e => e.Field == "Urls") ? "error-Urls" : null)">@Input.Urls</textarea>
+            @if (Editable)
+            {
+                <button type="submit">Save</button>
+            }
+        </fieldset>
+    </form>
+    @if (production is { CanEdit: true })
+    {
+        <form method="post" class="plain" @formname="archive" @onsubmit="ToggleArchiveAsync">
+            <AntiforgeryToken />
+            <button type="submit" class="secondary">@(production.Archived ? "Restore production" : "Archive production")</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public Guid? CompanyId { get; set; }
+    [Parameter] public Guid? ProductionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "production")] private ProductionForm.Input? Input { get; set; }
+    [SupplyParameterFromQuery] private bool? Saved { get; set; }
+
+    private IReadOnlyList<ValidationError> errors = [];
+    private ProductionView? production;
+    private Guid companyId;
+    private bool ready;
+    private bool saved;
+
+    private bool Editable => production is null || production is { CanEdit: true, Archived: false };
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ProductionId is { } id)
+        {
+            production = await Productions.GetAsync(UserId, id, HttpContext.RequestAborted);
+            if (production is null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+
+            companyId = production.PrimaryOrgId;
+            // A disabled fieldset posts nothing, so a read-only page always shows stored values.
+            if (Input is null || !Editable)
+            {
+                Input = ProductionForm.Input.From(production.Details);
+            }
+        }
+        else
+        {
+            companyId = CompanyId!.Value;
+            if (await Companies.GetAsync(UserId, companyId, HttpContext.RequestAborted) is null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+        }
+
+        Input ??= new();
+        saved = Saved == true;
+        ready = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!ready)
+        {
+            return;
+        }
+
+        var result = ProductionId is { } id
+            ? await Productions.UpdateAsync(UserId, id, Input!.ToDetails(), HttpContext.RequestAborted)
+            : await Productions.CreateAsync(UserId, companyId, Input!.ToDetails(), HttpContext.RequestAborted);
+        Finish(result);
+    }
+
+    private async Task ToggleArchiveAsync()
+    {
+        if (ready && production is not null)
+        {
+            Finish(await Productions.SetArchivedAsync(UserId, production.Id, !production.Archived, HttpContext.RequestAborted));
+        }
+    }
+
+    private void Finish(Result result)
+    {
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Navigation.NavigateTo($"/productions/{result.Id}?saved=true");
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                saved = false;
+                break;
+            default:
+                Navigation.NotFound();
+                break;
+        }
+    }
+}

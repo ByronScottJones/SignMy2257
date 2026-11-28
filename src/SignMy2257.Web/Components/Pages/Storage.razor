@@ -1,0 +1,13 @@
+@page "/storage"
+
+<PageTitle>Cookies and storage</PageTitle>
+<h1>Cookies and storage</h1>
+@if (StorageConsent.Accepted(HttpContext))
+{
+    <p>You have accepted. You can decline now, which signs you out and removes what this site stored.</p>
+}
+<StorageRequest />
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+}

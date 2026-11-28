@@ -1,0 +1,13 @@
+@page "/error"
+@using System.Diagnostics
+
+<PageTitle>Something went wrong</PageTitle>
+<h1>Something went wrong</h1>
+<p>The action was not completed. Reference: <code>@reference</code></p>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    private string? reference;
+
+    protected override void OnInitialized() => reference = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

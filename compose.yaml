@@ -1,0 +1,61 @@
+name: signmy2257
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      SignMy2257__PublicBaseUrl: https://${SIGNMY_DOMAIN:?set SIGNMY_DOMAIN}
+      SignMy2257__MasterKeyFile: /run/secrets/master_key
+      SignMy2257__AdminEmail: ${SIGNMY_ADMIN_EMAIL:-}
+      SignMy2257__TrustedProxies: 172.30.57.0/24
+      SignMy2257__RetentionDays: ${SIGNMY_RETENTION_DAYS:-365}
+      SignMy2257__OriginalImageDays: ${SIGNMY_ORIGINAL_IMAGE_DAYS:-30}
+      SignMy2257__Smtp__Host: ${SIGNMY_SMTP_HOST:?set SIGNMY_SMTP_HOST}
+      SignMy2257__Smtp__Port: ${SIGNMY_SMTP_PORT:-587}
+      SignMy2257__Smtp__Security: ${SIGNMY_SMTP_SECURITY:-StartTls}
+      SignMy2257__Smtp__Username: ${SIGNMY_SMTP_USERNAME:-}
+      SignMy2257__Smtp__PasswordFile: /run/secrets/smtp_password
+      SignMy2257__Smtp__From: ${SIGNMY_SMTP_FROM:?set SIGNMY_SMTP_FROM}
+    secrets:
+      - master_key
+      - smtp_password
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  proxy:
+    image: caddy:2.10
+    restart: unless-stopped
+    environment:
+      SIGNMY_DOMAIN: ${SIGNMY_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  master_key:
+    file: ./secrets/master.key
+  smtp_password:
+    file: ./secrets/smtp_password

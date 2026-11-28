@@ -1,0 +1,157 @@
+@page "/invite/{Token}/details"
+@inject SubmissionService Submissions
+@inject DraftService Drafts
+@inject PerformerAccountService Accounts
+@inject ProfileService Profiles
+@inject NavigationManager Navigation
+
+<PageTitle>Your details</PageTitle>
+@if (signing is null)
+{
+    <h1>Performer record</h1>
+    <InvalidInvitation />
+}
+else
+{
+    <h1>Your details</h1>
+    <p>Step 1 of 2. Next you see the whole record and sign it.</p>
+    <p><a href="invite/@Token">Back to your photos</a></p>
+    <div class="notice warning">
+        <p>This service is still being built, and its statements have not had legal review. Use made-up details and test images only.</p>
+    </div>
+    <InvitationSummary Invitation="signing.Invitation" />
+    @if (hasSaved)
+    {
+        <p><a class="button secondary" href="invite/@Token/details?saved=true">Fill in my saved details</a></p>
+        <p class="muted">This uses details saved from an earlier record, and the stage names and social links in your profile. It
+           replaces what is in the form. Check every field.</p>
+    }
+    <Errors Items="errors" />
+    <form method="post" @formname="performer" @onsubmit="ContinueAsync" data-readiness
+          data-production-date="@signing.Invitation.Production.OriginalDate?.ToString("yyyy-MM-dd")"
+          data-countries="@string.Join(' ', Countries.All)"
+          data-photos="@string.Join(' ', signing.Images.Where(i => i.Mine).Select(i => i.Kind))"
+          data-photo-page="invite/@Token/photos">
+        <AntiforgeryToken />
+        <fieldset>
+            <legend>Your names</legend>
+            <Field Name="FirstName" Label="Legal first name" Value="@Input!.FirstName" Autocomplete="given-name" MaxLength="100" Required="false" Errors="errors" />
+            <CheckBox Name="NoFirstName" Label="I have no first name" Checked="Input.NoFirstName" />
+            <Field Name="MiddleName" Label="Middle name (optional)" Value="@Input.MiddleName" Autocomplete="additional-name" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="LastName" Label="Legal last name" Value="@Input.LastName" Autocomplete="family-name" MaxLength="100" Errors="errors" />
+            <Field Name="StageName" Label="Stage name" Value="@Input.StageName" MaxLength="100" Errors="errors" />
+            <TextArea Name="OtherNames" Label="Every other name you have used, one per line (maiden names, aliases, nicknames)" Value="@Input.OtherNames" Errors="errors" />
+            <CheckBox Name="NoOtherNames" Label="I have used no other name" Checked="Input.NoOtherNames" />
+        </fieldset>
+        <fieldset>
+            <legend>About you</legend>
+            <Field Name="DateOfBirth" Label="Date of birth (YYYY-MM-DD)" Value="@Input.DateOfBirth" Autocomplete="bday"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+            <AddressFields Name="Address" Legend="Home address" Value="Input.Address" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Identity document</legend>
+            <label for="IdType">Type of ID</label>
+            <select id="IdType" name="Input.IdType" required
+                    aria-invalid="@(errors.Any(e => e.Field == "IdType") ? "true" : null)"
+                    aria-describedby="@(errors.Any(e => e.Field == "IdType") ? "error-IdType" : null)">
+                <option value="">Choose one</option>
+                @foreach (var (value, label) in IdTypes)
+                {
+                    <option value="@value" selected="@(Input.IdType == value)">@label</option>
+                }
+            </select>
+            <Field Name="IdNumber" Label="ID number" Value="@Input.IdNumber" MaxLength="50" Errors="errors" />
+            <Field Name="IdCountry" Label="Issuing country code (two letters, such as US)" Value="@Input.IdCountry" MaxLength="2" Errors="errors" />
+            <Field Name="IdExpiry" Label="Expiry date (YYYY-MM-DD)" Value="@Input.IdExpiry"
+                   Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+        </fieldset>
+        <fieldset>
+            <legend>Social media (optional)</legend>
+            <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
+        </fieldset>
+        <div class="notice warning" data-blockers data-goal="continue" hidden>
+            <p role="status" data-blockers-summary></p>
+            <ul></ul>
+        </div>
+        <p class="muted">Continuing keeps what you entered, encrypted, for up to 24 hours so that you can review and sign it.</p>
+        <button type="submit">Continue to review</button>
+    </form>
+}
+
+@code {
+    private static readonly (string Value, string Label)[] IdTypes =
+    [
+        (nameof(IdType.Passport), "Passport"),
+        (nameof(IdType.DriverLicense), "Driver license"),
+        (nameof(IdType.NationalId), "National ID card"),
+    ];
+
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
+    [SupplyParameterFromQuery(Name = "saved")] private bool UseSaved { get; set; }
+
+    private SigningPage? signing;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? browserKey;
+    private bool hasSaved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        browserKey = UploadEndpoints.BrowserKey(HttpContext);
+        signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
+        if (PerformerEndpoints.AccountId(HttpContext.User) is { } id && signing is not null)
+        {
+            var saved = await Accounts.DetailsAsync(id, HttpContext.RequestAborted);
+            var entries = await Profiles.ListAsync(id, HttpContext.RequestAborted);
+            var stageNames = entries.Where(e => e.Kind == ContactKind.StageName).Select(e => e.Value.Value).ToList();
+            var social = entries.Where(e => e.Kind == ContactKind.SocialLink)
+                .Select(e => new SocialAccount(e.Value.Platform, e.Value.Value, e.Value.Url)).ToList();
+            hasSaved = saved is not null || stageNames.Count > 0 || social.Count > 0;
+            // They are used only when asked for, and never over what was just sent.
+            if (Input is null && UseSaved && hasSaved)
+            {
+                Input = PerformerForm.Input.From((saved?.Details ?? new PerformerDetails()).WithProfile(stageNames, social));
+            }
+        }
+
+        // Coming back from the review, the form holds what was entered.
+        if (Input is null && signing is not null
+            && await Drafts.ReadAsync(Token, browserKey, HttpContext.RequestAborted) is { } draft)
+        {
+            Input = PerformerForm.Input.From(draft.Performer);
+        }
+
+        Input ??= new();
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (signing is null)
+        {
+            return;
+        }
+
+        var performer = Input!.ToDetails().Normalized();
+        browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
+        // Kept even when something is wrong, so that leaving to add a photo loses nothing.
+        if (!await Drafts.SaveAsync(Token, browserKey, performer, HttpContext.RequestAborted))
+        {
+            signing = null;
+            return;
+        }
+
+        signing = await Submissions.PrepareAsync(Token, browserKey, HttpContext.RequestAborted);
+        if (signing is null)
+        {
+            return;
+        }
+
+        errors = Submissions.CheckDetails(signing, performer);
+        if (errors.Count == 0)
+        {
+            Navigation.NavigateTo($"invite/{Token}/review");
+        }
+    }
+}

@@ -1,0 +1,55 @@
+@page "/companies/{CompanyId:guid}/productions"
+@attribute [Authorize]
+@inject ProductionService Productions
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Productions</PageTitle>
+@if (productions is not null)
+{
+    <h1>Productions</h1>
+    <p><a href="/companies/@CompanyId">Company details</a></p>
+    @if (productions.Count == 0)
+    {
+        <p class="card">This company has no productions yet.</p>
+    }
+    else
+    {
+        <div class="card table">
+        <table>
+            <caption>Dates are UTC</caption>
+            <thead>
+                <tr><th scope="col">Title</th><th scope="col">Produced</th><th scope="col">State</th><th scope="col">Deletion date</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var production in productions)
+                {
+                    <tr>
+                        <td><a href="/productions/@production.Id">@production.Title</a></td>
+                        <td>@production.OriginalDate.ToString("yyyy-MM-dd")</td>
+                        <td><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
+                        <td>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        </div>
+    }
+    <p><a class="button" href="/companies/@CompanyId/productions/new">Create a production</a></p>
+}
+
+@code {
+    [Parameter] public Guid CompanyId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private IReadOnlyList<ProductionSummary>? productions;
+
+    protected override async Task OnInitializedAsync()
+    {
+        productions = await Productions.ListAsync(
+            Guid.Parse(Users.GetUserId(HttpContext.User)!), CompanyId, HttpContext.RequestAborted);
+        if (productions is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

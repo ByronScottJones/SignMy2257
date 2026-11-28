@@ -1,0 +1,746 @@
+# SignMy2257 engineering specification
+
+- Status: partly built. Accounts, producer companies, productions, storage,
+  security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
+- Last reviewed against the code: 2026-11-28T17:49:26Z
+- Base branch: `main`
+
+The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
+
+## 1. Overview
+
+### Purpose
+
+SignMy2257 is a free or low-cost hosted service that lets producers collect
+performer information and identity images and generate performer record forms
+for 18 U.S.C. § 2257.
+
+### Scope
+
+- Many producer companies, each with many productions.
+- Each production has one or more producer companies and any number of
+  performers.
+- Performers submit through an invitation link, with an optional account.
+- Drawn performer signatures.
+- Saved identity images that a performer account can apply to new forms.
+- PDF generation with embedded identity images and the signature.
+- Automatic deletion of inactive productions.
+- Manually recorded payments that unlock higher limits.
+- Email delivery. SMS is a possible later addition.
+
+### Non-goals
+
+- Acting as custodian of records. Each producer is the custodian for their own
+  records. The application generates forms.
+- Storing depictions. The application stores titles, identifiers, and URLs, and
+  MUST NOT accept video or other depiction uploads.
+- Compliance indexing, inspection exports, long-term archiving for legal
+  retention periods, and generating the disclosure statement placed on works.
+- Card payments or any payment processing.
+- A public REST API.
+- Automated identity or face verification.
+- Legal advice or any guarantee of compliance.
+
+### Audience
+
+Engineers and coding agents building or maintaining the service, and the owner.
+
+## 2. Requirements
+
+### Accounts and access
+
+| ID | Requirement |
+| --- | --- |
+| REQ-AUTH-1 | Users MUST register with an email address and a password of 12 to 128 characters, and MUST confirm the address before using a producer company. When no SMTP server is configured, which only development allows, accounts are created already confirmed and startup logs a warning. |
+| REQ-AUTH-2 | Users MUST be able to add, name, and remove passkeys, and sign in with them. A password remains available. |
+| REQ-AUTH-3 | Users MUST be able to reset a password by email. Responses MUST NOT reveal whether an address is registered. |
+| REQ-AUTH-4 | Five failed sign-ins, each within 15 minutes of the one before, MUST lock the account for 15 minutes. |
+| REQ-AUTH-5 | Administrators MUST use a second factor: an authenticator code or a passkey with user verification. |
+| REQ-AUTH-6 | The first administrator MUST be named by configuration. The application MUST NOT ship a default account or password. |
+| REQ-AUTH-7 | Account emails (confirmation, reset, security notices) MUST be free to everyone and MUST NOT count against any plan limit. |
+
+### User profile
+
+| ID | Requirement |
+| --- | --- |
+| REQ-PROFILE-1 | Every account, whether used to produce or to perform, MUST have a profile holding that person's own information: contact details, saved photos and details, and security settings, each reached from the profile. |
+| REQ-PROFILE-2 | A person MUST be able to add, view, change, and delete any number of email addresses, phone numbers, stage names, and social media links, up to the limits in section 4, each stored as its own encrypted record belonging to the account. Every kind MUST allow several records per account, including several social accounts on one platform and one account name on several platforms; only an exact repeat, ignoring case, is refused. Only that account may see or change them. |
+| REQ-PROFILE-3 | Profile email addresses and phone numbers MUST NOT be used to sign in or to send messages, and MUST NOT be put on records. The sign-in address stays separate. |
+| REQ-PROFILE-4 | Profile stage names and social links MAY fill a performer form, only when the performer chooses, for the performer to check before signing. |
+| REQ-PROFILE-5 | Saved entries of each kind MUST be shown in a grid with `Edit` and `Delete` for each row. Entry fields MUST NOT be repeated per entry: each kind has one form, which adds an entry, or changes the one chosen with `Edit` (`?edit={id}`) and offers `Cancel`. `Delete` MUST first ask for confirmation, naming the entry and saying it cannot be undone (`?delete={id}`), with `Cancel`; only the confirmation removes it, and sending that again is harmless. A successful change redirects, so reloading does not repeat it; a refused one keeps what was typed. In a narrow space each row MUST stack, keeping its actions visible without sideways scrolling. |
+
+### Producers and productions
+
+| ID | Requirement |
+| --- | --- |
+| REQ-ORG-1 | A user MUST be able to create a producer company and invite members. Roles are `Owner` and `Member`. Only owners manage members and company details, and a company keeps at least one owner. Member invitations are account emails (REQ-AUTH-7), work once for the invited confirmed address, expire after 14 days, and are limited to 3 per address per 24 hours. |
+| REQ-ORG-2 | A company MUST record the fields in section 4, including its custodian of records. |
+| REQ-PROD-1 | Any member of a company MUST be able to create, edit, archive, and restore its productions. An archived production cannot be edited until restored. |
+| REQ-PROD-2 | The company that creates a production is its primary producer. A production has exactly one primary producer. |
+| REQ-PROD-3 | The primary producer MUST be able to invite co-producer companies by email and remove them. |
+| REQ-PROD-4 | Co-producers have read-only access to that production's details, participations, images, and PDFs. They MUST NOT change data, invite anyone, or see other productions. |
+| REQ-PROD-5 | Each submission MUST show `Not yet reviewed` until a member of the primary producer marks it reviewed, recording the member and UTC time. The mark appears in the application, not in the PDF, and is not an approval. |
+
+### Performers
+
+| ID | Requirement |
+| --- | --- |
+| REQ-PERF-1 | The primary producer MUST be able to create one invitation per performer per production, identified by a reference only that production's producers see. A second unrevoked invitation with the same reference, ignoring case, is refused. |
+| REQ-PERF-2 | An invitation link MUST be single-use for submission, expire after 14 days, be revocable and reissuable until submitted, and contain at least 128 bits of randomness. Only a hash of the token is stored, so the link is shown once; reissuing replaces it. Links do not work while the production is archived. |
+| REQ-PERF-3 | A performer MUST be able to submit without creating an account. |
+| REQ-PERF-4 | A performer MAY create an account to prefill later submissions, save identity images (REQ-PERF-10), and download their own PDFs. They MUST see only their own data. |
+| REQ-PERF-5 | Each submission MUST be stored as a snapshot of the producer, custodian, production, and performer data shown at signing. Later edits MUST NOT change it. |
+| REQ-PERF-6 | A performer MUST NOT be able to see any other performer's data. |
+| REQ-PERF-7 | The primary producer MUST be able to reject a submission with a reason and request resubmission, which issues a new invitation. Producers do not approve submissions. Rejected submissions and their PDFs are kept, marked as rejected, until the production is deleted. |
+| REQ-PERF-8 | The signing step MUST name every producer company that can see the submission, state that co-producers added later can also see it, show the production details, and require the performer to accept a data-handling statement and an accuracy attestation and to draw a signature, recorded with a UTC time. |
+| REQ-PERF-9 | After submitting, a performer MUST be able to download their PDF from the confirmation page for 30 minutes in the same browser session, without an account. |
+| REQ-PERF-10 | A performer with a confirmed account MUST be able to upload, view, replace, and delete one saved ID front, ID back, and face image. |
+| REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
+| REQ-PERF-12 | Signing MUST take two steps. The first collects everything except the signature. The second MUST show the performer a visual representation of the final document, with their details, images, and every statement they are agreeing to, before the signature area. The performer MUST be able to go back and change anything. The final PDF is generated only when the signed second step is submitted, and MUST match what was shown. |
+| REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. An addendum is at most 2,000 characters, may hold line breaks, and only characters the record font can print. |
+
+### Signature
+
+| ID | Requirement |
+| --- | --- |
+| REQ-SIG-1 | The performer MUST draw a signature with a finger, stylus, or mouse. Typed names and uploaded signature files are not accepted. |
+| REQ-SIG-2 | The signature area MUST work on phones, offer a clear button, and state what is being signed. |
+| REQ-SIG-3 | The server MUST accept only a PNG of 600 to 2,400 by 200 to 800 pixels, at most 1,048,576 bytes, whose marked pixels span at least 100 pixels horizontally and 20 vertically. It re-encodes the image without metadata. |
+| REQ-SIG-4 | Changing the addendum or an agreement after signing MUST clear the signature, and a record whose details, photos, producer, production, or statements changed after the review page was opened MUST NOT be accepted. |
+| REQ-SIG-5 | In the browser, the performer forms MUST be checked as each field changes, showing a field's problem beneath it once the performer has changed or left it, with a list that names each unfinished item and links to it: above `Continue to review` for details and photos, and above the signature area for the statements and addendum. The signature area MUST stay disabled while its list has items. The checks cover required values, dates, age, ID expiry, country codes, ID number characters, other names, social media lines, and addendum length. The server MUST still validate everything, including rules the browser does not check, such as whether the record font can print the text. |
+
+### Images
+
+| ID | Requirement |
+| --- | --- |
+| REQ-IMG-1 | Each submission MUST include an ID front image and a face image showing the performer's face together with the front of the ID. |
+| REQ-IMG-2 | An ID back image MUST be required unless the ID type is passport. |
+| REQ-IMG-3 | Accepted formats are JPEG, PNG, and HEIC, identified by decoding the content, never by file name or declared type. |
+| REQ-IMG-4 | Each file MUST be at most 10,485,760 bytes and at least 1,000 pixels on its longer side. Decoded images MUST NOT exceed 50,000,000 pixels. |
+| REQ-IMG-5 | The application MUST apply the orientation tag, remove all metadata, convert to JPEG at quality 90, and limit the longer side to 2,400 pixels. The upload as received is not kept. Saved images are processed the same way. |
+| REQ-IMG-6 | The producer MUST be able to view all submitted images and the signature: separately until they are removed under REQ-IMG-7, and in the PDF afterwards. Whether the face and ID are legible is judged by the producer, who can request resubmission. |
+| REQ-IMG-7 | A submission's separate image and signature files MUST be deleted a configured number of days after it is submitted, 30 by default. The PDF, which embeds them, is kept. Saved images are not affected. |
+| REQ-IMG-8 | The performer MUST see a preview of each upload and be able to change brightness and contrast (each -50 to 50 percent), zoom the editing view, crop to a rectangle, and crop by placing four corners, which straightens the area they enclose. The corners are clockwise from the intended top left, so they can also turn a sideways image upright. The longer side of a crop MUST be at least 600 pixels. Each change starts from the processed upload and can be undone. |
+| REQ-IMG-9 | Before submission an image MUST be shown to and changed by only the browser that uploaded it, identified by a cookie holding a random key whose hash is stored. A submission uses only images uploaded by the submitting browser. |
+
+### PDF
+
+| ID | Requirement |
+| --- | --- |
+| REQ-PDF-1 | A PDF MUST be generated as soon as the performer submits valid fields, images, and a signature. No producer approval is required. |
+| REQ-PDF-2 | It MUST embed the ID front image, the face image, the ID back image when present, and the drawn signature, each legible at Letter size. The ID and face images MUST be together on one page, in a grid of quarter-page blocks with a header above each image. |
+| REQ-PDF-3 | It MUST contain every producer, custodian, production, and performer field in section 4, the data handling statement, the attestation, any addendum above the signature, the performer name and signing time beside the signature, the generation time in UTC, and page numbers as `Page N of M`. |
+| REQ-PDF-4 | The title MUST be `18 U.S.C. § 2257 Performer Record`. It MUST NOT present itself as a government-issued form or mention the FBI. |
+| REQ-PDF-5 | PDFs are immutable, with one per submission, and the SHA-256 of each is stored. They are never regenerated; a correction needs a new signed submission. |
+| REQ-PDF-6 | The file name MUST be `{participationId}_{yyyyMMddTHHmmssfffZ}.pdf` and MUST NOT contain personal data. |
+| REQ-PDF-7 | The producer, co-producers, and the performer's account MAY download it, subject to access rules. |
+| REQ-PDF-8 | Each PDF MUST carry a QR code holding the link `{PublicBaseUrl}/record/{submissionId}`. Without signing in, that page MUST show only the production title, the date of original production, and the primary producer's legal name, as signed. A signed-in member of a producer company on the production MUST be sent to the production page; any other signed-in visitor sees the same three values. A record that does not exist or has been deleted is not found. |
+
+### Plans, payments, and messaging
+
+| ID | Requirement |
+| --- | --- |
+| REQ-PLAN-1 | Plan limits MUST be editable by an administrator without a redeploy, for a free tier and a paid tier. |
+| REQ-PLAN-2 | An administrator MUST be able to override any limit for one company. |
+| REQ-PLAN-3 | An administrator marks a company paid by setting a paid-through date, with optional amount, method, and reference. Each change is a new history entry naming the administrator. |
+| REQ-PLAN-4 | A company is paid through 23:59:59 UTC of that date and free afterwards. |
+| REQ-PLAN-5 | Expiry or a lowered limit MUST NOT delete or hide existing data or block viewing and downloading it. It blocks only new actions over the limit. Retention in REQ-DATA applies to every plan. |
+| REQ-PLAN-6 | Limits MUST be enforced on the server at the time of the action. |
+| REQ-PLAN-7 | A refused action MUST say which limit was reached, for example `Monthly email limit reached (20 of 20). You can still copy the invitation link.` |
+| REQ-MSG-1 | Producer-initiated messages (invitations, reminders, completion notices) MUST count against the company's monthly email limit, reset at 00:00 UTC on the first day of the month. |
+| REQ-MSG-2 | Producers MUST always be able to copy an invitation link, whatever the plan. |
+| REQ-MSG-3 | Email MUST be sent through a configurable SMTP server behind a provider interface, with TLS required. |
+| REQ-MSG-4 | Messages MUST NOT contain performer data or images. |
+| REQ-MSG-5 | Each message MUST be logged with company, kind, time, and delivery status. Failures are retried up to 5 times with exponential backoff and count once. |
+| REQ-MSG-6 | Invitations and reminders MUST be limited to 3 per recipient per 24 hours and include a way to stop further messages. |
+| REQ-MSG-7 | Every recipient MUST be able to opt out of messages by email, and by SMS if SMS is added. Account access and security messages (REQ-AUTH-7, including member invitations) and deletion warnings (REQ-DATA-3) are always sent. Every other message MUST include a way to opt out, and an opted-out address or number receives no further such message from any company. A producer whose message is withheld is told why and can still copy the link (REQ-MSG-2). |
+| REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
+| REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. |
+
+#### Limits
+
+An empty value means unlimited. All values are editable.
+
+| Limit | Free default | Paid default |
+| --- | --- | --- |
+| Producer-initiated emails per month | 20 | 500 |
+| Active productions | unlimited | unlimited |
+| Performer participations per production | unlimited | unlimited |
+| Members per company | unlimited | unlimited |
+| Stored data per company, in MiB | 250 | 10240 |
+
+A suspended company cannot create, invite, or send. Its members can still view
+and download its records.
+
+#### Worked example
+
+On 2026-12-01 an administrator marks a company paid through 2026-12-31 and
+leaves the default limits. On 2026-12-20 the company sends its 21st invitation
+email of the month, which is allowed because 21 is at most 500. On 2027-01-01 at
+00:00:00 UTC the company is free and the monthly count is 0. After 20 emails in
+January, the next is refused with the message in REQ-PLAN-7. The producer copies
+the link instead, and existing PDFs still download.
+
+### Retention and deletion
+
+| ID | Requirement |
+| --- | --- |
+| REQ-DATA-1 | A production and all its invitations, submissions, images, signatures, and PDFs MUST be deleted a configured number of days after its last update, 365 by default. |
+| REQ-DATA-2 | An update is a change to production details or co-producers, or an invitation, submission, review, rejection, or revocation. Viewing, downloading, archiving, restoring, and automatic actions are not updates. An update restarts the retention period. |
+| REQ-DATA-3 | Owners of the primary and co-producer companies MUST be emailed 30 days and 7 days before deletion, with a link to download the records. These emails are free and do not count against limits. |
+| REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server. A failed warning is retried daily and shown to administrators. |
+| REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer a ZIP download of all its records and files: every version's PDF, including rejected ones, and the separate image and signature files still stored. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
+| REQ-DATA-6 | The primary producer MUST be able to delete a participation or an archived production earlier, after the same statement and a typed confirmation. Archiving does not stop the retention period. |
+| REQ-DATA-7 | Before closing a company, the owner MUST be offered a ZIP download of all its records and files, as in REQ-DATA-5. |
+| REQ-DATA-8 | Deleting a performer account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
+| REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
+
+#### Retention example
+
+With the default period, a production last updated on 2027-03-01T10:00:00Z
+becomes due on 2028-02-29T10:00:00Z, 365 days later. Warnings are due 30 and 7 days before. The
+first daily run after the due time deletes it. If the final warning was first
+accepted on 2028-02-27, deletion waits until at least 2028-03-05.
+
+### Security and privacy
+
+| ID | Requirement |
+| --- | --- |
+| REQ-SEC-1 | Every read and write of company data MUST be authorized on the server against the signed-in user's company and role. Signed-out visitors are redirected to sign in; a signed-in user without access receives 404. |
+| REQ-SEC-2 | Images, signatures, PDFs, performer personal data, and session keys MUST be encrypted at rest as described in section 7. |
+| REQ-SEC-3 | File paths MUST be built only from server-generated identifiers. |
+| REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. The one exception is the storage answer in REQ-SEC-8, which is accepted only from the site's own pages. |
+| REQ-SEC-5 | Logs MUST NOT contain names, addresses, dates of birth, ID numbers, email addresses, tokens, or image content. |
+| REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
+| REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
+| REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. |
+
+### Compatibility, accessibility, and performance
+
+| ID | Requirement |
+| --- | --- |
+| REQ-COMP-1 | The service MUST run as a Linux container on amd64 and arm64, and for development on macOS, Linux, and Windows. |
+| REQ-COMP-2 | The database and all persistent files MUST live outside the container and survive its replacement. |
+| REQ-COMP-3 | Pages MUST work in the current versions of Safari, Chrome, Firefox, and Edge, including on phones. |
+| REQ-A11Y-1 | Pages MUST meet WCAG 2.2 level AA: keyboard operation, visible focus, labelled controls, and errors tied to their fields. Drawing the signature is the one path-dependent action that needs a pointer; its clear and submit controls work by keyboard. |
+| REQ-PERFM-1 | On 2 CPU cores and 4 GiB of memory, pages SHOULD respond within 1 second and a PDF SHOULD generate within 10 seconds, with 20 concurrent users. |
+
+### User interface
+
+| ID | Requirement |
+| --- | --- |
+| REQ-UI-1 | Dates MUST be entered and shown as ISO 8601 `YYYY-MM-DD`, whatever the browser's locale. Entry fields state the format. |
+| REQ-UI-2 | All pages and states, including errors, notices, tables, and forms, MUST share one visual theme. Colors, type, spacing, and shape are defined as named values in one stylesheet, so the theme can be changed there. |
+| REQ-UI-3 | The theme MUST provide light and dark variants. The system preference applies by default, and a visitor MAY choose either, remembered on that device. |
+| REQ-UI-4 | Both variants MUST meet REQ-A11Y-1, including contrast and visible focus, and MUST work from 320 pixels wide without horizontal page scrolling. |
+| REQ-UI-5 | Styles, fonts, and images MUST be served by the application, with no external hosts, within the content security policy. |
+
+The product is shown as `Sign My 2257`. The owner's logo mark is
+`wwwroot/logo-mark.png`, shown on a white tile, with a small copy in
+`wwwroot/favicon.png`; the name beside it is page text. The logo MUST NOT name or
+imitate a government agency (see REQ-PDF-4). The theme lives in
+`wwwroot/app.css`. The choice in REQ-UI-3 is a `theme` cookie lasting 365
+days; there is no producer branding.
+
+## 3. External interfaces
+
+### Web routes
+
+| Route | Access |
+| --- | --- |
+| `/` | Public |
+| `/account/*` | Public or signed in, as appropriate |
+| `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/review`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
+| `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
+| `/join/{token}` | Signed-in user holding a member invitation |
+| `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
+| `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
+| `/me` | The signed-in account's own records |
+| `/profile`, `/profile/saved`, `/profile/security` | The signed-in account's contact details, saved photos and details, and security settings; `/account/security` redirects to the last |
+| `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
+| `/companies/{companyId}/*` | Company members; `/members` for owners only |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only. Includes `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
+| `/admin/*` | Administrators |
+| `/theme` | Form post that stores the theme choice |
+| `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
+| `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
+| `/health/live`, `/health/ready` | Public, no detail beyond status |
+
+### Command line
+
+The executable accepts `-h`, `-H`, `--help`, `--HELP`, `-?`, `-V`, `--version`,
+`--about`, `--format=<text|yaml|json>`, `-c <path>`, and `--config=<path>`.
+`--version` prints `signmy2257 <version>`. The ASP.NET Core options `--urls` and
+`--environment`, and `--SignMy2257:<Key>=<value>` overrides, are also accepted. `--about` follows the project copy of
+[the CLI guidance](agents/cli.md). Exit codes are 0 for success, 1 for failure,
+2 for invalid arguments, and 128 plus the signal number when terminated.
+
+### Configuration
+
+Sources, lowest priority first: defaults, `appsettings.json`,
+`appsettings.{Environment}.json`, the `--config` file in place of both,
+environment variables, command-line arguments. Invalid or missing required
+values stop startup with exit code 1 and name the key.
+
+| Environment variable | Default | Rule |
+| --- | --- | --- |
+| `ASPNETCORE_HTTP_PORTS` | `8080` | Listening port behind the proxy |
+| `SignMy2257__DataPath` | `/data` | Writable directory; `./Data` in development |
+| `SignMy2257__MasterKeyFile` | none | Required. File holding 32 random bytes in Base64 |
+| `SignMy2257__PublicBaseUrl` | none | Required. Absolute HTTPS URL used in links; HTTP allowed in development |
+| `SignMy2257__AdminEmail` | none | Account granted the administrator role once its email is confirmed |
+| `SignMy2257__TrustedProxies` | empty | Addresses or CIDR ranges, separated by commas |
+| `SignMy2257__RateLimitPerMinute` | `20` | A positive integer |
+| `SignMy2257__RetentionDays` | `365` | 31 to 36500, so both warnings fit |
+| `SignMy2257__OriginalImageDays` | `30` | 1 to 36500; deleting a production removes its images regardless |
+| `SignMy2257__Smtp__Host` | none | Required in production |
+| `SignMy2257__Smtp__Port` | `587` | 1 to 65535 |
+| `SignMy2257__Smtp__Security` | `StartTls` | `StartTls` or `Tls` |
+| `SignMy2257__Smtp__Username` | none | Optional |
+| `SignMy2257__Smtp__PasswordFile` | none | Required when a username is set |
+| `SignMy2257__Smtp__From` | none | Required in production; an email address |
+
+Secrets are read from files and MUST NOT be passed as arguments. In development
+without an SMTP host, messages are written to `dev-mail/` in the data directory.
+The container turns off configuration file reloading.
+
+## 4. Data
+
+### Directory layout
+
+```text
+/data
+  signmy2257.db            SQLite database
+  files/{aa}/{fileId}.bin  encrypted images and PDFs; aa = first two characters of fileId
+  keys/                    encrypted ASP.NET Core data protection keys
+  backups/                 database copies made before migrations and on schedule
+```
+
+Identifiers are random UUIDs in lowercase hyphenated form.
+
+### Entities
+
+| Entity | Contents |
+| --- | --- |
+| `User`, `Passkey` | Sign-in identity |
+| `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
+| `ProducerOrg` | Company and custodian details, suspension state |
+| `OrgMember` | User, company, role |
+| `OrgInvitation` | Company, invited address, role, token hash, expiry |
+| `OutboxMessage` | Encrypted queued email and delivery state |
+| `Production` | Production fields, archive state, last update time |
+| `ProductionUrl` | URLs for a production |
+| `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
+| `ProfileEntry` | Account, kind (`Email`, `Phone`, `StageName`, `SocialLink`), encrypted value, creation time |
+| `StagedDetails` | Participation (one), browser key hash, encrypted unsigned details and addendum, update time |
+| `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
+| `Participation` | Production, encrypted producer reference, state; later the performer |
+| `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason, the performer's account if signed in |
+| `PerformerName` | Other names in a submission or profile |
+| `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
+| `StagedImage` | Participation, kind, encrypted processed upload and adjusted file, adjustments, size, SHA-256, browser key hash, upload time |
+| `GeneratedPdf` | Submission, file, SHA-256, time |
+| `Invitation` | Token hash, expiry, state |
+| `PlanLimit`, `OrgLimitOverride` | Tier and company limits |
+| `Entitlement` | Paid-through date, payment details, administrator, time |
+| `MessageLog`, `Suppression` | Delivery history and opted-out addresses |
+| `AuditEvent` | Actor, action, target identifier, UTC time |
+
+Participation states: `Invited`, `Submitted`, `Rejected`, `Revoked`. Allowed
+changes are `Invited` to `Submitted` or `Revoked`, `Submitted` to `Rejected`,
+and `Rejected` to `Submitted` through a new invitation, or to `Revoked`. An
+expired invitation leaves the state unchanged and can be reissued.
+
+### Input fields and validation
+
+All text is trimmed, normalized to Unicode NFC, and rejected if it contains
+control characters. Lengths are in characters. `R` means required.
+
+| Field | R | Rule |
+| --- | --- | --- |
+| Company legal name | R | 1 to 200 |
+| Producer contact legal name | R | 1 to 200 |
+| Company address | R | Address; not a PO box |
+| Custodian name | R | 1 to 200 |
+| Custodian title | R | 1 to 100 |
+| Custodian address | R | Address; not a PO box |
+| Production title | R | 1 to 200 |
+| Production identifier | | 0 to 100 |
+| Date of original production | R | Date from 1990-01-01 to one year ahead |
+| Production location | R | 1 to 300 |
+| Production URLs | | Up to 50; absolute `http` or `https`; up to 2,000 each |
+| Performer first name and last name | R | 1 to 100 each; a performer with one name enters it as last name and marks "no first name" |
+| Performer middle name | | 0 to 100 |
+| Stage name | R | 1 to 100 |
+| Every other name used | R | Up to 50 of 1 to 200 each, or an explicit "none" |
+| Date of birth | R | After 1900-01-01 and not in the future; age at least 18 both on the date of original production and on the day of submission |
+| Performer address | R | Address |
+| ID type | R | `Passport`, `DriverLicense`, or `NationalId` |
+| ID number | R | 1 to 50 letters, digits, spaces, and hyphens |
+| ID issuing country | R | ISO 3166-1 alpha-2 code |
+| ID expiry date | R | On or after the date of original production |
+| Social media accounts | | Up to 20; platform 1 to 50, account 1 to 100, URL optional |
+| Addendum | | 0 to 2,000 characters over any number of lines; line breaks count as one; each line trimmed; printable by the record font |
+| Signature | R | Drawn; see REQ-SIG-3 |
+
+Profile entries are trimmed and normalized like other text. An account holds at
+most 20 of each kind, and no two of a kind that match ignoring case; social links
+match on platform and account name.
+
+| Profile entry | Rule |
+| --- | --- |
+| Email address | A bare valid address of at most 254 characters |
+| Phone number | Spaces and hyphens are removed; then `+` and 8 to 15 digits |
+| Stage name | 1 to 100 characters |
+| Social media link | Platform 1 to 50 and account name 1 to 100 characters, neither with a comma; web address optional, absolute http or https, at most 2,000 |
+
+An address is: line 1 (R, 1 to 200), line 2 (0 to 200), city (R, 1 to 100),
+region (0 to 100, required for `US` and `CA`), postal code (0 to 20, required
+for `US` and `CA`), and country (R, ISO 3166-1 alpha-2).
+
+Age is computed on calendar dates. A person born 2008-12-15 is rejected for a
+production dated 2026-12-14 and accepted for 2026-12-15. A 29 February birthday
+counts from 1 March in a common year. A person under 18 on the day of submission
+is rejected even if the production date is later.
+
+Text that appears on a record must be printable in its font. Names, addresses,
+and other entries using scripts the font lacks, including Chinese, Japanese,
+Korean, and emoji, and right-to-left scripts, are refused with a request for a
+Latin, Greek, or Cyrillic spelling.
+
+Social media accounts are entered one per line as platform, account name, and
+optional URL, separated by commas.
+
+If the producer changes any producer, custodian, or production detail, existing
+submissions keep their signed values. The producer is told which submissions
+differ and can request resubmission. Those that fail age or ID expiry against a
+new production date are flagged.
+
+## 5. Behavior
+
+### Submission
+
+1. The producer creates an invitation, then copies the link or emails it.
+2. The performer opens the link. An invalid, expired, used, or revoked token
+   shows `This invitation link is not valid. Ask the producer for a new one.`
+3. The performer first uploads or applies saved images, one page each, and
+   previews and adjusts them. Uploads are kept for the invitation, one per kind,
+   and are deleted after 24 hours, or when the link is reissued or revoked.
+4. On the details page the performer enters the fields and clicks
+   `Continue to review`. The server keeps them, encrypted and tied to this
+   browser, even when something is wrong; reports all errors together; and, when
+   there are none, redirects to the review page. Entered details are removed on
+   the same terms as uploads.
+5. The review page shows the record in the order and wording of the PDF, built
+   from the same content (`RecordContent`), with the photos, an addendum box in
+   the addendum's place, and a note where the signature goes. A record number, QR
+   code, page numbers, and generation time exist only in the PDF. Below it the
+   performer accepts the statements, draws a signature, and clicks
+   `Submit signed record`. `Change my details` and `Change my photos` go back,
+   keeping the addendum. Without details held for this browser the page redirects
+   to the details page.
+6. The server validates everything again and reports all errors together. If the
+   details, photos, producer, production, or statements changed since the review
+   page loaded, it shows the new record and asks for a new signature.
+7. The server generates the PDF and encrypts and stores all files. In one
+   transaction it saves the submission, sets `Submitted`, uses the token, removes
+   the held details, and updates the production's last update time. Of two
+   concurrent submissions, only the first succeeds.
+8. If generation or storage fails, nothing is submitted, no partial file remains,
+   and the invitation stays usable.
+9. The confirmation page offers the PDF download. The producer's record page
+   shows any addendum.
+
+### Performer accounts
+
+Any signed-in account can act as a performer. Nothing here is required to submit.
+
+1. `/me` lists records submitted while signed in to that account, newest first,
+   each with its PDF. A record submitted without signing in is not listed later.
+2. On `/profile/saved` the owner uploads, replaces, and deletes one image of each kind.
+   Uploads are processed as on a form (REQ-IMG-3 to REQ-IMG-5). They are kept
+   until deleted and are not removed by the 24-hour cleanup.
+3. On a form's photo page, a signed-in owner of a saved image of that kind sees
+   it with `Use my saved photo`. Choosing it stages a copy for this browser,
+   replacing any upload of that kind; the copy can then be adjusted.
+4. The details form offers `Save these details to my account for next time`,
+   unchecked. When checked, a successful submission stores every performer field,
+   replacing earlier saved details, in the same transaction.
+5. When details are saved, or the profile holds stage names or social links, the
+   form offers `Fill in my saved details` (`?saved=true`), which fills the
+   performer fields only. Statements, signature, and photos are never filled.
+   Nothing is filled without this choice.
+6. Filling starts from the saved details, if any. The stage name is the saved one,
+   else the oldest profile stage name. Every other profile stage name not already
+   present, ignoring case, is added to the other names, which clears `I have used
+   no other name`. Profile social links, when there are any, replace the saved
+   social accounts. Profile emails and phones are never used.
+7. Producers cannot see saved images, saved details, or profile entries, or whether a performer has
+   an account. Deleting an account clears the link from its records and deletes
+   its saved images, details, and profile entry rows.
+
+### Browser storage
+
+Acceptance is the cookie `signmy-storage=accepted`: one year, HTTP-only,
+same-site `Lax`, and secure in production. Without it:
+
+1. Every request other than `GET`, `HEAD`, and the answer is redirected to
+   `/storage` with status 303, and no response carries `Set-Cookie`.
+2. Every page shows the request, which lists what is stored. Only the home,
+   record summary, error, and not-found pages also show their content; other
+   pages are not run. The header sign-out form and theme switch are left out.
+
+The answer carries no antiforgery token. It is accepted only when
+`Sec-Fetch-Site` is `same-origin`, or, if that header is absent, when `Origin`
+matches the site; otherwise it is refused with 400. Accepting returns to a local
+`returnUrl` outside `/storage`, else `/`. Declining signs out, expires the cookies
+the browser sent and the upload cookie, sends
+`Clear-Site-Data: "cookies", "storage"` to remove cookies limited to other paths,
+and redirects to `/storage/declined`, which has no forms or account links. The
+refusal is not remembered, so a later visit asks again. A passkey stays with the
+visitor's device or password manager.
+
+### Review, rejection, and resubmission
+
+Only members of the primary producer act on records, and not while the
+production is archived. Actions apply to the newest version of a record while
+the performer's state is `Submitted`; a page that shows an older state is refused
+with `This record has changed. Reload the page and check it again.`
+
+1. `Mark reviewed` records the member and UTC time. A second request changes
+   nothing. The record page shows `Reviewed by {email} on {time}` and says that a
+   review is not an approval.
+2. `Request resubmission` takes a reason of 1 to 500 characters. The reason is
+   stored encrypted, the state becomes `Rejected`, and a new invitation is
+   created. The producer copies the link, which is shown once.
+3. The invitation and details pages show the reason. The reason is never put in
+   an email.
+4. While `Rejected`, the producer can reissue or revoke the link. Revoking keeps
+   the records.
+5. The new submission is a new version with its own signature and PDF. Every
+   version stays viewable and downloadable; `?version={n}` selects one on the
+   record page, its PDF, and its images.
+
+Marking and rejecting count as production updates (REQ-DATA-2).
+
+For the newest version of each `Submitted` record, the performers page and the
+record page compare the signed production and producer details with the current
+ones, and test the performer's age and ID expiry against the current date of
+original production. Differences and failures are flagged; the record itself is
+never changed.
+
+### Retention
+
+A daily background task sends due warnings, deletes due productions as
+required by REQ-DATA-1 to REQ-DATA-4, and removes separate image files as
+required by REQ-IMG-7. An interrupted deletion resumes safely.
+
+A stored file is deleted only after the database change that stops referring to it
+is saved, so a failed save loses no file. An hourly task removes files more than a
+day old that no database row refers to, including partly written ones. It removes
+no record file when the database refers to none.
+
+The data handling statement and the attestation are versioned text in the code,
+shown on the details page and printed with their version in each record. The
+current version is a draft that has not had legal review. The data handling
+statement states the configured retention periods.
+
+Images are processed one at a time with a 1 GiB memory limit, so the host needs
+about that much memory free.
+
+The QR code is drawn with error correction level M as filled shapes, 90 points
+square including its blank border, at the top right of the first page. The same
+link is printed under the title. Because the link holds the public base URL,
+changing that URL breaks the codes in records already generated.
+
+PDF order: title, QR code, and link; producer and custodian; production; performer; ID details;
+attestation and signature; the image page; generation time. The image page starts
+a new page and has two columns and two rows of equal blocks inside the margins,
+filled left to right, then top to bottom: `ID front`, `ID back` when present, and
+`Face with ID`. Each image is scaled to fit its block below its header, keeps its
+aspect ratio, and is not cropped. The generation time is below the grid.
+
+## 6. Architecture
+
+One ASP.NET Core application: a Blazor Web App with static server rendering,
+adding interactivity only where a page needs it. Pages call application
+services directly. The signature area is a small script on a drawing canvas.
+
+| Path | Responsibility |
+| --- | --- |
+| `src/SignMy2257.Web/` | Host, pages, authentication, command line |
+| `src/SignMy2257.Core/` | Domain types, validation, authorization rules, plan limits |
+| `src/SignMy2257.Infrastructure/` | Database, encrypted files, images, PDF, email, backups |
+| `tests/SignMy2257.UnitTests/` | Rules without external resources |
+| `tests/SignMy2257.IntegrationTests/` | HTTP, database, files, and email |
+
+Data flow: browser, HTTPS reverse proxy, web application, authorization, service,
+database and encrypted files. Email is queued in the database and sent by a
+background worker, which resumes after restart.
+
+SQLite runs in write-ahead log mode on a local disk, with foreign keys on and a
+5 second busy timeout. Exactly one application instance may use a data
+directory; a second instance MUST fail to start. Network file systems are not
+supported.
+
+Schema changes use migrations applied at startup, after a verified database copy
+is written to `backups/`. A failed migration stops startup. Recovery is to
+restore that copy and run the previous image. A database newer than the
+application stops startup.
+
+A daily backup of the database and files is written to `backups/`, keeping 14.
+No stored file is deleted while it is copied, so the copy holds every file its
+database names.
+The operator MUST copy backups off the host. The master key is backed up
+separately. Restore MUST be documented and tested.
+
+## 7. Security and privacy
+
+Trust boundaries are the internet to the proxy, the application to the data
+volume, and the application to the SMTP server. All form fields, uploads, URLs,
+headers, and tokens are untrusted.
+
+| Threat | Mitigation |
+| --- | --- |
+| One company reads another's data | REQ-SEC-1, tested for every route |
+| Leaked invitation link | Single use, expiry, revocation, shows no performer data |
+| Stolen volume or backup | Encryption with a key held outside the volume |
+| Malicious image | Content decoding, size and pixel limits, re-encoding, updated library |
+| Account takeover | Passkeys, lockout, rate limits, second factor for administrators |
+| Hostile file path | REQ-SEC-3 |
+| Leaks through logs | REQ-SEC-5, tested |
+
+Files use AES-256-GCM with a random data key and nonce per file, the data key
+wrapped by the master key, and the file identifier as authenticated data.
+Performer personal fields, ID details, producer addresses, and production
+locations are encrypted column values using the same scheme. Account email addresses, company names,
+production titles, identifiers, URLs, dates, and states are stored unencrypted.
+Encrypted fields cannot be searched in the database.
+
+Losing the master key makes encrypted data permanently unreadable. The running
+server and anyone holding the key can read all data.
+
+Permissions: the container runs as a non-root user, writes only to the data
+directory and a temporary directory, and needs no added capabilities.
+
+## 8. Errors and logging
+
+| Failure | Result |
+| --- | --- |
+| Invalid configuration, unreadable key, wrong key, unwritable data directory | Startup fails, exit code 1 |
+| Data directory is not a mounted volume in a production container | Startup fails, exit code 1 |
+| Failed migration | Startup fails, exit code 1 |
+| Authentication tag mismatch on a file or value | Request fails, error logged with the identifier |
+| SMTP failure | Retried, then marked failed and shown to the producer |
+| Disk full | The action fails with nothing partially saved; readiness fails |
+| Unexpected error | Generic message with a correlation identifier |
+
+Logs are structured JSON on standard output. `/health/ready` checks the
+database, the data directory, and the key.
+
+## 9. Technology and dependencies
+
+New packages are pinned to exact versions when added, and the versions are
+recorded here in the same change.
+
+| Item | Version | Reason |
+| --- | --- | --- |
+| .NET and ASP.NET Core | 10.0 | Long-term support release; built-in JSON console logging |
+| Blazor Web App, ASP.NET Core Identity | 10.0.15 | Pages, accounts, passkeys |
+| Entity Framework Core with SQLite | 10.0.15 | Persistence and migrations |
+| KillerPdf.Engine | 1.9.6 | PDF generation; MPL-2.0 from 1.9.5, earlier versions GPL-3.0 |
+| Liberation Sans (inside the engine package) | 2.1.5 | PDF font; SIL Open Font License 1.1 |
+| Microsoft.ML.OnnxRuntime | 1.32.0 | Required by the engine for OCR, which is unused; its native libraries are excluded |
+| Magick.NET-Q8-AnyCPU | 15.1.0 | Decodes JPEG, PNG, and HEIC and re-encodes |
+| MailKit | 4.18.2 | SMTP client with TLS |
+| QRCoder | 1.6.0 | QR codes for authenticator setup and PDF records; this version adds no further dependencies on .NET 10 |
+| xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |
+| Microsoft.NET.Test.Sdk, xunit.runner.visualstudio, Microsoft.AspNetCore.Mvc.Testing | 17.14.1, 3.1.4, 10.0.15 | Test running and the in-memory web host |
+| markdownlint-cli2 | 0.24.0 | Markdown lint |
+| Caddy | 2.10 | HTTPS reverse proxy |
+
+HEIC decoding on both container architectures MUST be proven by a test before
+release.
+
+## 10. Build, run, test, and release
+
+```bash
+dotnet restore
+dotnet build -c Release
+dotnet test -c Release
+dotnet format SignMy2257.slnx --verify-no-changes \
+  --exclude src/SignMy2257.Infrastructure/Persistence/Migrations
+npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md \
+  AGENTS.md CHANGELOG.md "agents/*.md"
+```
+
+Development run: `dotnet run --project src/SignMy2257.Web`.
+
+The container image is multi-stage on .NET 10 images, has a `.dockerignore`
+excluding data, logs, keys, and local settings, and is deployed behind a reverse
+proxy such as Caddy that provides HTTPS. Compose mounts the data directory and
+supplies the key and SMTP password as secrets.
+
+CI runs build, tests, formatting, Markdown lint, a dependency vulnerability
+check that fails on high severity, and an image build for both architectures.
+Deployment is manual. Warnings are treated as errors.
+
+## 11. Verification plan
+
+| Requirements | Test |
+| --- | --- |
+| REQ-AUTH-* | Integration tests for each flow; manual passkey check per browser |
+| REQ-ORG-*, REQ-PROD-*, REQ-SEC-1 | Matrix of every route and role, including cross-company attempts |
+| REQ-PERF-*, REQ-SIG-* | Token reuse, expiry, concurrency, isolation, blank and undersized signatures, and touch input on phones |
+| REQ-IMG-* | Boundary sizes, wrong content with an image extension, orientation, metadata removal, HEIC |
+| REQ-IMG-10 | The photo page MUST say what its upload button does. Using it with no file chosen after a successful upload MUST say that the upload succeeded and offer to return to the list of photos, keeping the saved photo. The performer MUST be told before, or when, unsaved adjustments are discarded. |
+| REQ-PDF-* | Extract text and images from a generated PDF; verify name, hash, and QR code modules; request the record page with and without access |
+| REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
+| REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
+| REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
+| REQ-COMP-* | Replace the container and verify data; run on both architectures |
+| REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
+| REQ-UI-* | Date format tests; manual review of every page in both variants on a phone and a desktop, with contrast checks |
+| REQ-PERFM-1 | Load test on the stated hardware |
+
+Field rules in section 4 have boundary tests. Core rules require at least 90
+percent line coverage. Test data is synthetic; real identity documents MUST NOT
+be used.
+
+## 12. Decisions
+
+| ID | Decision | Rationale | Rejected | Consequence |
+| --- | --- | --- | --- | --- |
+| D-1 | Producers are custodians of records | The app only generates forms | Service as custodian | No inspection or long-term archive features |
+| D-2 | Performer accounts are optional | Low friction with reuse available | Required, or none | Two submission paths |
+| D-3 | Co-producers are read-only | One party controls a record | Shared editing | Only the primary corrects records |
+| D-4 | SQLite on an external volume | Low cost and simple operation | Database server | One instance only |
+| D-5 | Application-level encryption | Protects stolen volumes and backups | Plain storage; encrypted database engine | No database search on encrypted fields |
+| D-6 | Manual payments with a paid-through date and editable limits | No payment processor | Card billing, message credits | Administrator effort |
+| D-7 | SMTP email first | A self-hosted server is possible | SMS first, because vendors restrict adult content | Operator manages deliverability |
+| D-8 | Rebuild the structure instead of patching | Current design allows one performer per link and has no accounts | Incremental repair | Existing data is not migrated |
+| D-9 | Delete productions 365 days after their last update | Limits stored identity data and cost | Keep until deleted | Producers must download records to meet longer legal periods |
+| D-10 | Performers sign by drawing | Required by the owner for legal reasons | Typed attestation only | Signing needs a touch screen or pointer |
+| D-11 | Generate the PDF on submission; producers can only request resubmission | Immediate result for the performer | Producer approval first | Rejected PDFs exist and are marked |
+| D-12 | Remove prototype code during the rebuild | Git history keeps it | Keep both | No incremental compatibility |
+| D-13 | Producers are responsible for legal retention beyond 365 days | Each producer is custodian of records | Seven-year storage in the service | The service warns and offers downloads |
+| D-14 | Only the performer signs | Owner decision | Producer countersignature | One signature per form |
+| D-15 | Keep only the PDF after a configurable period | Roughly halves stored data | Keep originals for the whole retention period | Separate originals are no longer available later |
+| D-16 | Mark submissions reviewed without adding approval | Shows which forms nobody has checked | Approval before the PDF exists | A downloaded PDF does not show review status |
+| D-17 | Name every company with access when the performer signs | Performers learn who sees their ID | Name only the primary producer | Later co-producers are covered by a general statement |
+| D-18 | Performer accounts can save and reuse identity images | Less repeated uploading | Upload on every form | The service holds images outside any production |
+| D-19 | The retention period is configuration, 365 days by default | Operators can match their obligations | Fixed period | Shortening it affects existing productions, after warnings |
+| D-20 | Generate PDFs with KillerPdf.Engine | Owner decision; permissive for this use | QuestPDF | A young library with a large unused OCR dependency |
+| D-21 | A scanned record shows the production title, date, and primary producer to anyone | Owner decision: identifies a document without performer details | Record number and status only; sign-in required | Anyone with the code learns which producer made which production |
+| D-22 | The official domain is `signmy2257.com`, so the production public base URL is `https://signmy2257.com` | Owner decision | None | Record QR codes hold this address, so it must keep serving them |
+| D-23 | Recipients can opt out of all messages except access, security, and deletion warnings | Owner decision | Opting out of everything | Deletion waits on warnings, so they cannot be refused |
+| D-24 | Declining browser storage ends the visit | Owner decision | Setting necessary cookies without asking; partial use | The site cannot be used, only read about, without accepting |
+| D-25 | A person's own information, including security settings, is in one user profile | Owner decision, for producers and performers alike | Separate security and performer pages | The security page moved to `/profile/security` |
+| D-26 | Profile contacts are stored only; stage names and social links may fill a performer form | Owner decision; addresses and numbers are unverified | Using them to sign in or send messages | The sign-in address is managed separately |
+| D-27 | Deleting a profile entry needs confirmation | Owner decision; it cannot be undone | Immediate deletion | One more step to delete |
+| D-28 | Social platform and account names cannot contain commas | Owner decision; the performer form separates the parts with commas | Changing the performer form | A name containing a comma cannot be entered |
+| D-29 | A lawyer reviews the statement wording before any real data | Owner decision | Review at launch; no review | Real use waits for the review |
+| D-30 | Performers review the document before signing it | Owner decision; until now it was first seen as the finished PDF | Signing at the end of the data form | A second step, and unsigned details must be held between the steps |
+| D-31 | The review step is a web page built from the same content as the PDF | Owner decision; readable on phones | Showing draft PDF pages | Line and page breaks differ from the PDF |
+| D-32 | The repository is public, under the MIT license | Owner decision | A private repository | Documents and history are open to anyone |
+| D-33 | Unreferenced files are removed by an age-limited sweep | Files left by an interrupted change would otherwise be kept forever | A table of pending deletions | A restore with a database older than its files loses the newer files after a day |

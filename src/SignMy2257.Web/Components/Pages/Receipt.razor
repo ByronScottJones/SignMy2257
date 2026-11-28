@@ -1,0 +1,28 @@
+@page "/receipt/{SubmissionId:guid}"
+@inject Receipts Receipts
+@inject NavigationManager Navigation
+
+<PageTitle>Submitted</PageTitle>
+@if (held)
+{
+    <h1>Submitted</h1>
+    <div class="notice" role="status"><p>Your record was signed and sent to the producer.</p></div>
+    <p>Download your copy now. This download works for 30 minutes, in this browser only.</p>
+    <p><a class="button" href="receipt/@SubmissionId/pdf">Download your PDF</a></p>
+}
+
+@code {
+    [Parameter] public Guid SubmissionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private bool held;
+
+    protected override void OnInitialized()
+    {
+        held = Receipts.Holds(HttpContext, SubmissionId);
+        if (!held)
+        {
+            Navigation.NotFound();
+        }
+    }
+}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="@Chosen">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <HeadOutlet />
+</head>
+<body>
+    <Routes />
+    <script src="passkey.js" defer></script>
+    <script src="image-editor.js" defer></script>
+    <script src="signature-pad.js" defer></script>
+    <script src="readiness.js" defer></script>
+</body>
+</html>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? Chosen => SignMy2257.Web.Theme.Parse(HttpContext?.Request.Cookies[SignMy2257.Web.Theme.Cookie]);
+}

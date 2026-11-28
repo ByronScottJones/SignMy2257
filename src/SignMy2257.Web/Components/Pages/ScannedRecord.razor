@@ -1,0 +1,52 @@
+@page "/record/{SubmissionId:guid}"
+@inject SubmissionService Submissions
+@inject ProductionService Productions
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Record</PageTitle>
+<HeadContent>
+    <meta name="robots" content="noindex" />
+</HeadContent>
+@if (summary is not null)
+{
+    <h1>Performer record</h1>
+    <section class="card" aria-label="Record summary">
+        <dl>
+            <dt>Production</dt><dd>@summary.ProductionTitle</dd>
+            <dt>Date of original production</dt><dd>@summary.OriginalDate?.ToString("yyyy-MM-dd")</dd>
+            <dt>Primary producer</dt><dd>@summary.Producer</dd>
+        </dl>
+    </section>
+    @if (HttpContext.User.Identity?.IsAuthenticated != true)
+    {
+        <p><a href="account/login?ReturnUrl=%2Frecord%2F@(SubmissionId)">Producers: sign in to open the production</a></p>
+    }
+}
+
+@code {
+    [Parameter] public Guid SubmissionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    private RecordSummary? summary;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var found = await Submissions.GetSummaryAsync(SubmissionId, HttpContext.RequestAborted);
+        if (found is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        // A member of a company on the production goes straight to it.
+        if (Users.GetUserId(HttpContext.User) is { } userId
+            && await Productions.GetAsync(Guid.Parse(userId), found.ProductionId, HttpContext.RequestAborted) is not null)
+        {
+            Navigation.NavigateTo($"productions/{found.ProductionId}");
+            return;
+        }
+
+        summary = found;
+    }
+}

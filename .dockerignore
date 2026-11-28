@@ -1,0 +1,12 @@
+# Send only what the build needs; data, keys, and local settings never enter the context.
+**
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!src/**
+**/bin
+**/obj
+**/Data/*.db*
+**/*.key
+**/appsettings.Development.json
+**/appsettings.*.local.json

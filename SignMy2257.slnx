@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SignMy2257.Core/SignMy2257.Core.csproj" />
+    <Project Path="src/SignMy2257.Infrastructure/SignMy2257.Infrastructure.csproj" />
+    <Project Path="src/SignMy2257.Web/SignMy2257.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SignMy2257.IntegrationTests/SignMy2257.IntegrationTests.csproj" />
+    <Project Path="tests/SignMy2257.UnitTests/SignMy2257.UnitTests.csproj" />
+  </Folder>
+</Solution>

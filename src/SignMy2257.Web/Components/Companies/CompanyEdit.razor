@@ -1,0 +1,100 @@
+@page "/companies/new"
+@page "/companies/{CompanyId:guid}"
+@attribute [Authorize]
+@inject CompanyService Companies
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Company</PageTitle>
+@if (ready)
+{
+    <h1>@(CompanyId is null ? "Create a company" : "Company details")</h1>
+    @if (saved)
+    {
+        <div class="notice" role="status"><p>Saved.</p></div>
+    }
+    <Errors Items="errors" />
+    @if (CompanyId is not null)
+    {
+        <p><a href="/companies/@CompanyId/productions">Productions</a></p>
+    }
+    @if (CompanyId is not null && canManage)
+    {
+        <p><a href="/companies/@CompanyId/members">Manage members</a></p>
+    }
+    <form method="post" @formname="company" @onsubmit="SaveAsync">
+        <AntiforgeryToken />
+        <fieldset disabled="@(!canManage)">
+            <legend>Producer</legend>
+            <Field Name="LegalName" Label="Company legal name" Value="@Input!.LegalName" MaxLength="200" Errors="errors" />
+            <Field Name="ContactLegalName" Label="Producer contact legal name" Value="@Input.ContactLegalName" MaxLength="200" Errors="errors" />
+            <AddressFields Name="Address" Legend="Company street address" Value="Input.Address" Errors="errors" />
+            <Field Name="CustodianName" Label="Custodian of records name" Value="@Input.CustodianName" MaxLength="200" Errors="errors" />
+            <Field Name="CustodianTitle" Label="Custodian title" Value="@Input.CustodianTitle" MaxLength="100" Errors="errors" />
+            <AddressFields Name="CustodianAddress" Legend="Custodian street address" Value="Input.CustodianAddress" Errors="errors" />
+            @if (canManage)
+            {
+                <button type="submit">Save</button>
+            }
+        </fieldset>
+    </form>
+}
+
+@code {
+    [Parameter] public Guid? CompanyId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "company")] private CompanyForm.Input? Input { get; set; }
+    [SupplyParameterFromQuery] private bool? Saved { get; set; }
+
+    private IReadOnlyList<ValidationError> errors = [];
+    private bool canManage = true;
+    private bool ready;
+    private bool saved;
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (CompanyId is { } id)
+        {
+            var company = await Companies.GetAsync(UserId, id, HttpContext.RequestAborted);
+            if (company is null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+
+            canManage = CompanyAccess.CanManage(company.Role);
+            Input ??= CompanyForm.Input.From(company.Details);
+        }
+
+        Input ??= new();
+        saved = Saved == true;
+        ready = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!ready)
+        {
+            return;
+        }
+
+        var result = CompanyId is { } id
+            ? await Companies.UpdateAsync(UserId, id, Input!.ToDetails(), HttpContext.RequestAborted)
+            : await Companies.CreateAsync(UserId, Input!.ToDetails(), HttpContext.RequestAborted);
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Navigation.NavigateTo($"/companies/{result.Id}?saved=true");
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                saved = false;
+                break;
+            default:
+                Navigation.NotFound();
+                break;
+        }
+    }
+}

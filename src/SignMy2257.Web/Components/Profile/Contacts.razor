@@ -1,0 +1,199 @@
+@page "/profile"
+@attribute [Authorize]
+@inject ProfileService Profiles
+@inject NavigationManager Navigation
+
+<PageTitle>Profile</PageTitle>
+<h1>Your profile</h1>
+<ProfileNav />
+<p>Keep as many of each as you use. Only you can see them. Your sign-in address is separate and is managed under
+   <a href="profile/security">Security</a>. Email addresses and phone numbers here are only stored: they are not used to
+   sign in or send messages, and are not put on records. Stage names and social links can fill a performer form when you
+   choose.</p>
+@foreach (var section in Sections)
+{
+    var entries = items.Where(i => i.Kind == section.Kind).ToList();
+    var editing = entries.FirstOrDefault(i => i.Id == editingId);
+    var failed = failedKind == section.Kind;
+    <section class="card" id="@section.Kind" aria-labelledby="@($"heading-{section.Kind}")">
+        <h2 id="@($"heading-{section.Kind}")">@section.Title</h2>
+        @if (message is not null && DoneKind == section.Kind.ToString())
+        {
+            <div class="notice" role="status"><p>@message</p></div>
+        }
+        @if (failed)
+        {
+            <Errors Items="errors" />
+        }
+        @{
+            var doomed = entries.FirstOrDefault(i => i.Id == Delete);
+        }
+        @* Always present, so that sending it twice finds the form even after the entry has gone. *@
+        <form method="post" class="plain" @formname="@($"delete-{section.Kind}")" @onsubmit="() => DeleteAsync(section.Kind)">
+            <AntiforgeryToken />
+            @if (doomed is not null)
+            {
+                <div class="confirm" role="group" aria-labelledby="@($"confirm-{section.Kind}")">
+                    <p id="@($"confirm-{section.Kind}")">Delete <strong>@Describe(doomed)</strong>? This cannot be undone.</p>
+                    <input type="hidden" name="Delete" value="@doomed.Id" />
+                    <button type="submit">Yes, delete it</button>
+                    <a class="button secondary" href="profile#@section.Kind">Cancel</a>
+                </div>
+            }
+        </form>
+        @if (entries.Count == 0)
+        {
+            <p class="muted">None yet.</p>
+        }
+        else
+        {
+            <div class="table grid-box">
+                <table class="grid" aria-labelledby="@($"heading-{section.Kind}")">
+                    <thead>
+                        <tr>
+                            @foreach (var column in Columns(section.Kind))
+                            {
+                                <th scope="col">@column</th>
+                            }
+                            <th scope="col" class="actions-column">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in entries)
+                        {
+                            <tr class="@(item.Id == editing?.Id || item.Id == Delete ? "selected" : null)">
+                                @if (section.Kind == ContactKind.SocialLink)
+                                {
+                                    <td data-label="Platform">@item.Value.Platform</td>
+                                    <td data-label="Account name">@item.Value.Value</td>
+                                    <td class="long" data-label="Web address">@item.Value.Url</td>
+                                }
+                                else
+                                {
+                                    <td class="long">@item.Value.Value</td>
+                                }
+                                <td class="actions-column">
+                                    <a class="button secondary" href="profile?edit=@(item.Id)#@section.Kind"
+                                       aria-label="Edit @Describe(item)">Edit</a>
+                                    <a class="button secondary" href="profile?delete=@(item.Id)#@section.Kind"
+                                       aria-label="Delete @Describe(item)">Delete</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @* One form for the kind: it adds a new entry, or changes the one chosen with Edit. *@
+        @{
+            var form = $"entry-{section.Kind}";
+            var value = failed ? sent : editing?.Value ?? new ContactValue("");
+        }
+        <form method="post" class="plain entry-form" @formname="@form" @onsubmit="() => SaveAsync(section.Kind)">
+            <AntiforgeryToken />
+            <h3>@(editing is null ? section.AddTitle : section.EditTitle)</h3>
+            <input type="hidden" name="Id" value="@editing?.Id" />
+            <ContactEntryFields Kind="section.Kind" IdPrefix="@form" Value="value" />
+            @if (editing is null)
+            {
+                <button type="submit">Add</button>
+            }
+            else
+            {
+                <button type="submit">Save changes</button>
+                <a class="button secondary" href="profile#@section.Kind">Cancel</a>
+            }
+        </form>
+    </section>
+}
+
+@code {
+    private static readonly (ContactKind Kind, string Title, string AddTitle, string EditTitle)[] Sections =
+    [
+        (ContactKind.Email, "Email addresses", "Add an email address", "Edit email address"),
+        (ContactKind.Phone, "Phone numbers", "Add a phone number", "Edit phone number"),
+        (ContactKind.StageName, "Stage names", "Add a stage name", "Edit stage name"),
+        (ContactKind.SocialLink, "Social media links", "Add a social media link", "Edit social media link"),
+    ];
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "edit")] private Guid? Edit { get; set; }
+    [SupplyParameterFromQuery(Name = "delete")] private Guid? Delete { get; set; }
+    [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }
+    [SupplyParameterFromQuery(Name = "kind")] private string? DoneKind { get; set; }
+
+    private Guid userId;
+    private IReadOnlyList<ProfileItem> items = [];
+    private IReadOnlyList<ValidationError> errors = [];
+    private ContactKind? failedKind;
+    private ContactValue sent = new("");
+    private Guid? editingId;
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = PerformerEndpoints.AccountId(HttpContext.User)
+            ?? throw new InvalidOperationException("The page requires a signed-in account.");
+        editingId = Edit;
+        // Only these words are shown, whatever the address holds.
+        message = Done switch { "added" => "Added.", "saved" => "Changes saved.", "deleted" => "Deleted.", _ => null };
+        // A form posted from an address that carried a message does not repeat it.
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            message = null;
+        }
+
+        items = await Profiles.ListAsync(userId, HttpContext.RequestAborted);
+    }
+
+    private async Task SaveAsync(ContactKind kind)
+    {
+        var form = HttpContext.Request.Form;
+        var value = new ContactValue(form["Value"].ToString(), form["Platform"].ToString(), form["Url"].ToString());
+        var changing = Guid.TryParse(form["Id"], out var id);
+        // An entry is changed only from the section of its own kind.
+        if (changing && !items.Any(i => i.Id == id && i.Kind == kind))
+        {
+            Fail(kind, [new(nameof(ContactValue.Value), "That entry no longer exists.")], value, null);
+            return;
+        }
+
+        var result = changing
+            ? await Profiles.UpdateAsync(userId, id, value, HttpContext.RequestAborted)
+            : await Profiles.AddAsync(userId, kind, value, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok)
+        {
+            Show(changing ? "saved" : "added", kind);
+            return;
+        }
+
+        Fail(kind, result.Errors, value, changing ? id : null);
+    }
+
+    private async Task DeleteAsync(ContactKind kind)
+    {
+        if (Guid.TryParse(HttpContext.Request.Form["Delete"], out var id) && items.Any(i => i.Id == id && i.Kind == kind))
+        {
+            await Profiles.DeleteAsync(userId, id, HttpContext.RequestAborted);
+        }
+
+        Show("deleted", kind);
+    }
+
+    private void Fail(ContactKind kind, IReadOnlyList<ValidationError> problems, ContactValue value, Guid? id) =>
+        (failedKind, errors, sent, editingId) = (kind, problems, value, id);
+
+    // Redirecting afterwards means reloading the page does not send the change again.
+    private void Show(string done, ContactKind kind) => Navigation.NavigateTo($"profile?done={done}&kind={kind}#{kind}");
+
+    private static string[] Columns(ContactKind kind) => kind switch
+    {
+        ContactKind.Email => ["Email address"],
+        ContactKind.Phone => ["Phone number"],
+        ContactKind.StageName => ["Stage name"],
+        _ => ["Platform", "Account name", "Web address"],
+    };
+
+    private static string Describe(ProfileItem item) =>
+        item.Kind == ContactKind.SocialLink ? $"{item.Value.Platform} {item.Value.Value}" : item.Value.Value;
+}

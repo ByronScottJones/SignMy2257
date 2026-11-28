@@ -1,0 +1,16 @@
+@* Lists validation errors; each links to the field it belongs to. *@
+@if (Items.Count > 0)
+{
+    <div class="errors" role="alert">
+        <ul>
+            @foreach (var error in Items)
+            {
+                <li id="@($"error-{Field.IdFor(error.Field)}")">@error.Message</li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ValidationError> Items { get; set; } = [];
+}
