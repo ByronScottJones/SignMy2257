@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-28T17:52:58Z
+- Updated: 2026-11-28T17:56:47Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
@@ -30,11 +30,11 @@
 
 ## Resume here
 
-The next step is H-2. It deletes records permanently, so merge the reviewed work
-into `main` first, or accept that H-2 joins the same review.
+The next step is H-2. Start its branch from the local branch `docs/after-merge`,
+which is `main` plus this handoff, so these updates merge with H-2.
 
 ```bash
-git switch feature/review-before-signing
+git switch docs/after-merge
 dotnet test SignMy2257.slnx
 ```
 
@@ -51,9 +51,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-None. Branches are stacked and unmerged: each contains the ones before it,
-from `docs/engineering-spec` to `feature/review-before-signing`. The latter contains
-all completed work.
+None. All completed application work is in `main`.
 
 ## Outstanding work
 
@@ -142,10 +140,10 @@ Updated: 2026-11-28T17:49:26Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T14:11:54Z.
+Updated: 2026-11-28T17:56:47Z.
 
-- The branches are on GitHub. The owner pushes, or asks for a push; the agent's
-  permission check blocked its push on 2026-11-28.
+- The owner pushes, or asks for a push; the agent's permission check blocked its
+  push on 2026-11-28.
 - The GitHub repository is public by the owner's decision (2026-11-28, MIT
   licensed). The owner accepts the commit email address (confirmed 2026-11-27).
 - Development data and the development master key are in `Data/` (ignored by
@@ -159,7 +157,7 @@ Updated: 2026-11-28T14:11:54Z.
 
 ## Cleanup debt
 
-Updated: 2026-11-27T18:16:19Z.
+Updated: 2026-11-28T17:56:47Z.
 
 - `Data/` mixes current development data with folders left by the prototype. Keep
   `dev-master.key`, `signmy2257.db`, `files/`, `keys/`, `backups/`, and
@@ -171,3 +169,5 @@ Updated: 2026-11-27T18:16:19Z.
   are untracked and have been left as they are.
 - Temporary browser test instances, with made-up data only, are in the agent
   session's scratch folder. Their servers are stopped.
+- The branches merged into `main` through pull request 1 still exist locally, and
+  all but the last also on GitHub. The owner decides whether to delete them.
