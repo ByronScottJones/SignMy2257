@@ -73,11 +73,14 @@
         <h2>Limit overrides</h2>
         <form method="post" @formname="overrides" @onsubmit="OverrideAsync">
             <AntiforgeryToken />
-            <p>An override applies on either plan. Leave its value empty for unlimited.</p>
+            <p>An override applies on either plan.</p>
             @foreach (var kind in Enum.GetValues<LimitKind>())
             {
-                <CheckBox Name="@($"Override_{kind}")" Prefix="Own" Keyed="true" Label="@($"Override: {Plans.Name(kind)}")" Checked="@IsOverridden(kind)" />
-                <Field Name="@($"Value_{kind}")" Prefix="Own" Keyed="true" Label="@($"Value for {Plans.Name(kind).ToLowerInvariant()}")" Value="@OverrideValue(kind)" MaxLength="13" Required="false" Errors="errors" />
+                <fieldset>
+                    <legend>@Plans.Name(kind)</legend>
+                    <CheckBox Name="@($"Override_{kind}")" Prefix="Own" Keyed="true" Label="Override this limit" Checked="@IsOverridden(kind)" />
+                    <Field Name="@($"Value_{kind}")" Prefix="Own" Keyed="true" Label="Value (empty for unlimited)" Value="@OverrideValue(kind)" MaxLength="13" Required="false" Errors="errors" />
+                </fieldset>
             }
             <button type="submit">Save overrides</button>
         </form>

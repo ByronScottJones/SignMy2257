@@ -5,17 +5,19 @@
     <dt>@Plans.Name(LimitKind.ActiveProductions)</dt>
     <dd>@Plan.Usage.ActiveProductions of @Show(LimitKind.ActiveProductions)</dd>
     <dt>@Plans.Name(LimitKind.PerformersPerProduction)</dt>
-    <dd>Up to @Show(LimitKind.PerformersPerProduction)</dd>
+    <dd>@UpTo(LimitKind.PerformersPerProduction)</dd>
     <dt>@Plans.Name(LimitKind.MembersPerCompany)</dt>
     <dd>@(Plan.Usage.Members + Plan.Usage.PendingInvitations) of @Show(LimitKind.MembersPerCompany) (@Plan.Usage.PendingInvitations invited and not yet joined)</dd>
     <dt>@Plans.Name(LimitKind.StorageMiB)</dt>
     <dd>@PlanService.Mebibytes(Plan.Usage.StoredBytes) of @Show(LimitKind.StorageMiB)</dd>
     <dt>@Plans.Name(LimitKind.EmailsPerMonth)</dt>
-    <dd>Up to @Show(LimitKind.EmailsPerMonth)</dd>
+    <dd>@UpTo(LimitKind.EmailsPerMonth)</dd>
 </dl>
 
 @code {
     [Parameter, EditorRequired] public CompanyPlan Plan { get; set; } = default!;
 
     private string Show(LimitKind kind) => Plan.Limits[kind]?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "unlimited";
+
+    private string UpTo(LimitKind kind) => Plan.Limits[kind] is null ? "Unlimited" : $"Up to {Show(kind)}";
 }

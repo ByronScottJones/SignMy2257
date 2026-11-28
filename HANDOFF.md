@@ -2,14 +2,16 @@
 
 ## Status
 
-- Updated: 2026-11-28T22:33:03Z
-- In flight: step 2 of H-3 (plans, payments, and limits) is written but its
-  behavior is untested. See In progress.
+- Updated: 2026-11-28T22:50:09Z
+- In flight: none.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 126 unit and 358 integration tests passed, none of them covering
-    plans, payments, or limits. Warnings have not been sent
+  - Tests: 179 unit and 381 integration tests passed. Warnings have not been sent
     through a real SMTP server.
+  - Chrome on a desktop, dark mode: saving the plan limits, recording and
+    revoking a payment, saving and clearing an override, the owner's plan
+    section, and the refusal to create a production. Other refusals are covered
+    by automated tests only.
   - Chrome on a desktop, with made-up data: account deletion, manual deletion,
     company closing with cancellation and confirmation, the administrator
     production and warning pages, a delivered warning email, automatic deletion,
@@ -43,19 +45,19 @@
 
 ## Resume here
 
-Continue step 2 of H-3 on `feature/plans`, which is stacked on
-`feature/admin-companies`. Start with the tests listed under In progress.
+Start step 3 of H-3, message opt-out and the message log (H-10, REQ-MSG-5 to 7),
+on a branch from `feature/plans`, which is stacked on
+`feature/admin-companies`.
 
 ```bash
 dotnet test SignMy2257.slnx
 ```
 
 Starting the application with old development data queues deletion warnings for any
-production within 30 days of its date.
-
-To try the current work, run the application, create a new invitation, open it
-in a private window, add photos, enter details, sign, and submit. Then choose
-"View record" on the production's performers page. Use made-up details and test
+production within 30 days of its date. To try the current work, run the
+application, create a new invitation, open it in a private window, add photos,
+enter details, sign, and submit. Then choose "View record" on the production's
+performers page. Plan limits are at `/admin/plans`. Use made-up details and test
 pictures only. Starting the application applies pending database migrations
 after copying the database to `Data/backups/`. No application or test server was
 left running by the agent.
@@ -66,27 +68,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Step 2 of H-3. Written, building, and with the `AddCompanyPlans` migration: tier
-limits (`/admin/plans`), overrides, payments and revocation on the administrator
-company page, the plan and usage section on the company page, and enforcement in
-`PlanService` and its callers. Closure SQL includes the new company tables.
-
-Remaining:
-
-1. Unit tests for `Core/Plans.cs`: limit, amount (999.99 maximum), date, and
-   paid-through parsing and edges.
-2. Integration tests: each limit refused with its message; lowered limits and
-   expiry keep data readable; paid, expired, revoked, and overridden companies;
-   storage full still accepting a submission on an issued link; member limit with
-   pending and repeated invitations and at acceptance; administrator validation
-   and access; the member plan view; closure and restore keeping overrides and
-   payments.
-3. Confirm that every limit message reaches its page, including restoring a
-   production and requesting resubmission.
-4. Try the new pages in a browser. The override form has a checkbox and a value
-   per limit; check that it reads well.
-5. Update REQ-PLAN-9 to say the limit applies once it is reached (the code
-   refuses at or over it), then the verification and changelog entries.
+None.
 
 Email limits are editable and shown, but nothing counts messages until step 4,
 so no monthly email usage appears.
@@ -98,12 +80,12 @@ In priority order. Owner of every item: Byron Scott Jones.
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, and the deletion, closing, and warning pages at phone width and in dark mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T19:27:59Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, remaining steps: (2) plans, payments, and limits, (3) opt-out and message log (H-10), (4) emailed invitations, reminders, and completion notices. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T20:10:40Z |
+| H-3 | Plans, email, and administration, remaining steps: (3) opt-out and message log (H-10), (4) emailed invitations, reminders, and completion notices, with the monthly email limit and its usage. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified, including the worked example | Nothing | 2026-11-28T22:50:09Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-10 | Build message opt-out as step 3 of H-3. SMS is not yet in scope | Requested by the owner; needed before invitations are emailed | REQ-MSG-7 verified | H-3 step 2 | 2026-11-28T20:10:40Z |
+| H-10 | Build message opt-out as step 3 of H-3. SMS is not yet in scope | Requested by the owner; needed before invitations are emailed | REQ-MSG-7 verified | Nothing | 2026-11-28T22:50:09Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
@@ -119,7 +101,7 @@ Owner: Byron Scott Jones. The agent chose these; confirm or change them.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T22:33:03Z.
+Updated: 2026-11-28T22:50:09Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
@@ -218,7 +200,7 @@ Updated: 2026-11-28T22:33:03Z.
 
 ## Cleanup debt
 
-Updated: 2026-11-28T22:33:03Z.
+Updated: 2026-11-28T22:50:09Z.
 
 - `Data/` mixes current development data with folders left by the prototype. Keep
   `dev-master.key`, `signmy2257.db`, `files/`, `keys/`, `backups/`, and
