@@ -224,6 +224,38 @@ public sealed class AuditEvent
     public DateTime Utc { get; set; }
 }
 
+public enum DeletionWarningKind
+{
+    First = 0,
+    Final = 1,
+}
+
+/// <summary>A deletion warning to one owner, for one deletion date.</summary>
+public sealed class DeletionWarning
+{
+    public Guid Id { get; set; }
+    public Guid ProductionId { get; set; }
+    public Guid UserId { get; set; }
+    public DeletionWarningKind Kind { get; set; }
+
+    /// <summary>The deletion date warned about. A warning for another date no longer counts.</summary>
+    public DateTime DueUtc { get; set; }
+
+    /// <summary>The latest email queued for this warning.</summary>
+    public Guid MessageId { get; set; }
+
+    public DateTime QueuedUtc { get; set; }
+
+    /// <summary>When the mail server accepted it.</summary>
+    public DateTime? AcceptedUtc { get; set; }
+
+    /// <summary>Set while the latest email has been given up on.</summary>
+    public DateTime? FailedUtc { get; set; }
+
+    /// <summary>How many emails for this warning were given up on.</summary>
+    public int Failures { get; set; }
+}
+
 public sealed class OutboxMessage
 {
     public Guid Id { get; set; }

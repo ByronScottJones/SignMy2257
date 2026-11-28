@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T18:17:19Z
+- Last reviewed against the code: 2026-11-28T18:24:04Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -260,7 +260,7 @@ days; there is no producer branding.
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/productions`, and each production beneath it, list and delete records without performer data |
+| `/admin/*` | Administrators with a second factor. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
@@ -332,6 +332,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
 | `ProfileEntry` | Account, kind (`Email`, `Phone`, `StageName`, `SocialLink`), encrypted value, creation time |
+| `DeletionWarning` | Production, owner, first or final, deletion date, latest email, queued, accepted, and failed times, failure count |
 | `StagedDetails` | Participation (one), browser key hash, encrypted unsigned details and addendum, update time |
 | `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
 | `Participation` | Production, encrypted producer reference, state; later the performer |
@@ -532,9 +533,27 @@ never changed.
 
 ### Retention
 
-A daily background task sends due warnings, deletes due productions as
-required by REQ-DATA-1 to REQ-DATA-4, and removes separate image files as
-required by REQ-IMG-7. An interrupted deletion resumes safely.
+A background task runs at startup and hourly. It sends due warnings and deletes
+due productions as required by REQ-DATA-1 to REQ-DATA-4; another removes
+separate image files as required by REQ-IMG-7. An interrupted deletion resumes
+safely.
+
+1. A warning belongs to one production, one owner, and one deletion date. When an
+   update or a changed retention period moves the date, earlier warnings are
+   removed, with any email still unsent, and no longer count.
+2. The first warning goes to each owner of every producer company from 30 days
+   before the date. Within the last 7 days, and after the date, only the final
+   warning is sent. An owner added later is warned on the next run.
+3. A warning counts as delivered when the mail server accepts it. One whose email
+   is given up on is queued again a day after it was last queued, and is listed at
+   `/admin/warnings` until delivered.
+4. A production is deleted on the first run at which its date has passed and a
+   final warning for that date reached a current owner of the primary producer at
+   least 7 days earlier. The check and the deletion share a transaction.
+5. The email names the production and the earliest deletion date, links to the
+   production page, where signing in gives the download, and holds no performer
+   data. It cannot be turned off and does not count against a plan.
+6. A failure on one production is logged and does not stop the others.
 
 A stored file is deleted only after the database change that stops referring to it
 is saved, so a failed save loses no file. An hourly task removes files more than a

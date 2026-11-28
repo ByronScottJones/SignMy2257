@@ -51,9 +51,12 @@ public sealed class FakeEmailSender : IEmailSender
     public ConcurrentQueue<EmailMessage> Sent { get; } = new();
     public bool Fail { get; set; }
 
+    /// <summary>An address whose mail alone is refused.</summary>
+    public string? FailTo { get; set; }
+
     public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
     {
-        if (Fail)
+        if (Fail || message.To == FailTo)
         {
             throw new IOException($"Could not reach the server for {message.To}");
         }
@@ -61,6 +64,14 @@ public sealed class FakeEmailSender : IEmailSender
         Sent.Enqueue(message);
         return Task.CompletedTask;
     }
+}
+
+/// <summary>The system clock until a test sets a time.</summary>
+public sealed class TestClock : TimeProvider
+{
+    public DateTimeOffset? Now { get; set; }
+
+    public override DateTimeOffset GetUtcNow() => Now ?? base.GetUtcNow();
 }
 
 public sealed class CapturedLogs : ILoggerProvider, ILogger
@@ -101,6 +112,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
 
     public TestVolume Volume => _volume;
     public FakeEmailSender Email { get; } = new();
+    public TestClock Clock { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -130,6 +142,8 @@ public sealed class TestApp : WebApplicationFactory<Program>
         {
             services.RemoveAll<IHostedService>();
             services.RemoveAll<IEmailSender>();
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Email);
             services.AddSingleton<ILoggerProvider>(Logs);
         });

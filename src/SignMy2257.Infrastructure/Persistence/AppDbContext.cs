@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProfileEntry> ProfileEntries => Set<ProfileEntry>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+    public DbSet<DeletionWarning> DeletionWarnings => Set<DeletionWarning>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -119,6 +120,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entry.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
+        builder.Entity<DeletionWarning>(warning =>
+        {
+            warning.HasIndex(w => new { w.ProductionId, w.UserId, w.Kind }).IsUnique();
+            warning.HasOne<Production>().WithMany().HasForeignKey(w => w.ProductionId).OnDelete(DeleteBehavior.Cascade);
+            warning.HasOne<AppUser>().WithMany().HasForeignKey(w => w.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     // SQLite stores no time zone; every stored time is UTC.

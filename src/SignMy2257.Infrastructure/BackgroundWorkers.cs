@@ -57,6 +57,14 @@ public sealed class ImageCleanupWorker(IServiceScopeFactory scopes, ILogger<Imag
     }
 }
 
+/// <summary>Sends deletion warnings and deletes expired productions.</summary>
+public sealed class RetentionWorker(IServiceScopeFactory scopes, ILogger<RetentionWorker> logger)
+    : PeriodicWorker(scopes, TimeSpan.FromHours(1), logger)
+{
+    protected override Task RunOnceAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        services.GetRequiredService<RetentionService>().RunAsync(cancellationToken);
+}
+
 public sealed class BackupWorker(IServiceScopeFactory scopes, ILogger<BackupWorker> logger)
     : PeriodicWorker(scopes, TimeSpan.FromHours(1), logger)
 {

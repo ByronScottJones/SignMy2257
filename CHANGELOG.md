@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/automatic-deletion: warn owners and delete expired productions
+
+- Written: 2026-11-28T18:24:04Z
+- Branch: `feature/automatic-deletion`, base `feature/manual-deletion`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Emailed owners 30 and 7 days before a production's deletion date, retrying failures daily
+  - Deleted expired productions a week or more after the final warning was delivered
+  - Listed undelivered warnings for administrators
+  - Migration `AddDeletionWarnings`
+- Spec and docs: retention behavior, `DeletionWarning` entity, routes; `HANDOFF.md`
+- Verification: 121 unit and 311 integration tests passed, including the retention example on a controlled clock; whitespace formatting and Markdown lint passed. Not run: a real SMTP server, a browser check
+- Notes: starting the application now deletes data once its warnings have been delivered
+
 ## feature/manual-deletion: delete records on request
 
 - Written: 2026-11-28T18:17:19Z

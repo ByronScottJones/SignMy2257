@@ -92,7 +92,7 @@ public sealed class DeletionService(
     public async Task<Result> DeleteAsync(
         Guid userId, Guid productionId, Guid? participationId, bool administrator, CancellationToken cancellationToken)
     {
-        var doomed = new List<Guid>();
+        IReadOnlyList<Guid> doomed;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false))
         {
             if (await FindAsync(userId, productionId, participationId, administrator, cancellationToken)
@@ -106,47 +106,67 @@ public sealed class DeletionService(
                 return Result.Invalid("Code", "Archive the production before deleting it.");
             }
 
-            var participations = db.Participations
-                .Where(p => p.ProductionId == productionId && (participationId == null || p.Id == participationId));
-            var submissions = Submissions(productionId, participationId);
-            var staged = db.StagedImages.Where(i => participations.Any(p => p.Id == i.ParticipationId));
-            doomed.AddRange(await staged.Select(i => i.SourceFileId).Concat(staged.Select(i => i.FileId))
-                .Concat(db.Documents.Where(d => submissions.Any(s => s.Id == d.SubmissionId)).Select(d => d.FileId))
-                .Concat(db.GeneratedPdfs.Where(g => submissions.Any(s => s.Id == g.SubmissionId)).Select(g => g.FileId))
-                .ToListAsync(cancellationToken).ConfigureAwait(false));
-
-            foreach (var id in await submissions.Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            {
-                audit.Add(userId, "submission.deleted", nameof(Submission), id);
-            }
-
-            foreach (var id in await participations.Select(p => p.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
-            {
-                audit.Add(userId, "participation.deleted", nameof(Participation), id);
-            }
-
-            // The database removes everything that belongs to the row.
-            if (participationId is null)
-            {
-                audit.Add(userId, "production.deleted", nameof(Production), productionId);
-                db.Productions.Remove(await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken)
-                    .ConfigureAwait(false));
-            }
-            else
-            {
-                db.Participations.Remove(await participations.SingleAsync(cancellationToken).ConfigureAwait(false));
-            }
-
+            doomed = await RemoveAsync(userId, productionId, participationId, cancellationToken).ConfigureAwait(false);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
 
+        DeleteFiles(doomed);
+        return Result.Ok(participationId ?? productionId);
+    }
+
+    /// <summary>
+    /// Adds the removal to the caller's transaction and returns the files to delete once it has committed. The
+    /// caller must have established that the deletion is allowed. No user means the service itself.
+    /// </summary>
+    internal async Task<IReadOnlyList<Guid>> RemoveAsync(
+        Guid? userId, Guid productionId, Guid? participationId, CancellationToken cancellationToken)
+    {
+        var participations = db.Participations
+            .Where(p => p.ProductionId == productionId && (participationId == null || p.Id == participationId));
+        var submissions = Submissions(productionId, participationId);
+        var staged = db.StagedImages.Where(i => participations.Any(p => p.Id == i.ParticipationId));
+        var doomed = await staged.Select(i => i.SourceFileId).Concat(staged.Select(i => i.FileId))
+            .Concat(db.Documents.Where(d => submissions.Any(s => s.Id == d.SubmissionId)).Select(d => d.FileId))
+            .Concat(db.GeneratedPdfs.Where(g => submissions.Any(s => s.Id == g.SubmissionId)).Select(g => g.FileId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        foreach (var id in await submissions.Select(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            audit.Add(userId, "submission.deleted", nameof(Submission), id);
+        }
+
+        foreach (var id in await participations.Select(p => p.Id).ToListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            audit.Add(userId, "participation.deleted", nameof(Participation), id);
+        }
+
+        // The database removes everything that belongs to the row.
+        if (participationId is null)
+        {
+            // A warning still waiting to be sent would arrive after the production had gone.
+            db.Outbox.RemoveRange(await db.Outbox
+                .Where(m => m.SentUtc == null
+                    && db.DeletionWarnings.Any(w => w.ProductionId == productionId && w.MessageId == m.Id))
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
+            audit.Add(userId, "production.deleted", nameof(Production), productionId);
+            db.Productions.Remove(await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken)
+                .ConfigureAwait(false));
+        }
+        else
+        {
+            db.Participations.Remove(await participations.SingleAsync(cancellationToken).ConfigureAwait(false));
+        }
+
+        return doomed;
+    }
+
+    internal void DeleteFiles(IReadOnlyList<Guid> doomed)
+    {
         foreach (var file in doomed.Distinct())
         {
             files.Delete(file);
         }
-
-        return Result.Ok(participationId ?? productionId);
     }
 
     /// <summary>Every production, for an administrator: no performer data (REQ-ADM-2).</summary>

@@ -2,13 +2,14 @@
 
 ## Status
 
-- Updated: 2026-11-28T18:17:19Z
-- In flight: H-2 (retention and deletion). The ZIP download and manual deletion are
-  built.
+- Updated: 2026-11-28T18:24:04Z
+- In flight: H-2 (retention and deletion). The ZIP download, manual deletion, and
+  warnings with automatic deletion are built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 121 unit and 302 integration tests passed. The ZIP download, its index
-    page, and the deletion pages have not been tried in a browser.
+  - Tests: 121 unit and 311 integration tests passed. The ZIP download, its index
+    page, and the deletion and warning pages have not been tried in a browser.
+    Warnings have not been sent through a real SMTP server.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -32,13 +33,16 @@
 
 ## Resume here
 
-The next step is H-2 step 3, warning emails and automatic deletion, on a branch
-from `feature/manual-deletion`.
+The next step is H-2 account deletion, on a branch from
+`feature/automatic-deletion`. Open one pull request when H-2 is complete.
 
 ```bash
-git switch feature/manual-deletion
+git switch feature/automatic-deletion
 dotnet test SignMy2257.slnx
 ```
+
+Starting this branch with old development data queues deletion warnings for any
+production within 30 days of its date.
 
 To try the current work, run the application, create a new invitation, open it
 in a private window, add photos, enter details, sign, and submit. Then choose
@@ -53,8 +57,8 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-`feature/manual-deletion` is complete and unmerged. It contains
-`feature/records-zip` and `docs/after-merge`.
+`feature/automatic-deletion` is complete and unmerged. It contains
+`feature/manual-deletion`, `feature/records-zip`, and `docs/after-merge`.
 
 ## Outstanding work
 
@@ -62,7 +66,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-28T18:17:19Z |
+| H-2 | Finish the core workflow, as described below this table | Main product | REQ-DATA verified | Nothing | 2026-11-28T18:24:04Z |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-27T22:51:10Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
@@ -75,11 +79,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ### H-2 remaining steps
 
-1. Warning emails and automatic deletion (REQ-DATA-1 to REQ-DATA-4). A later
-   update cancels earlier warnings; an already overdue production still gets a
-   final warning and 7 days; failed warnings are listed on the admin page.
-2. Account deletion (REQ-DATA-8).
-3. Company closing and restore (REQ-DATA-7).
+1. Account deletion (REQ-DATA-8).
+2. Company closing and restore (REQ-DATA-7).
 
 ## Decisions needed
 
@@ -87,18 +88,15 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T18:17:19Z.
+Updated: 2026-11-28T18:24:04Z.
 
-- Do not use real data yet: the statements are unreviewed and nothing deletes
-  expired productions.
+- Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
   the statements, privacy policy, and terms.
 - Declining relies on `Clear-Site-Data` to remove download receipt cookies; a
   browser that ignores it keeps them until the browser closes.
 - A new invitation link after a rejection is not emailed; the producer copies it
   (H-3).
-- The data handling statement says the record is deleted after the retention
-  period. That deletion is not built (H-2 step 2), although pages show the date.
 - A performer who submits without signing in and misses the 30-minute download
   cannot get a copy later; the producer can download it.
 - Files that nothing refers to are removed a day later. Restoring a database
@@ -139,6 +137,8 @@ Updated: 2026-11-28T18:17:19Z.
   form, and names no copyright holder; GitHub does not recognize it as MIT.
 - Unsigned details are held for up to 24 hours after the last `Continue`; hourly
   cleanup removes them.
+- Deletion depends on email: with SMTP broken, expired productions are kept
+  until a final warning is delivered.
 - The administrator production list shows every production, with no search or
   paging (H-3).
 - Saved performer images will be held with no expiry; cover this in the privacy

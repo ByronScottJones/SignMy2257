@@ -13,8 +13,8 @@ namespace SignMy2257.Infrastructure.Email;
 /// <summary>Queues email in the database so that delivery survives a restart (REQ-MSG-5).</summary>
 public sealed class Outbox(AppDbContext db, EnvelopeCipher cipher, TimeProvider time)
 {
-    /// <summary>Adds the message to the caller's unit of work.</summary>
-    public void Add(string kind, EmailMessage message)
+    /// <summary>Adds the message to the caller's unit of work and returns its identifier.</summary>
+    public Guid Add(string kind, EmailMessage message)
     {
         var id = Guid.NewGuid();
         var now = time.GetUtcNow().UtcDateTime;
@@ -26,6 +26,7 @@ public sealed class Outbox(AppDbContext db, EnvelopeCipher cipher, TimeProvider 
             CreatedUtc = now,
             NextAttemptUtc = now,
         });
+        return id;
     }
 
     public EmailMessage Open(OutboxMessage row) =>

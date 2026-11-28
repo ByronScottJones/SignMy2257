@@ -84,6 +84,7 @@ public static class AppSetup
         services.AddScoped<ReviewService>();
         services.AddScoped<RecordExportService>();
         services.AddScoped<DeletionService>();
+        services.AddScoped<RetentionService>();
         services.AddSingleton<DeletionCodes>();
         services.AddScoped<PerformerAccountService>();
         services.AddScoped<ProfileService>();
@@ -103,6 +104,7 @@ public static class AppSetup
         services.AddHostedService<OutboxWorker>();
         services.AddHostedService<BackupWorker>();
         services.AddHostedService<ImageCleanupWorker>();
+        services.AddHostedService<RetentionWorker>();
 
         services.AddDataProtection()
             .SetApplicationName("SignMy2257")

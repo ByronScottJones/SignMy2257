@@ -1,0 +1,48 @@
+@page "/admin/warnings"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject RetentionService Retention
+
+<PageTitle>Undelivered warnings</PageTitle>
+<h1>Undelivered deletion warnings</h1>
+<p><a href="admin">Administration</a></p>
+@if (warnings.Count == 0)
+{
+    <p class="card">Every deletion warning that failed has since been delivered, or there were none.</p>
+}
+else
+{
+    <p>
+        Each is tried again daily. A production is not deleted until its final warning reaches an owner of the
+        primary producer.
+    </p>
+    <div class="card table">
+        <table>
+            <caption>Dates are UTC</caption>
+            <thead>
+                <tr><th scope="col">Company</th><th scope="col">Production</th><th scope="col">Recipient</th><th scope="col">Warning</th><th scope="col">Deletion date</th><th scope="col">Failures</th><th scope="col">Last tried</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var warning in warnings)
+                {
+                    <tr>
+                        <td>@warning.Company</td>
+                        <td><a href="admin/productions/@warning.ProductionId">@warning.ProductionTitle</a></td>
+                        <td>@warning.Recipient</td>
+                        <td>@(warning.Kind == DeletionWarningKind.Final ? "Final" : "First")</td>
+                        <td>@warning.DueUtc.ToString("yyyy-MM-dd")</td>
+                        <td>@warning.Failures</td>
+                        <td>@warning.LastQueuedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private IReadOnlyList<UndeliveredWarning> warnings = [];
+
+    protected override async Task OnInitializedAsync() =>
+        warnings = await Retention.UndeliveredAsync(HttpContext.RequestAborted);
+}
