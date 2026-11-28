@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SignMy2257.Core;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Productions;
 
@@ -110,6 +111,23 @@ public sealed class PerformerAccountTests : IDisposable
 
         StoredFiles().Should().BeEmpty();
         (await DatabaseAsync(db => db.SavedImages.CountAsync())).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task SavedImage_DeletionNotSaved_KeepsTheImageReadable()
+    {
+        var performer = await PerformerAsync();
+        await SaveAsync(performer, "Face");
+        var userId = await DatabaseAsync(db => db.SavedImages.Select(i => i.UserId).SingleAsync());
+        await DatabaseAsync(db => db.Database.ExecuteSqlRawAsync(
+            "CREATE TRIGGER refuse BEFORE DELETE ON SavedImages BEGIN SELECT RAISE(ABORT, 'refused'); END"));
+        await using var scope = _app.Services.CreateAsyncScope();
+
+        var delete = () => scope.ServiceProvider.GetRequiredService<PerformerAccountService>()
+            .DeleteImageAsync(userId, ImageKind.Face, CancellationToken.None);
+
+        await delete.Should().ThrowAsync<DbUpdateException>();
+        (await performer.GetAsync("/me/images/Face")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

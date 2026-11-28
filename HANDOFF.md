@@ -2,11 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-28T14:16:00Z
+- Updated: 2026-11-28T17:49:26Z
 - In flight: none. H-2 (retention, deletion, and ZIP download) is next.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 111 unit and 279 integration tests passed.
+  - Tests: 111 unit and 287 integration tests passed.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
@@ -85,7 +85,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T14:16:00Z.
+Updated: 2026-11-28T17:49:26Z.
 
 - Do not use real data yet: the statements are unreviewed and nothing deletes
   expired productions.
@@ -99,8 +99,8 @@ Updated: 2026-11-28T14:16:00Z.
   period. That deletion is not built (H-2 step 2), although pages show the date.
 - A performer who submits without signing in and misses the 30-minute download
   cannot get a copy later; the producer can download it.
-- If the process stops between writing a submission's files and committing it,
-  the encrypted files remain with nothing referring to them.
+- Files that nothing refers to are removed a day later. Restoring a database
+  older than its files therefore loses the newer files (D-33).
 - A QR code holds the public base URL. Real records must be made with
   `https://signmy2257.com` (D-22), which must then keep serving them. DNS, the
   certificate, and a deployment at that address have not been set up or checked

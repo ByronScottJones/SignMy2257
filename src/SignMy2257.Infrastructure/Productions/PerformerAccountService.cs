@@ -109,11 +109,10 @@ public sealed class PerformerAccountService(
             return Result.NotFound;
         }
 
-        // The file goes first, so a failure never leaves a file that nothing refers to.
-        files.Delete(row.FileId);
         db.SavedImages.Remove(row);
         audit.Add(userId, "saved-image.deleted", nameof(SavedImage), row.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        files.Delete(row.FileId);
         return Result.Ok(row.Id);
     }
 

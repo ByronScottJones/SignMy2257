@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/review-before-signing: keep files and the database consistent
+
+- Written: 2026-11-28T17:49:26Z
+- Branch: `feature/review-before-signing`, base `feature/profile-delete-confirm`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Deleted saved images, expired uploads, and old separate images only after the database change is saved
+  - Held file deletions while the daily backup copies
+  - Added an hourly sweep of files that no database row refers to
+- Spec and docs: sections 5 and 6, D-33, restore instructions in `README.md`, `HANDOFF.md`
+- Verification: 111 unit and 287 integration tests passed; the four tests of the corrected behavior failed against the earlier code. Not run: a restore drill
+- Notes: raised by automated review of the pull request
+
 ## feature/review-before-signing: review the record before signing
 
 - Written: 2026-11-28T14:10:25Z

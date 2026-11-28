@@ -79,6 +79,10 @@ in the data volume with one daily copy, delete `signmy2257.db-wal` and
 the same master key. To undo a failed upgrade, restore the
 `pre-migration-*.db` copy as `signmy2257.db` and run the previous image.
 
+The application removes stored files more than a day old that its database does
+not name. Before starting it with a database older than its files, copy the data
+volume.
+
 ## Project documents
 
 - [Engineering specification](ENGINEERING.md)

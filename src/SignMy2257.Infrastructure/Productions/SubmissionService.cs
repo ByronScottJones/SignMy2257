@@ -455,12 +455,6 @@ public sealed class SubmissionService(
         var due = await db.Documents
             .Where(d => db.Submissions.Any(s => s.Id == d.SubmissionId && s.SignedUtc < cutoff))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        // Files go first: an interrupted run leaves rows that the next run finishes.
-        foreach (var document in due)
-        {
-            files.Delete(document.FileId);
-        }
-
         db.Documents.RemoveRange(due);
         foreach (var submissionId in due.Select(d => d.SubmissionId).Distinct())
         {
@@ -468,6 +462,11 @@ public sealed class SubmissionService(
         }
 
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        foreach (var document in due)
+        {
+            files.Delete(document.FileId);
+        }
+
         return due.Count;
     }
 

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T14:10:25Z
+- Last reviewed against the code: 2026-11-28T17:49:26Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -535,6 +535,11 @@ A daily background task sends due warnings, deletes due productions as
 required by REQ-DATA-1 to REQ-DATA-4, and removes separate image files as
 required by REQ-IMG-7. An interrupted deletion resumes safely.
 
+A stored file is deleted only after the database change that stops referring to it
+is saved, so a failed save loses no file. An hourly task removes files more than a
+day old that no database row refers to, including partly written ones. It removes
+no record file when the database refers to none.
+
 The data handling statement and the attestation are versioned text in the code,
 shown on the details page and printed with their version in each record. The
 current version is a draft that has not had legal review. The data handling
@@ -584,6 +589,8 @@ restore that copy and run the previous image. A database newer than the
 application stops startup.
 
 A daily backup of the database and files is written to `backups/`, keeping 14.
+No stored file is deleted while it is copied, so the copy holds every file its
+database names.
 The operator MUST copy backups off the host. The master key is backed up
 separately. Restore MUST be documented and tested.
 
@@ -736,3 +743,4 @@ be used.
 | D-30 | Performers review the document before signing it | Owner decision; until now it was first seen as the finished PDF | Signing at the end of the data form | A second step, and unsigned details must be held between the steps |
 | D-31 | The review step is a web page built from the same content as the PDF | Owner decision; readable on phones | Showing draft PDF pages | Line and page breaks differ from the PDF |
 | D-32 | The repository is public, under the MIT license | Owner decision | A private repository | Documents and history are open to anyone |
+| D-33 | Unreferenced files are removed by an age-limited sweep | Files left by an interrupted change would otherwise be kept forever | A table of pending deletions | A restore with a database older than its files loses the newer files after a day |

@@ -70,6 +70,7 @@ public static class AppSetup
         // "Default Timeout" bounds how long a busy database is retried.
         services.AddDbContext<AppDbContext>(db => db.UseSqlite($"Data Source={data.Database};Foreign Keys=True;Default Timeout=5"));
         services.AddScoped<DatabaseBackup>();
+        services.AddScoped<UnreferencedFiles>();
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<AuditLog>();
         services.AddScoped<Outbox>();

@@ -4,7 +4,7 @@ using SignMy2257.Infrastructure.Storage;
 namespace SignMy2257.Infrastructure.Persistence;
 
 /// <summary>Database copies made before migrations and once a day (ENGINEERING.md section 6).</summary>
-public sealed class DatabaseBackup(DataDirectory data, TimeProvider time)
+public sealed class DatabaseBackup(DataDirectory data, EncryptedFileStore files, TimeProvider time)
 {
     public const int DailyCopiesKept = 14;
 
@@ -23,7 +23,8 @@ public sealed class DatabaseBackup(DataDirectory data, TimeProvider time)
     }
 
     /// <summary>Makes today's copy of the database, files, and keys if it does not exist yet.</summary>
-    public bool RunDaily()
+    /// <param name="databaseCopied">Runs between the database and file copies, for tests.</param>
+    public bool RunDaily(Action? databaseCopied = null)
     {
         var daily = Path.Combine(data.Backups, "daily");
         var today = Path.Combine(daily, time.GetUtcNow().ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture));
@@ -40,9 +41,15 @@ public sealed class DatabaseBackup(DataDirectory data, TimeProvider time)
         }
 
         DataDirectory.CreatePrivate(partial);
-        // The database goes first: files are immutable, so later copies include everything it names.
-        CopyDatabase(Path.Combine(partial, Path.GetFileName(data.Database)));
-        CopyDirectory(data.Files, Path.Combine(partial, "files"));
+        // The database goes first, and no file is deleted until the files are copied: file contents never
+        // change, so the copy holds every file the database copy names.
+        using (files.HoldDeletions())
+        {
+            CopyDatabase(Path.Combine(partial, Path.GetFileName(data.Database)));
+            databaseCopied?.Invoke();
+            CopyDirectory(data.Files, Path.Combine(partial, "files"));
+        }
+
         CopyDirectory(data.Keys, Path.Combine(partial, "keys"));
         Directory.Move(partial, today);
 

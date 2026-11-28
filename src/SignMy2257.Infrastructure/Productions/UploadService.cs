@@ -213,15 +213,14 @@ public sealed class UploadService(
         var cutoff = time.GetUtcNow().UtcDateTime - UnsubmittedLifetime;
         var expired = await db.StagedImages.Where(i => i.UploadedUtc < cutoff)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        // Files go first: an interrupted run leaves rows that the next run finishes.
+        db.StagedImages.RemoveRange(expired);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         foreach (var image in expired)
         {
             files.Delete(image.FileId);
             files.Delete(image.SourceFileId);
         }
 
-        db.StagedImages.RemoveRange(expired);
-        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return expired.Count;
     }
 
