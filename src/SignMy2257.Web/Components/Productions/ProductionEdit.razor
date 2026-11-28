@@ -21,6 +21,12 @@
             <p>The company is marked for closure, so this production is read-only.</p>
         </div>
     }
+    @if (production is { Suspended: true })
+    {
+        <div class="notice warning" role="status">
+            <p>The producer is suspended. Performers cannot be invited, and unused links do not work.</p>
+        </div>
+    }
     @if (production is not null)
     {
         <p><a class="button" href="/productions/@production.Id/performers">Performers</a></p>

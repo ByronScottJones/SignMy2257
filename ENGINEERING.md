@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T20:04:04Z
+- Last reviewed against the code: 2026-11-28T20:10:40Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -268,7 +268,7 @@ days; there is no producer branding.
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
+| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
@@ -338,7 +338,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | --- | --- |
 | `User`, `Passkey` | Sign-in identity |
 | `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
-| `ProducerOrg` | Company and custodian details, suspension state |
+| `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
 | `OutboxMessage` | Encrypted queued email and delivery state |

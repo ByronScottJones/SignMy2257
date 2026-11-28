@@ -100,6 +100,12 @@ public sealed class ReviewService(
             return new(refused!);
         }
 
+        // A resubmission request issues a new link.
+        if (await db.IsProductionSuspendedAsync(productionId, cancellationToken).ConfigureAwait(false))
+        {
+            return new(Result.Invalid(ReasonField, CompanyService.SuspendedMessage));
+        }
+
         reason = TextRules.Normalize(reason);
         var errors = new List<ValidationError>();
         TextRules.Check(errors, ReasonField, "Reason", reason, 1, MaxReason);

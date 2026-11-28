@@ -108,7 +108,11 @@
     @if (record.CanRequestResubmission)
     {
         <h2>Request resubmission</h2>
-        <form method="post" @formname="resubmit" @onsubmit="ResubmitAsync">
+        @if (record.ProducerSuspended)
+        {
+            <p class="card">The producer is suspended, so resubmission cannot be requested.</p>
+        }
+        <form method="post" @formname="resubmit" @onsubmit="ResubmitAsync" hidden="@record.ProducerSuspended">
             <AntiforgeryToken />
             <p>This marks the record rejected and creates a new invitation link. The record and its PDF are kept.</p>
             <input type="hidden" name="Resubmit.SubmissionId" value="@record.SubmissionId" />

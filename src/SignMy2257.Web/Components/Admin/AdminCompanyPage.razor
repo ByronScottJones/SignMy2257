@@ -1,0 +1,92 @@
+@page "/admin/companies/{CompanyId:guid}"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject AdminCompanyService Companies
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Company administration</PageTitle>
+@if (company is not null)
+{
+    <h1>@company.LegalName</h1>
+    <p><a href="admin/companies">All companies</a></p>
+    <Errors Items="errors" />
+    <dl class="card">
+        <dt>State</dt>
+        <dd>@(company.SuspendedUtc is { } since ? $"Suspended since {since:yyyy-MM-dd} (UTC)" : "Active")@(company.Closing ? ", marked for closure" : "")</dd>
+        <dt>Created</dt>
+        <dd>@company.CreatedUtc.ToString("yyyy-MM-dd")</dd>
+        <dt>Owners</dt>
+        <dd>@string.Join(", ", company.Owners)</dd>
+        <dt>Members</dt>
+        <dd>@company.Members</dd>
+        <dt>Productions</dt>
+        <dd>@company.Productions</dd>
+    </dl>
+    @if (company.SuspendedUtc is null)
+    {
+        <h2>Suspend this company</h2>
+        <form method="post" @formname="suspend-company" @onsubmit="SuspendAsync">
+            <AntiforgeryToken />
+            <p>It cannot create productions, invite anyone, or send messages, and unused performer links stop working. Its records stay available.</p>
+            <Field Name="Reason" Prefix="Suspension" Label="Reason, shown and emailed to the owners" Value="@Suspension?.Reason" MaxLength="500" Errors="errors" />
+            <button type="submit">Suspend company</button>
+        </form>
+    }
+    else
+    {
+        <h2>Suspension</h2>
+        <p>Reason: @company.SuspensionReason</p>
+        <form method="post" class="plain" @formname="reinstate-company" @onsubmit="ReinstateAsync">
+            <AntiforgeryToken />
+            <button type="submit">Restore company</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public Guid CompanyId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "suspend-company", Name = "Suspension")] private SuspensionInput? Suspension { get; set; }
+
+    private AdminCompany? company;
+    private IReadOnlyList<ValidationError> errors = [];
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override async Task OnInitializedAsync()
+    {
+        company = await Companies.GetAsync(CompanyId, HttpContext.RequestAborted);
+        if (company is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task SuspendAsync() =>
+        Show(await Companies.SuspendAsync(UserId, CompanyId, Suspension?.Reason, HttpContext.RequestAborted));
+
+    private async Task ReinstateAsync() =>
+        Show(await Companies.ReinstateAsync(UserId, CompanyId, HttpContext.RequestAborted));
+
+    private void Show(Result result)
+    {
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                Navigation.NavigateTo($"/admin/companies/{CompanyId}");
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                break;
+            default:
+                company = null;
+                Navigation.NotFound();
+                break;
+        }
+    }
+
+    private sealed class SuspensionInput
+    {
+        public string? Reason { get; set; }
+    }
+}

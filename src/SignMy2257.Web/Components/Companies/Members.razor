@@ -44,7 +44,11 @@
     </form>
 
     <h2>Invite someone</h2>
-    <form method="post" @formname="invite" @onsubmit="InviteAsync">
+    @if (suspended)
+    {
+        <p class="card">This company is suspended, so nobody can be invited.</p>
+    }
+    <form method="post" @formname="invite" @onsubmit="InviteAsync" hidden="@suspended">
         <AntiforgeryToken />
         <Field Name="Email" Prefix="Invite" Label="Email address" Type="email" Errors="errors" />
         <label for="role">Role</label>
@@ -65,6 +69,7 @@
     private IReadOnlyList<MemberView>? members;
     private IReadOnlyList<ValidationError> errors = [];
     private string? message;
+    private bool suspended;
 
     private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
@@ -76,7 +81,10 @@
         if (members is null)
         {
             Navigation.NotFound();
+            return;
         }
+
+        suspended = await Companies.GetAsync(UserId, CompanyId, HttpContext.RequestAborted) is { Suspended: true };
     }
 
     private async Task ChangeAsync()

@@ -1,0 +1,79 @@
+@page "/admin/companies"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject AdminCompanyService Companies
+
+<PageTitle>Companies</PageTitle>
+<h1>All companies</h1>
+<p><a href="admin">Administration</a></p>
+<Errors Items="errors" />
+@* A posted form keeps the search text out of web addresses and logs (REQ-ADM-3). *@
+<form method="post" class="plain" @formname="company-search" @onsubmit="() => { }">
+    <AntiforgeryToken />
+    <div class="card">
+        <Field Name="Search" Prefix="Find" Label="Company name or owner email" Value="@Find?.Search" MaxLength="254" Errors="errors" />
+        <button type="submit">Search</button>
+    </div>
+    @if (found is { Total: 0 })
+    {
+        <p class="card" role="status">No companies match.</p>
+    }
+    else if (found is not null)
+    {
+        <div class="card table">
+            <table>
+                <caption>@found.Total @(found.Total == 1 ? "company" : "companies")</caption>
+                <thead>
+                    <tr><th scope="col">Company</th><th scope="col">Owners</th><th scope="col">Productions</th><th scope="col">State</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var company in found.Items)
+                    {
+                        <tr>
+                            <td><a href="admin/companies/@company.Id">@company.LegalName</a></td>
+                            <td>@string.Join(", ", company.Owners)</td>
+                            <td>@company.Productions</td>
+                            <td>
+                                <span class="tag">@(company.SuspendedUtc is null ? "Active" : "Suspended")</span>
+                                @if (company.Closing)
+                                {
+                                    <span class="tag">Closing</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (found.Pages > 1)
+        {
+            <nav aria-label="Pages">
+                <p>Page @found.Page of @found.Pages</p>
+                @if (found.Page > 1)
+                {
+                    <button type="submit" name="Find.Page" value="@(found.Page - 1)" class="secondary">Previous page</button>
+                }
+                @if (found.Page < found.Pages)
+                {
+                    <button type="submit" name="Find.Page" value="@(found.Page + 1)" class="secondary">Next page</button>
+                }
+            </nav>
+        }
+    }
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "company-search", Name = "Find")] private FindInput? Find { get; set; }
+    private IReadOnlyList<ValidationError> errors = [];
+    private Paged<AdminCompany>? found;
+
+    protected override async Task OnInitializedAsync() =>
+        (found, errors) = await Companies.SearchAsync(Find?.Search, Find?.Page, HttpContext.RequestAborted);
+
+    // The search itself happens while the page loads; the handler only has to exist.
+    private sealed class FindInput
+    {
+        public string? Search { get; set; }
+        public int? Page { get; set; }
+    }
+}

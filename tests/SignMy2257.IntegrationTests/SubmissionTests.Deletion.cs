@@ -191,14 +191,7 @@ public sealed partial class SubmissionTests
     {
         var setup = await SubmittedAsync();
         var participation = (await LatestAsync()).ParticipationId;
-        var admin = _app.NewBrowser();
-        await admin.SignUpAsync(_app, TestApp.AdminEmail);
-        var security = await HtmlAsync(admin, "/profile/security");
-        var key = Regex.Match(security, "id=\"authenticator-key\">([A-Z2-7]+)<").Groups[1].Value;
-        await admin.SubmitAsync("/profile/security", "enable-2fa", new() { ["Enable.Code"] = AccountTests.Totp(key) });
-        admin = _app.NewBrowser();
-        await admin.LoginAsync(TestApp.AdminEmail);
-        await admin.SubmitAsync("/account/login-2fa", "second-factor", new() { ["Input.Code"] = AccountTests.Totp(key) });
+        var admin = await AdminAsync();
         var production = $"/admin/productions/{setup.Production}";
         var path = $"{production}/performers/{participation}/delete";
 

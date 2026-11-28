@@ -20,6 +20,16 @@
             <p>This company is marked for closure and is read-only.</p>
         </div>
     }
+    @if (suspended)
+    {
+        <div class="notice warning" role="status">
+            <p>This company is suspended. It cannot create productions, invite anyone, or send messages, and unused performer links do not work.</p>
+            @if (suspensionReason is not null)
+            {
+                <p>Reason: @suspensionReason</p>
+            }
+        </div>
+    }
     @if (CompanyId is not null)
     {
         <p><a href="/companies/@CompanyId/productions">Productions</a></p>
@@ -59,6 +69,8 @@
     private IReadOnlyList<ValidationError> errors = [];
     private bool canManage = true;
     private bool closing;
+    private bool suspended;
+    private string? suspensionReason;
     private bool ready;
     private bool saved;
 
@@ -79,6 +91,8 @@
 
             canManage = CompanyAccess.CanManage(company.Role);
             closing = company.Closing;
+            suspended = company.Suspended;
+            suspensionReason = company.SuspensionReason;
             // A disabled fieldset posts nothing, so a read-only page always shows stored values.
             if (Input is null || !Editable)
             {

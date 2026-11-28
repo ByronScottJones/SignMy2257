@@ -36,6 +36,12 @@ public sealed record CompanyView(Guid Id, OrgRole Role, CompanyDetails Details)
 {
     /// <summary>The company is marked for closure, so nothing can be changed.</summary>
     public bool Closing { get; init; }
+
+    /// <summary>An administrator suspended the company (REQ-ADM-4).</summary>
+    public bool Suspended { get; init; }
+
+    /// <summary>Why, for owners only.</summary>
+    public string? SuspensionReason { get; init; }
 }
 
 public sealed record MemberView(Guid UserId, string Email, OrgRole Role);
@@ -47,6 +53,9 @@ public sealed class CompanyService(
     public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(14);
     public const int InvitationsPerRecipientPerDay = 3;
     internal const string ClosingMessage = "The company is being closed, so nothing can be changed.";
+
+    internal const string SuspendedMessage =
+        "The company is suspended, so it cannot create productions, invite anyone, or send messages.";
 
     public async Task<IReadOnlyList<CompanySummary>> ListAsync(Guid userId, CancellationToken cancellationToken) =>
         await db.OrgMembers.Where(m => m.UserId == userId)
@@ -67,8 +76,17 @@ public sealed class CompanyService(
         return new CompanyView(org.Id, role.Value, Details(org))
         {
             Closing = await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false),
+            Suspended = org.SuspendedUtc is not null,
+            SuspensionReason = CompanyAccess.CanManage(role) ? SuspensionReason(org) : null,
         };
     }
+
+    /// <summary>Decrypts why a company is suspended. Callers must already have authorized the reader.</summary>
+    internal string? SuspensionReason(ProducerOrg org) => org.SuspensionReasonProtected is { } reason
+        ? cipher.Unprotect(reason, SuspensionContext(org.Id))
+        : null;
+
+    internal static string SuspensionContext(Guid orgId) => $"org:{orgId:D}:suspension";
 
     /// <summary>Decrypts a company. Callers must already have authorized the reader.</summary>
     internal CompanyDetails Details(ProducerOrg org) => new()
@@ -195,6 +213,11 @@ public sealed class CompanyService(
         var normalized = email.ToUpperInvariant();
         var now = time.GetUtcNow().UtcDateTime;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        if (await db.IsSuspendedAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Email", SuspendedMessage);
+        }
+
         var since = now.AddDays(-1);
         var recent = await db.OrgInvitations
             .CountAsync(i => i.NormalizedEmail == normalized && i.CreatedUtc > since, cancellationToken)
@@ -241,7 +264,8 @@ public sealed class CompanyService(
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId && u.EmailConfirmed, cancellationToken)
             .ConfigureAwait(false);
         if (invitation is null || user?.Email is null || user.Email.ToUpperInvariant() != invitation.NormalizedEmail
-            || await db.IsClosingAsync(invitation.OrgId, cancellationToken).ConfigureAwait(false))
+            || await db.IsClosingAsync(invitation.OrgId, cancellationToken).ConfigureAwait(false)
+            || await db.IsSuspendedAsync(invitation.OrgId, cancellationToken).ConfigureAwait(false))
         {
             return Result.NotFound;
         }

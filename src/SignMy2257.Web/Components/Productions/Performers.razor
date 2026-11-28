@@ -23,6 +23,10 @@
         <div class="notice" role="status"><p>Deleted.</p></div>
     }
     <Errors Items="errors" />
+    @if (list.Suspended)
+    {
+        <div class="notice warning" role="status"><p>The producer is suspended. Links cannot be created, and unused links do not work.</p></div>
+    }
     @if (list.Items.Count == 0)
     {
         <p class="card">No performers yet.</p>
@@ -75,7 +79,10 @@
                                     @if (list is { CanManage: true, Archived: false }
                                         && item.State is ParticipationState.Invited or ParticipationState.Rejected)
                                     {
-                                        <button type="submit" name="Change.Reissue" value="@item.Id" aria-label="New link for @item.Label">New link</button>
+                                        @if (!list.Suspended)
+                                        {
+                                            <button type="submit" name="Change.Reissue" value="@item.Id" aria-label="New link for @item.Label">New link</button>
+                                        }
                                         <button type="submit" name="Change.Revoke" value="@item.Id" aria-label="Revoke the link for @item.Label" class="secondary">Revoke</button>
                                     }
                                 </td>
@@ -93,7 +100,11 @@
     else if (list.CanManage)
     {
         <h2>Invite a performer</h2>
-        <form method="post" @formname="invite-performer" @onsubmit="CreateAsync">
+        @if (list.Suspended)
+        {
+            <p class="card">The producer is suspended, so nobody can be invited.</p>
+        }
+        <form method="post" @formname="invite-performer" @onsubmit="CreateAsync" hidden="@list.Suspended">
             <AntiforgeryToken />
             <Field Name="Label" Prefix="Invite" Label="Performer reference, such as a name (only your company sees it)" MaxLength="200" Errors="errors" />
             <button type="submit">Create invitation link</button>

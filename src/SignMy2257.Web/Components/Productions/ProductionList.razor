@@ -44,6 +44,10 @@
     {
         <p class="card">This company is marked for closure, so no production can be added or changed.</p>
     }
+    else if (suspended)
+    {
+        <p class="card">This company is suspended, so no production can be created.</p>
+    }
     else
     {
         <p><a class="button" href="/companies/@CompanyId/productions/new">Create a production</a></p>
@@ -56,11 +60,14 @@
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<ProductionSummary>? productions;
     private bool closing;
+    private bool suspended;
 
     protected override async Task OnInitializedAsync()
     {
         var userId = Guid.Parse(Users.GetUserId(HttpContext.User)!);
-        closing = await Companies.GetAsync(userId, CompanyId, HttpContext.RequestAborted) is { Closing: true };
+        var company = await Companies.GetAsync(userId, CompanyId, HttpContext.RequestAborted);
+        closing = company is { Closing: true };
+        suspended = company is { Suspended: true };
         productions = await Productions.ListAsync(userId, CompanyId, HttpContext.RequestAborted);
         if (productions is null)
         {
