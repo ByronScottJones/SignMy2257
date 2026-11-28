@@ -2,12 +2,13 @@
 
 ## Status
 
-- Updated: 2026-11-28T20:10:40Z
-- In flight: nothing. Of plans, email, and administration (H-3), company search
-  and suspension are built.
+- Updated: 2026-11-28T22:33:03Z
+- In flight: step 2 of H-3 (plans, payments, and limits) is written but its
+  behavior is untested. See In progress.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 126 unit and 358 integration tests passed. Warnings have not been sent
+  - Tests: 126 unit and 358 integration tests passed, none of them covering
+    plans, payments, or limits. Warnings have not been sent
     through a real SMTP server.
   - Chrome on a desktop, with made-up data: account deletion, manual deletion,
     company closing with cancellation and confirmation, the administrator
@@ -42,7 +43,8 @@
 
 ## Resume here
 
-The next step is step 2 of H-3 (plans, payments, and limits).
+Continue step 2 of H-3 on `feature/plans`, which is stacked on
+`feature/admin-companies`. Start with the tests listed under In progress.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -64,7 +66,30 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-Nothing.
+Step 2 of H-3. Written, building, and with the `AddCompanyPlans` migration: tier
+limits (`/admin/plans`), overrides, payments and revocation on the administrator
+company page, the plan and usage section on the company page, and enforcement in
+`PlanService` and its callers. Closure SQL includes the new company tables.
+
+Remaining:
+
+1. Unit tests for `Core/Plans.cs`: limit, amount (999.99 maximum), date, and
+   paid-through parsing and edges.
+2. Integration tests: each limit refused with its message; lowered limits and
+   expiry keep data readable; paid, expired, revoked, and overridden companies;
+   storage full still accepting a submission on an issued link; member limit with
+   pending and repeated invitations and at acceptance; administrator validation
+   and access; the member plan view; closure and restore keeping overrides and
+   payments.
+3. Confirm that every limit message reaches its page, including restoring a
+   production and requesting resubmission.
+4. Try the new pages in a browser. The override form has a checkbox and a value
+   per limit; check that it reads well.
+5. Update REQ-PLAN-9 to say the limit applies once it is reached (the code
+   refuses at or over it), then the verification and changelog entries.
+
+Email limits are editable and shown, but nothing counts messages until step 4,
+so no monthly email usage appears.
 
 ## Outstanding work
 
@@ -84,11 +109,17 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-None.
+Owner: Byron Scott Jones. The agent chose these; confirm or change them.
+
+- Storage full blocks new performers, new or reissued links, and resubmission
+  requests, but not member invitations, which store no records.
+- Restoring an archived production counts against the active production limit.
+- A suspended company can still edit company and production details, its pending
+  member invitations cannot be accepted, and restoring it sends no email.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T20:10:40Z.
+Updated: 2026-11-28T22:33:03Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
@@ -154,12 +185,14 @@ Updated: 2026-11-28T20:10:40Z.
   this is unmeasured with many companies. The production list has no search.
 - A suspension is not shown in the downloaded records, and restoring a company
   does not email its owners.
+- Storage use is measured by reading the size of every record file of a company
+  each time it is needed; this is unmeasured for large companies.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T17:56:47Z.
+Updated: 2026-11-28T22:33:03Z.
 
 - The owner pushes, or asks for a push; the agent's permission check blocked its
   push on 2026-11-28.
@@ -172,11 +205,20 @@ Updated: 2026-11-28T17:56:47Z.
 - The owner may self-host the SMTP server.
 - In the macOS command sandbox, build with `-m:1`; set
   `DOTNET_hostBuilder__reloadConfigOnChange=false` to run the application there.
-  Full `dotnet format` and Docker do not run in it.
+  Full `dotnet format` and Docker do not run in it; check formatting with
+  `dotnet format whitespace . --folder --exclude '**/Migrations/**'`.
+- In that sandbox, point `DOTNET_CLI_HOME`, `NUGET_PACKAGES`, and
+  `NUGET_HTTP_CACHE_PATH` into the temporary directory, set
+  `MSBUILDDISABLENODEREUSE=1` and `DOTNET_CLI_USE_MSBUILD_SERVER=0`, and pass
+  `--disable-build-servers`.
+- Add a migration after building: `dotnet-ef migrations add <Name>` with
+  `--project` and `--startup-project` both `src/SignMy2257.Infrastructure`,
+  `--output-dir Persistence/Migrations`, and `--no-build`. The installed tool is
+  older than the runtime and warns when it differs.
 
 ## Cleanup debt
 
-Updated: 2026-11-28T17:56:47Z.
+Updated: 2026-11-28T22:33:03Z.
 
 - `Data/` mixes current development data with folders left by the prototype. Keep
   `dev-master.key`, `signmy2257.db`, `files/`, `keys/`, `backups/`, and
@@ -188,5 +230,6 @@ Updated: 2026-11-28T17:56:47Z.
   are untracked and have been left as they are.
 - Temporary browser test instances, with made-up data only, are in the agent
   session's scratch folder. Their servers are stopped.
-- The branches merged into `main` through pull request 1 still exist locally, and
-  all but the last also on GitHub. The owner decides whether to delete them.
+- Branches merged into `main` still exist locally and on GitHub. The owner asked
+  for them to be deleted; the agent's safety check blocked it. List them with
+  `git branch -a --merged origin/main` and delete them by hand, keeping `main`.

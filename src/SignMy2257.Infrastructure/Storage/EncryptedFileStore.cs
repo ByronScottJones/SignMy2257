@@ -47,6 +47,13 @@ public sealed class EncryptedFileStore(DataDirectory data, EnvelopeCipher cipher
     /// Deletes a file; one that is already gone is not an error. Call it only after the database no longer
     /// refers to the file. While deletions are held, the file stays until the last hold ends.
     /// </summary>
+    /// <summary>The size of a stored file's contents, or zero when there is no such file.</summary>
+    public long Length(Guid id)
+    {
+        var file = new FileInfo(PathFor(id));
+        return file.Exists ? Math.Max(0, file.Length - EnvelopeCipher.Overhead) : 0;
+    }
+
     public void Delete(Guid id)
     {
         lock (_deletions)

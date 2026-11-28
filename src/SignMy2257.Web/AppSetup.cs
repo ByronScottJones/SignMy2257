@@ -78,6 +78,7 @@ public static class AppSetup
         services.AddScoped<CompanyService>();
         services.AddScoped<ClosureService>();
         services.AddScoped<AdminCompanyService>();
+        services.AddScoped<PlanService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();

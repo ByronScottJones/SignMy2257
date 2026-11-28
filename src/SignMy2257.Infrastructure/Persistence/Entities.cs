@@ -25,6 +25,35 @@ public sealed class ProducerOrg
     public string? SuspensionReasonProtected { get; set; }
 }
 
+/// <summary>An administrator's value for a tier's limit; without a row the built-in default applies.</summary>
+public sealed class PlanLimit
+{
+    public PlanTier Tier { get; set; }
+    public LimitKind Kind { get; set; }
+    public long? Value { get; set; }
+}
+
+/// <summary>One company's own value for a limit, whatever its tier.</summary>
+public sealed class OrgLimitOverride
+{
+    public Guid OrgId { get; set; }
+    public LimitKind Kind { get; set; }
+    public long? Value { get; set; }
+}
+
+/// <summary>A recorded payment, or a revocation when there is no date. The newest entry applies.</summary>
+public sealed class Entitlement
+{
+    public long Id { get; set; }
+    public Guid OrgId { get; set; }
+    public DateOnly? PaidThrough { get; set; }
+    public int? AmountCents { get; set; }
+    public required string Method { get; set; }
+    public required string Reference { get; set; }
+    public Guid AdminUserId { get; set; }
+    public DateTime CreatedUtc { get; set; }
+}
+
 public sealed class OrgMember
 {
     public Guid OrgId { get; set; }

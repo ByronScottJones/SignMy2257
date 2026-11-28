@@ -17,6 +17,7 @@ public sealed class ReviewService(
     AuditLog audit,
     ProductionService productions,
     InvitationService invitations,
+    PlanService plans,
     TimeProvider time)
 {
     public const int MaxReason = 500;
@@ -104,6 +105,11 @@ public sealed class ReviewService(
         if (await db.IsProductionSuspendedAsync(productionId, cancellationToken).ConfigureAwait(false))
         {
             return new(Result.Invalid(ReasonField, CompanyService.SuspendedMessage));
+        }
+
+        if (await plans.RefuseProductionStorageAsync(productionId, cancellationToken).ConfigureAwait(false) is { } full)
+        {
+            return new(Result.Invalid(ReasonField, $"{full} Resubmission cannot be requested."));
         }
 
         reason = TextRules.Normalize(reason);

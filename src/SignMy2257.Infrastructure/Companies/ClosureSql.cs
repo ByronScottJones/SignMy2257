@@ -28,6 +28,8 @@ internal static class ClosureSql
     private static readonly (string Table, string Where)[] Records =
     [
         ("ProducerOrgs", "\"Id\" = $org"),
+        ("OrgLimitOverrides", "\"OrgId\" = $org"),
+        ("Entitlements", "\"OrgId\" = $org"),
         ("Productions", "\"Id\" IN (" + Productions + ")"),
         ("ProductionUrls", "\"ProductionId\" IN (" + Productions + ")"),
         ("Participations", "\"ProductionId\" IN (" + Productions + ")"),

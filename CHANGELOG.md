@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/plans: plans, payments, and limits (in progress)
+
+- Written: 2026-11-28T22:33:03Z
+- Branch and base: `feature/plans` from `feature/admin-companies`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added plan limits, company overrides, recorded payments and revocation, and the plan and usage section for members
+  - Added enforcement of active production, performer, member, and storage limits
+- Spec and docs: recorded the new routes and entities; the remaining work is in the handoff
+- Verification: it builds, and the 126 unit and 358 integration tests that existed before it passed; whitespace formatting passed. No test covers the new behavior, and no page was tried in a browser
+- Notes: adds the `AddCompanyPlans` migration
+
 ## feature/admin-companies: company search and suspension
 
 - Written: 2026-11-28T20:10:40Z

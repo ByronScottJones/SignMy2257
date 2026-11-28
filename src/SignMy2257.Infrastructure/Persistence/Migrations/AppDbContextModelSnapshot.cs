@@ -366,6 +366,42 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Entitlement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("AdminUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AmountCents")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OrgId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("PaidThrough")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrgId");
+
+                    b.ToTable("Entitlements");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.GeneratedPdf", b =>
                 {
                     b.Property<Guid>("Id")
@@ -467,6 +503,22 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.ToTable("OrgInvitations");
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgLimitOverride", b =>
+                {
+                    b.Property<Guid>("OrgId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("OrgId", "Kind");
+
+                    b.ToTable("OrgLimitOverrides");
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgMember", b =>
                 {
                     b.Property<Guid>("OrgId")
@@ -561,6 +613,22 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("PerformerProfiles");
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.PlanLimit", b =>
+                {
+                    b.Property<int>("Tier")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Value")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Tier", "Kind");
+
+                    b.ToTable("PlanLimits");
                 });
 
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.ProducerOrg", b =>
@@ -990,6 +1058,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Entitlement", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
+                        .WithMany()
+                        .HasForeignKey("OrgId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.GeneratedPdf", b =>
                 {
                     b.HasOne("SignMy2257.Infrastructure.Persistence.Submission", null)
@@ -1009,6 +1086,15 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgInvitation", b =>
+                {
+                    b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
+                        .WithMany()
+                        .HasForeignKey("OrgId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.OrgLimitOverride", b =>
                 {
                     b.HasOne("SignMy2257.Infrastructure.Persistence.ProducerOrg", null)
                         .WithMany()
