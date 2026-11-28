@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-28T18:52:06Z
+- Updated: 2026-11-28T19:03:08Z
 - In flight: nothing. Retention, downloads, deletion, and company closing are
   built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
@@ -36,15 +36,15 @@
 ## Resume here
 
 The next step is to try the new pages in a browser (H-8), then start H-3
-(plans, email, and administration) on a branch from `feature/company-closing`,
-or from `main` once it holds that work.
+(plans, email, and administration) on a branch from `main`.
 
 ```bash
-git switch feature/company-closing
+git switch main
+git pull
 dotnet test SignMy2257.slnx
 ```
 
-Starting this branch with old development data queues deletion warnings for any
+Starting the application with old development data queues deletion warnings for any
 production within 30 days of its date.
 
 To try the current work, run the application, create a new invitation, open it
@@ -60,9 +60,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-`feature/company-closing` is complete and unmerged. It contains
-`feature/account-deletion`, `feature/automatic-deletion`,
-`feature/manual-deletion`, `feature/records-zip`, and `docs/after-merge`.
+Nothing.
 
 ## Outstanding work
 
