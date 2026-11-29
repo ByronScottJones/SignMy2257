@@ -36,6 +36,7 @@ public sealed class InvitationService(
     AuditLog audit,
     ProductionService productions,
     CompanyService companies,
+    PlanService plans,
     EncryptedFileStore files,
     TimeProvider time,
     IOptions<SignMyOptions> options)
@@ -104,6 +105,12 @@ public sealed class InvitationService(
         if (open.Any(p => string.Equals(Label(p), label, StringComparison.OrdinalIgnoreCase)))
         {
             return new(Result.Invalid("Label", "That performer is already listed. Use New link beside the name."));
+        }
+
+        if ((await plans.RefusePerformerAsync(productionId, cancellationToken).ConfigureAwait(false)
+                ?? await plans.RefuseProductionStorageAsync(productionId, cancellationToken).ConfigureAwait(false)) is { } full)
+        {
+            return new(Result.Invalid("Label", $"{full} Nobody can be invited."));
         }
 
         var id = Guid.NewGuid();
@@ -219,6 +226,12 @@ public sealed class InvitationService(
         if (participation.State is not (ParticipationState.Invited or ParticipationState.Rejected))
         {
             return new(Result.Invalid("Label", "That invitation can no longer be changed."));
+        }
+
+        if (issuesLink
+            && await plans.RefuseProductionStorageAsync(productionId, cancellationToken).ConfigureAwait(false) is { } full)
+        {
+            return new(Result.Invalid("Label", $"{full} No new link can be created."));
         }
 
         var now = time.GetUtcNow().UtcDateTime;

@@ -12,6 +12,7 @@
 }
 else
 {
+    <Errors Items="errors" />
     <form method="post" @formname="join" @onsubmit="JoinAsync">
         <AntiforgeryToken />
         <button type="submit">Accept invitation</button>
@@ -22,6 +23,7 @@ else
     [Parameter] public string Token { get; set; } = "";
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private bool invalid;
+    private IReadOnlyList<ValidationError> errors = [];
 
     private async Task JoinAsync()
     {
@@ -30,6 +32,11 @@ else
         if (result.Outcome == Outcome.Ok)
         {
             Navigation.NavigateTo($"/companies/{result.Id}");
+        }
+        else if (result.Outcome == Outcome.Invalid)
+        {
+            // The invitation still works once there is room.
+            errors = result.Errors;
         }
         else
         {

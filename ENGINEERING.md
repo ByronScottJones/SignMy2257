@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T20:10:40Z
+- Last reviewed against the code: 2026-11-28T22:50:09Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -149,7 +149,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PLAN-6 | Limits MUST be enforced on the server at the time of the action. |
 | REQ-PLAN-7 | A refused action MUST say which limit was reached, for example `Monthly email limit reached (20 of 20). You can still copy the invitation link.` |
 | REQ-PLAN-8 | Limits count non-archived productions; performers who are not revoked, per production; members plus unused, unexpired member invitations; and the stored files of a company's records, charged to the primary producer. |
-| REQ-PLAN-9 | A company over its storage limit MUST NOT create productions or invitations. A submission through a link already issued is still accepted. |
+| REQ-PLAN-9 | A company that has reached its storage limit MUST NOT create productions, invite performers, issue or reissue links, or request resubmission. Member invitations store no records and are still allowed. A submission through a link already issued is still accepted. |
 | REQ-PLAN-10 | Members MUST see their company's plan, paid-through date, and usage. The application shows no prices or payment instructions. |
 | REQ-MSG-1 | Producer-initiated messages (invitations, reminders, completion notices) MUST count against the company's monthly email limit, reset at 00:00 UTC on the first day of the month. |
 | REQ-MSG-2 | Producers MUST always be able to copy an invitation link, whatever the plan. |
@@ -268,7 +268,7 @@ days; there is no producer branding.
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
+| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
@@ -357,7 +357,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `StagedImage` | Participation, kind, encrypted processed upload and adjusted file, adjustments, size, SHA-256, browser key hash, upload time |
 | `GeneratedPdf` | Submission, file, SHA-256, time |
 | `Invitation` | Token hash, expiry, state |
-| `PlanLimit`, `OrgLimitOverride` | Tier and company limits |
+| `PlanLimit`, `OrgLimitOverride` | Edited tier limits (built-in defaults otherwise) and company limits; an empty value is unlimited |
 | `Entitlement` | Paid-through date, payment details, administrator, time |
 | `MessageLog`, `Suppression` | Delivery history and opted-out addresses |
 | `AuditEvent` | Actor, action, target identifier, UTC time |
@@ -441,6 +441,32 @@ differ and can request resubmission. Those that fail age or ID expiry against a
 new production date are flagged.
 
 ## 5. Behavior
+
+### Plan limits
+
+A limit is the company's override if it has one, otherwise the edited value for
+its plan, otherwise the default in section 2. An action is refused when the count
+or size already equals or exceeds the limit, and the page shows the message. The
+performer, member, and storage limits of a production are those of its primary
+producer.
+
+| Action | Limit | Message |
+| --- | --- | --- |
+| Create a production | Active productions, then storage | `Active production limit reached (1 of 1).` or `Storage limit reached (0.4 of 0 MiB).` |
+| Restore an archived production | Active productions | `Active production limit reached (1 of 1).` |
+| Invite a performer | Performers per production, then storage | `Performer limit for this production reached (2 of 2). Nobody can be invited.` or the storage message followed by `Nobody can be invited.` |
+| Issue a new link | Storage | The storage message followed by `No new link can be created.` |
+| Request resubmission | Storage | The storage message followed by `Resubmission cannot be requested.` |
+| Invite a member | Members, counting waiting addresses once and not counting the invited address | `Member limit reached (2 of 2).` |
+| Accept a member invitation | Members, not counting waiting invitations | `Member limit reached (1 of 1).` The invitation still works once there is room. |
+
+Revoking and archiving are never limited. Storage is the unencrypted size of the
+images, signatures, and PDFs of submitted records, shown in MiB with at most one
+decimal.
+
+Recording the same payment as the newest entry adds nothing, and so does
+revoking a company that is not paid. Saving overrides replaces all of a
+company's overrides.
 
 ### Submission
 

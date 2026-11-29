@@ -2,6 +2,7 @@
 @page "/companies/{CompanyId:guid}"
 @attribute [Authorize]
 @inject CompanyService Companies
+@inject PlanService PlanLimits
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
@@ -54,6 +55,11 @@
             }
         </fieldset>
     </form>
+    @if (plan is not null)
+    {
+        <h2>Plan and usage</h2>
+        <PlanSummary Plan="plan" />
+    }
     @if (CompanyId is not null && canManage)
     {
         <p><a href="companies/@CompanyId/close">@(closing ? "Continue or cancel the closure" : "Close this company")</a></p>
@@ -71,6 +77,7 @@
     private bool closing;
     private bool suspended;
     private string? suspensionReason;
+    private CompanyPlan? plan;
     private bool ready;
     private bool saved;
 
@@ -93,6 +100,8 @@
             closing = company.Closing;
             suspended = company.Suspended;
             suspensionReason = company.SuspensionReason;
+            // Read only after membership was checked above.
+            plan = await PlanLimits.GetAsync(id, HttpContext.RequestAborted);
             // A disabled fieldset posts nothing, so a read-only page always shows stored values.
             if (Input is null || !Editable)
             {

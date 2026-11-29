@@ -1,0 +1,61 @@
+@page "/admin/plans"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject PlanService PlanLimits
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Plan limits</PageTitle>
+<h1>Plan limits</h1>
+<p><a href="admin">Administration</a></p>
+@if (Saved == true)
+{
+    <div class="notice" role="status"><p>Saved.</p></div>
+}
+<Errors Items="errors" />
+<p>An empty value means unlimited. A change applies to every company on the plan without an override, and removes nothing.</p>
+<form method="post" @formname="plan-limits" @onsubmit="SaveAsync">
+    <AntiforgeryToken />
+    @foreach (var tier in Enum.GetValues<PlanTier>())
+    {
+        <fieldset>
+            <legend>@tier plan</legend>
+            @foreach (var kind in Enum.GetValues<LimitKind>())
+            {
+                <Field Name="@($"{tier}_{kind}")" Prefix="Limits" Keyed="true" Label="@Plans.Name(kind)" Value="@values.GetValueOrDefault($"{tier}_{kind}")" MaxLength="13" Required="false" Errors="errors" />
+            }
+        </fieldset>
+    }
+    <button type="submit">Save limits</button>
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private bool? Saved { get; set; }
+    [SupplyParameterFromForm(FormName = "plan-limits", Name = "Limits")] private Dictionary<string, string?>? Limits { get; set; }
+
+    private Dictionary<string, string?> values = [];
+    private IReadOnlyList<ValidationError> errors = [];
+
+    protected override async Task OnInitializedAsync() =>
+        values = Limits ?? (await PlanLimits.TierLimitsAsync(HttpContext.RequestAborted))
+            .ToDictionary(l => $"{l.Key.Tier}_{l.Key.Kind}", l => l.Value?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    private async Task SaveAsync()
+    {
+        // A form with every value empty binds no dictionary, which makes every limit unlimited.
+        var entered = (from tier in Enum.GetValues<PlanTier>()
+                       from kind in Enum.GetValues<LimitKind>()
+                       select (tier, kind))
+            .ToDictionary(k => k, k => Limits?.GetValueOrDefault($"{k.tier}_{k.kind}"));
+        var result = await PlanLimits.SetTierLimitsAsync(
+            Guid.Parse(Users.GetUserId(HttpContext.User)!), entered, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok)
+        {
+            Navigation.NavigateTo("/admin/plans?saved=true");
+        }
+        else
+        {
+            errors = result.Errors;
+        }
+    }
+}

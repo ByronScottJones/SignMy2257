@@ -48,7 +48,8 @@ public sealed record MemberView(Guid UserId, string Email, OrgRole Role);
 
 /// <summary>Every method takes the signed-in user and authorizes against membership (REQ-SEC-1).</summary>
 public sealed class CompanyService(
-    AppDbContext db, EnvelopeCipher cipher, AuditLog audit, Outbox outbox, TimeProvider time, IOptions<SignMyOptions> options)
+    AppDbContext db, EnvelopeCipher cipher, AuditLog audit, Outbox outbox, PlanService plans, TimeProvider time,
+    IOptions<SignMyOptions> options)
 {
     public static readonly TimeSpan InvitationLifetime = TimeSpan.FromDays(14);
     public const int InvitationsPerRecipientPerDay = 3;
@@ -227,6 +228,11 @@ public sealed class CompanyService(
             return Result.Invalid("Email", "This address has received the most invitations allowed in 24 hours.");
         }
 
+        if (await plans.RefuseMemberInvitationAsync(orgId, normalized, cancellationToken).ConfigureAwait(false) is { } full)
+        {
+            return Result.Invalid("Email", full);
+        }
+
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var invitation = new OrgInvitation
         {
@@ -273,6 +279,11 @@ public sealed class CompanyService(
         invitation.UsedUtc = now;
         if (await RoleAsync(userId, invitation.OrgId, cancellationToken).ConfigureAwait(false) is null)
         {
+            if (await plans.RefuseJoinAsync(invitation.OrgId, cancellationToken).ConfigureAwait(false) is { } full)
+            {
+                return Result.Invalid("Role", full);
+            }
+
             db.OrgMembers.Add(new OrgMember { OrgId = invitation.OrgId, UserId = userId, Role = invitation.Role });
         }
 

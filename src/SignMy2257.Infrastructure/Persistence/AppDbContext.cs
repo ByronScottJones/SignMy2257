@@ -10,6 +10,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<ProducerOrg> ProducerOrgs => Set<ProducerOrg>();
     public DbSet<OrgMember> OrgMembers => Set<OrgMember>();
+    public DbSet<PlanLimit> PlanLimits => Set<PlanLimit>();
+    public DbSet<OrgLimitOverride> OrgLimitOverrides => Set<OrgLimitOverride>();
+    public DbSet<Entitlement> Entitlements => Set<Entitlement>();
     public DbSet<OrgInvitation> OrgInvitations => Set<OrgInvitation>();
     public DbSet<Production> Productions => Set<Production>();
     public DbSet<ProductionUrl> ProductionUrls => Set<ProductionUrl>();
@@ -142,6 +145,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entry.HasOne<AppUser>().WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<CompanyClosure>().HasKey(c => c.OrgId);
+        builder.Entity<PlanLimit>().HasKey(l => new { l.Tier, l.Kind });
+        builder.Entity<OrgLimitOverride>(limit =>
+        {
+            limit.HasKey(l => new { l.OrgId, l.Kind });
+            limit.HasOne<ProducerOrg>().WithMany().HasForeignKey(l => l.OrgId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Entitlement>(entry =>
+        {
+            entry.HasIndex(e => e.OrgId);
+            entry.HasOne<ProducerOrg>().WithMany().HasForeignKey(e => e.OrgId).OnDelete(DeleteBehavior.Cascade);
+        });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
         builder.Entity<DeletionWarning>(warning =>
         {

@@ -1,6 +1,7 @@
 @page "/admin/companies/{CompanyId:guid}"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
 @inject AdminCompanyService Companies
+@inject PlanService PlanLimits
 @inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
@@ -22,6 +23,68 @@
         <dt>Productions</dt>
         <dd>@company.Productions</dd>
     </dl>
+    @if (plan is not null)
+    {
+        <h2>Plan and usage</h2>
+        <PlanSummary Plan="plan" />
+
+        <h2>Record a payment</h2>
+        <form method="post" @formname="mark-paid" @onsubmit="MarkPaidAsync">
+            <AntiforgeryToken />
+            <Field Name="PaidThrough" Prefix="Payment" Label="Paid through (YYYY-MM-DD, UTC)" Value="@Payment?.PaidThrough" Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
+            <Field Name="Amount" Prefix="Payment" Label="Amount in US dollars (optional, at most 999.99)" Value="@Payment?.Amount" MaxLength="6" Required="false" Errors="errors" />
+            <Field Name="Method" Prefix="Payment" Label="Method (optional)" Value="@Payment?.Method" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="Reference" Prefix="Payment" Label="Reference (optional)" Value="@Payment?.Reference" MaxLength="100" Required="false" Errors="errors" />
+            <button type="submit">Record payment</button>
+        </form>
+        @if (plan.Tier == PlanTier.Paid)
+        {
+            <form method="post" class="plain" @formname="revoke-payment" @onsubmit="RevokeAsync">
+                <AntiforgeryToken />
+                <button type="submit" class="secondary">Revoke paid status now</button>
+            </form>
+        }
+        @if (history.Count > 0)
+        {
+            <h2>Payment history</h2>
+            <div class="card table">
+                <table>
+                    <caption>Newest first; the newest entry applies. Dates are UTC</caption>
+                    <thead>
+                        <tr><th scope="col">Recorded</th><th scope="col">By</th><th scope="col">Paid through</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in history)
+                        {
+                            <tr>
+                                <td>@entry.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@entry.Administrator</td>
+                                <td>@(entry.PaidThrough?.ToString("yyyy-MM-dd") ?? "Revoked")</td>
+                                <td>@(entry.AmountCents is { } cents ? (cents / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "")</td>
+                                <td>@entry.Method</td>
+                                <td>@entry.Reference</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <h2>Limit overrides</h2>
+        <form method="post" @formname="overrides" @onsubmit="OverrideAsync">
+            <AntiforgeryToken />
+            <p>An override applies on either plan.</p>
+            @foreach (var kind in Enum.GetValues<LimitKind>())
+            {
+                <fieldset>
+                    <legend>@Plans.Name(kind)</legend>
+                    <CheckBox Name="@($"Override_{kind}")" Prefix="Own" Keyed="true" Label="Override this limit" Checked="@IsOverridden(kind)" />
+                    <Field Name="@($"Value_{kind}")" Prefix="Own" Keyed="true" Label="Value (empty for unlimited)" Value="@OverrideValue(kind)" MaxLength="13" Required="false" Errors="errors" />
+                </fieldset>
+            }
+            <button type="submit">Save overrides</button>
+        </form>
+    }
     @if (company.SuspendedUtc is null)
     {
         <h2>Suspend this company</h2>
@@ -48,7 +111,12 @@
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "suspend-company", Name = "Suspension")] private SuspensionInput? Suspension { get; set; }
 
+    [SupplyParameterFromForm(FormName = "mark-paid", Name = "Payment")] private PaymentInput? Payment { get; set; }
+    [SupplyParameterFromForm(FormName = "overrides", Name = "Own")] private Dictionary<string, string?>? Own { get; set; }
+
     private AdminCompany? company;
+    private CompanyPlan? plan;
+    private IReadOnlyList<PaymentEntry> history = [];
     private IReadOnlyList<ValidationError> errors = [];
 
     private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
@@ -59,7 +127,33 @@
         if (company is null)
         {
             Navigation.NotFound();
+            return;
         }
+
+        plan = await PlanLimits.GetAsync(CompanyId, HttpContext.RequestAborted);
+        history = await PlanLimits.HistoryAsync(CompanyId, HttpContext.RequestAborted);
+    }
+
+    // After a refused save the form shows what was entered.
+    private bool IsOverridden(LimitKind kind) =>
+        Own is null ? plan!.Overrides.ContainsKey(kind) : Own.ContainsKey($"Override_{kind}");
+
+    private string? OverrideValue(LimitKind kind) => Own is null
+        ? plan!.Overrides.GetValueOrDefault(kind)?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : Own.GetValueOrDefault($"Value_{kind}");
+
+    private async Task MarkPaidAsync() => Show(await PlanLimits.MarkPaidAsync(
+        UserId, CompanyId, Payment?.PaidThrough, Payment?.Amount, Payment?.Method, Payment?.Reference, HttpContext.RequestAborted));
+
+    private async Task RevokeAsync() =>
+        Show(await PlanLimits.RevokeAsync(UserId, CompanyId, HttpContext.RequestAborted));
+
+    private async Task OverrideAsync()
+    {
+        // A form with nothing ticked or entered binds no dictionary, which clears every override.
+        var chosen = Enum.GetValues<LimitKind>().Where(k => Own?.ContainsKey($"Override_{k}") == true)
+            .ToDictionary(k => k, OverrideValue);
+        Show(await PlanLimits.SetOverridesAsync(UserId, CompanyId, chosen, HttpContext.RequestAborted));
     }
 
     private async Task SuspendAsync() =>
@@ -83,6 +177,14 @@
                 Navigation.NotFound();
                 break;
         }
+    }
+
+    private sealed class PaymentInput
+    {
+        public string? PaidThrough { get; set; }
+        public string? Amount { get; set; }
+        public string? Method { get; set; }
+        public string? Reference { get; set; }
     }
 
     private sealed class SuspensionInput

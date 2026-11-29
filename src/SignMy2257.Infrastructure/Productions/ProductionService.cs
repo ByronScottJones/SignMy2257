@@ -30,7 +30,7 @@ public sealed record ProductionView(
 
 /// <summary>Every method takes the signed-in user and authorizes through company membership (REQ-SEC-1).</summary>
 public sealed class ProductionService(
-    AppDbContext db, EnvelopeCipher cipher, AuditLog audit, TimeProvider time, IOptions<SignMyOptions> options)
+    AppDbContext db, EnvelopeCipher cipher, AuditLog audit, TimeProvider time, IOptions<SignMyOptions> options, PlanService plans)
 {
     /// <summary>The company's productions, or null when the user is not a member.</summary>
     public async Task<IReadOnlyList<ProductionSummary>?> ListAsync(Guid userId, Guid orgId, CancellationToken cancellationToken)
@@ -117,6 +117,12 @@ public sealed class ProductionService(
             return Result.Invalid("Title", CompanyService.SuspendedMessage);
         }
 
+        if ((await plans.RefuseActiveProductionAsync(orgId, cancellationToken).ConfigureAwait(false)
+                ?? await plans.RefuseStorageAsync(orgId, cancellationToken).ConfigureAwait(false)) is { } full)
+        {
+            return Result.Invalid("Title", full);
+        }
+
         var now = time.GetUtcNow().UtcDateTime;
         var id = Guid.NewGuid();
         var production = new Production { Id = id, Title = string.Empty, Identifier = string.Empty, LocationProtected = string.Empty, CreatedUtc = now };
@@ -192,6 +198,18 @@ public sealed class ProductionService(
         var production = await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken).ConfigureAwait(false);
         if ((production.ArchivedUtc is not null) != archived)
         {
+            // Restoring adds an active production.
+            if (!archived)
+            {
+                var primary = await db.ProductionProducers
+                    .Where(p => p.ProductionId == productionId && p.Role == ProducerRole.Primary)
+                    .Select(p => p.OrgId).SingleAsync(cancellationToken).ConfigureAwait(false);
+                if (await plans.RefuseActiveProductionAsync(primary, cancellationToken).ConfigureAwait(false) is { } full)
+                {
+                    return Result.Invalid("Title", full);
+                }
+            }
+
             production.ArchivedUtc = archived ? time.GetUtcNow().UtcDateTime : null;
             audit.Add(userId, archived ? "production.archived" : "production.restored", nameof(Production), productionId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
