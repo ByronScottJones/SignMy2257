@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T22:50:09Z
+- Last reviewed against the code: 2026-11-29T21:57:13Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -453,14 +453,14 @@ producer.
 | Action | Limit | Message |
 | --- | --- | --- |
 | Create a production | Active productions, then storage | `Active production limit reached (1 of 1).` or `Storage limit reached (0.4 of 0 MiB).` |
-| Restore an archived production | Active productions | `Active production limit reached (1 of 1).` |
 | Invite a performer | Performers per production, then storage | `Performer limit for this production reached (2 of 2). Nobody can be invited.` or the storage message followed by `Nobody can be invited.` |
 | Issue a new link | Storage | The storage message followed by `No new link can be created.` |
 | Request resubmission | Storage | The storage message followed by `Resubmission cannot be requested.` |
 | Invite a member | Members, counting waiting addresses once and not counting the invited address | `Member limit reached (2 of 2).` |
 | Accept a member invitation | Members, not counting waiting invitations | `Member limit reached (1 of 1).` The invitation still works once there is room. |
 
-Revoking and archiving are never limited. Storage is the unencrypted size of the
+Revoking, archiving, and restoring an archived production are never limited,
+so restoring can leave more active productions than the limit. Storage is the unencrypted size of the
 images, signatures, and PDFs of submitted records, shown in MiB with at most one
 decimal.
 
@@ -886,3 +886,7 @@ be used.
 | D-42 | Recorded payments are at most 999.99 US dollars | Owner decision | A higher ceiling | A larger payment cannot be recorded as one entry |
 | D-43 | Performer messages carry only the company name, link, expiry, and opt-out | Owner decision; keeps performer and production data out of email | Titles or personal notes | Performers get little context |
 | D-44 | Opt-out ships before invitations are emailed | Every optional message needs a way to stop it | Emailing first | Emailed invitations come last |
+| D-45 | Restoring an archived production is not limited | Owner decision | Counting a restore against the active production limit | Archiving and restoring can exceed the limit |
+| D-46 | The suspension email can be opted out of | Owner decision; it is not an access or security message | Always sending it | An opted-out owner learns of a suspension from the company page |
+| D-47 | Full storage does not stop member invitations | Owner decision; they store no records | Blocking them too | A full company can still add members |
+| D-48 | Suspension leaves details editable and restoring sends no email | Owner decision | Read-only while suspended; an email on restore | Owners are not told when they are restored |

@@ -198,18 +198,6 @@ public sealed class ProductionService(
         var production = await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken).ConfigureAwait(false);
         if ((production.ArchivedUtc is not null) != archived)
         {
-            // Restoring adds an active production.
-            if (!archived)
-            {
-                var primary = await db.ProductionProducers
-                    .Where(p => p.ProductionId == productionId && p.Role == ProducerRole.Primary)
-                    .Select(p => p.OrgId).SingleAsync(cancellationToken).ConfigureAwait(false);
-                if (await plans.RefuseActiveProductionAsync(primary, cancellationToken).ConfigureAwait(false) is { } full)
-                {
-                    return Result.Invalid("Title", full);
-                }
-            }
-
             production.ArchivedUtc = archived ? time.GetUtcNow().UtcDateTime : null;
             audit.Add(userId, archived ? "production.archived" : "production.restored", nameof(Production), productionId);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

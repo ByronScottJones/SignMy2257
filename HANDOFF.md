@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-28T22:50:09Z
-- In flight: none.
+- Updated: 2026-11-29T21:57:13Z
+- In flight: `feature/messaging`, step 3 of H-3. See In progress.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
   - Tests: 179 unit and 381 integration tests passed. Warnings have not been sent
@@ -36,18 +36,16 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI passed on 2026-11-28: Linux build, 111 unit and 287 integration tests with
-  none skipped, full `dotnet format`, Markdown lint, and amd64 and arm64 image
-  builds (built, not run). Code scanning reported no open alerts.
+- CI passed on `main` on 2026-11-29: tests, Markdown lint, and image build, and
+  code scanning completed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-Start step 3 of H-3, message opt-out and the message log (H-10, REQ-MSG-5 to 7),
-on a branch from `feature/plans`, which is stacked on
-`feature/admin-companies`.
+Continue message opt-out and the message log (H-10) on `feature/messaging`,
+which starts from `main`.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -68,7 +66,8 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-None.
+`feature/messaging`: REQ-MSG-5 and REQ-MSG-7. Nothing of the message log or
+opt-out is written yet.
 
 Email limits are editable and shown, but nothing counts messages until step 4,
 so no monthly email usage appears.
@@ -91,13 +90,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-Owner: Byron Scott Jones. The agent chose these; confirm or change them.
-
-- Storage full blocks new performers, new or reissued links, and resubmission
-  requests, but not member invitations, which store no records.
-- Restoring an archived production counts against the active production limit.
-- A suspended company can still edit company and production details, its pending
-  member invitations cannot be accepted, and restoring it sends no email.
+None.
 
 ## Known issues, risks, and unverified areas
 
@@ -200,7 +193,7 @@ Updated: 2026-11-28T22:33:03Z.
 
 ## Cleanup debt
 
-Updated: 2026-11-28T22:50:09Z.
+Updated: 2026-11-29T21:57:13Z.
 
 - `Data/` mixes current development data with folders left by the prototype. Keep
   `dev-master.key`, `signmy2257.db`, `files/`, `keys/`, `backups/`, and
@@ -212,6 +205,6 @@ Updated: 2026-11-28T22:50:09Z.
   are untracked and have been left as they are.
 - Temporary browser test instances, with made-up data only, are in the agent
   session's scratch folder. Their servers are stopped.
-- Branches merged into `main` still exist locally and on GitHub. The owner asked
-  for them to be deleted; the agent's safety check blocked it. List them with
-  `git branch -a --merged origin/main` and delete them by hand, keeping `main`.
+- Branches merged into `main` may still exist on GitHub. The owner asked for
+  them to be deleted; the agent's safety check blocked it. List them with
+  `git branch -r --merged origin/main` and delete them by hand, keeping `main`.

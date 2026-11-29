@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/messaging: message opt-out and message log (in progress)
+
+- Written: 2026-11-29T21:57:13Z
+- Branch and base: `feature/messaging` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Made restoring an archived production unlimited, by owner decision
+- Spec and docs: the plan limit behavior and decisions D-45 to D-48; `HANDOFF.md`
+- Verification: recorded when the branch is complete
+
 ## feature/plans: plans, payments, and limits
 
 - Written: 2026-11-28T22:50:09Z
