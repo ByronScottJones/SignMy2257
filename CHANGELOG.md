@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/admin-companies: company search and suspension
+
+- Written: 2026-11-28T20:10:40Z
+- Branch and base: `feature/admin-companies` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added the administrator company list with search by name or owner address, and 25 rows per page there and on the production list
+  - Added suspension with a reason shown and emailed to owners, and restoring
+  - Stopped suspended companies creating productions, inviting, issuing links, or requesting resubmission, and made their unused links stop working
+- Spec and docs: recorded the owner's rules for plans, messaging, and administration (REQ-PLAN-8 to 10, REQ-MSG-8 to 10, REQ-ADM-3 and 4, D-41 to D-44), including a 999.99 US dollar payment maximum
+- Verification: 126 unit and 358 integration tests passed; whitespace formatting and Markdown lint passed; the new pages were tried in Chrome on a desktop with made-up data
+- Notes: adds the `AddCompanySuspension` migration
+
 ## feature/company-closing: close and restore a company
 
 - Written: 2026-11-28T18:52:06Z

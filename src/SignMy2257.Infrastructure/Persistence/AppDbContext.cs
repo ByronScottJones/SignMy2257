@@ -40,6 +40,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
                 && CompanyClosures.Any(c => c.OrgId == p.OrgId),
             cancellationToken);
 
+    public Task<bool> IsSuspendedAsync(Guid orgId, CancellationToken cancellationToken) =>
+        ProducerOrgs.AnyAsync(o => o.Id == orgId && o.SuspendedUtc != null, cancellationToken);
+
+    /// <summary>True while the production's primary producer is suspended.</summary>
+    public Task<bool> IsProductionSuspendedAsync(Guid productionId, CancellationToken cancellationToken) =>
+        ProductionProducers.AnyAsync(
+            p => p.ProductionId == productionId && p.Role == ProducerRole.Primary
+                && ProducerOrgs.Any(o => o.Id == p.OrgId && o.SuspendedUtc != null),
+            cancellationToken);
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);

@@ -2,12 +2,12 @@
 
 ## Status
 
-- Updated: 2026-11-28T19:27:59Z
-- In flight: nothing. Retention, downloads, deletion, and company closing are
-  built.
+- Updated: 2026-11-28T20:10:40Z
+- In flight: nothing. Of plans, email, and administration (H-3), company search
+  and suspension are built.
 - Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors.
-  - Tests: 121 unit and 345 integration tests passed. Warnings have not been sent
+  - Tests: 126 unit and 358 integration tests passed. Warnings have not been sent
     through a real SMTP server.
   - Chrome on a desktop, with made-up data: account deletion, manual deletion,
     company closing with cancellation and confirmation, the administrator
@@ -17,6 +17,9 @@
     inside the browser; no ZIP was saved and opened. Phone width and dark mode
     were not checked on these pages.
   - Whitespace formatting and Markdown lint passed.
+  - Chrome on a desktop: administrator company search, suspension, the owner's
+    company, member, production, and performer pages while suspended, the dead
+    performer link, the suspension email written to a file, and restoring.
   - Chrome on a desktop: photo adjustment, drawn signature, and submission.
   - A generated PDF was inspected visually, and macOS Vision read its QR code.
     The signed-out record page was checked over HTTP.
@@ -39,12 +42,9 @@
 
 ## Resume here
 
-The next step is to start H-3
-(plans, email, and administration) on a branch from `main`.
+The next step is step 2 of H-3 (plans, payments, and limits).
 
 ```bash
-git switch main
-git pull
 dotnet test SignMy2257.slnx
 ```
 
@@ -75,10 +75,10 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, and the deletion, closing, and warning pages at phone width and in dark mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T19:27:59Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, including emailing invitations | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T18:52:06Z |
+| H-3 | Plans, email, and administration, remaining steps: (2) plans, payments, and limits, (3) opt-out and message log (H-10), (4) emailed invitations, reminders, and completion notices. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified | Nothing | 2026-11-28T20:10:40Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-10 | Build message opt-out. SMS is not yet in scope | Requested by the owner | REQ-MSG-7 verified | H-3 | 2026-11-27T21:31:07Z |
+| H-10 | Build message opt-out as step 3 of H-3. SMS is not yet in scope | Requested by the owner; needed before invitations are emailed | REQ-MSG-7 verified | H-3 step 2 | 2026-11-28T20:10:40Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
@@ -88,7 +88,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T19:27:59Z.
+Updated: 2026-11-28T20:10:40Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The wording of the storage request has not had legal review. Include it with
@@ -150,8 +150,10 @@ Updated: 2026-11-28T19:27:59Z.
   up to 14 days.
 - Deletion depends on email: with SMTP broken, expired productions are kept
   until a final warning is delivered.
-- The administrator production list shows every production, with no search or
-  paging (H-3).
+- The administrator company search reads every company and matches in memory;
+  this is unmeasured with many companies. The production list has no search.
+- A suspension is not shown in the downloaded records, and restoring a company
+  does not email its owners.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 

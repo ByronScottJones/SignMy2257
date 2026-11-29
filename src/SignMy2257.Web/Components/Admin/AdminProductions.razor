@@ -9,7 +9,7 @@
 {
     <div class="notice" role="status"><p>Deleted.</p></div>
 }
-@if (productions.Count == 0)
+@if (found.Total == 0)
 {
     <p class="card">There are no productions.</p>
 }
@@ -22,7 +22,7 @@ else
                 <tr><th scope="col">Company</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Completed forms</th><th scope="col">Deletion date</th></tr>
             </thead>
             <tbody>
-                @foreach (var production in productions)
+                @foreach (var production in found.Items)
                 {
                     <tr>
                         <td>@production.Company</td>
@@ -35,13 +35,30 @@ else
             </tbody>
         </table>
     </div>
+    @if (found.Pages > 1)
+    {
+        <nav aria-label="Pages">
+            <p>Page @found.Page of @found.Pages</p>
+            <p>
+                @if (found.Page > 1)
+                {
+                    <a class="button secondary" href="admin/productions?p=@(found.Page - 1)">Previous page</a>
+                }
+                @if (found.Page < found.Pages)
+                {
+                    <a class="button secondary" href="admin/productions?p=@(found.Page + 1)">Next page</a>
+                }
+            </p>
+        </nav>
+    }
 }
 
 @code {
     [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
-    private IReadOnlyList<AdminProduction> productions = [];
+    [SupplyParameterFromQuery(Name = "p")] private int? Number { get; set; }
+    private Paged<AdminProduction> found = Paging.Of<AdminProduction>([], 1);
 
     protected override async Task OnInitializedAsync() =>
-        productions = await Deletions.ProductionsAsync(HttpContext.RequestAborted);
+        found = Paging.Of(await Deletions.ProductionsAsync(HttpContext.RequestAborted), Number);
 }

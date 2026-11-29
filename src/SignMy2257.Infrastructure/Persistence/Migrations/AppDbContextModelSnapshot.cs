@@ -596,6 +596,12 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("SuspendedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuspensionReasonProtected")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.ToTable("ProducerOrgs");

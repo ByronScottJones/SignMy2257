@@ -21,6 +21,9 @@ public sealed record ProductionView(
     /// <summary>The primary producer is marked for closure, so nothing can be changed.</summary>
     public bool Closing { get; init; }
 
+    /// <summary>The primary producer is suspended (REQ-ADM-4).</summary>
+    public bool Suspended { get; init; }
+
     /// <summary>The user owns the primary producer, so may delete the production and its records.</summary>
     public bool CanDelete { get; init; }
 }
@@ -70,6 +73,7 @@ public sealed class ProductionService(
             await DetailsAsync(production, cancellationToken).ConfigureAwait(false))
         {
             Closing = closing,
+            Suspended = await db.IsSuspendedAsync(primary, cancellationToken).ConfigureAwait(false),
             CanDelete = !closing && await db.OrgMembers
                 .AnyAsync(m => m.OrgId == primary && m.UserId == userId && m.Role == OrgRole.Owner, cancellationToken)
                 .ConfigureAwait(false),
@@ -106,6 +110,11 @@ public sealed class ProductionService(
         if (await db.IsClosingAsync(orgId, cancellationToken).ConfigureAwait(false))
         {
             return Result.Invalid("Title", CompanyService.ClosingMessage);
+        }
+
+        if (await db.IsSuspendedAsync(orgId, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Invalid("Title", CompanyService.SuspendedMessage);
         }
 
         var now = time.GetUtcNow().UtcDateTime;

@@ -19,6 +19,10 @@ public sealed class ProducerOrg
     public required string AddressProtected { get; set; }
     public required string CustodianAddressProtected { get; set; }
     public DateTime CreatedUtc { get; set; }
+
+    /// <summary>Set while an administrator has suspended the company.</summary>
+    public DateTime? SuspendedUtc { get; set; }
+    public string? SuspensionReasonProtected { get; set; }
 }
 
 public sealed class OrgMember

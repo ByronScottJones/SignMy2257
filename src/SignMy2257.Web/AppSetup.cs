@@ -77,6 +77,7 @@ public static class AppSetup
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
         services.AddScoped<ClosureService>();
+        services.AddScoped<AdminCompanyService>();
         services.AddScoped<ProductionService>();
         services.AddScoped<InvitationService>();
         services.AddScoped<UploadService>();

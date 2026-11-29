@@ -18,6 +18,9 @@ public sealed record ParticipationList(
 {
     /// <summary>The user may delete a performer and their records.</summary>
     public bool CanDelete { get; init; }
+
+    /// <summary>The primary producer is suspended, so no link can be issued.</summary>
+    public bool Suspended { get; init; }
 }
 
 /// <summary>The link is only ever available here: the database keeps its hash.</summary>
@@ -66,6 +69,7 @@ public sealed class InvitationService(
             }).ToList())
         {
             CanDelete = production.CanDelete,
+            Suspended = production.Suspended,
         };
     }
 
@@ -78,6 +82,11 @@ public sealed class InvitationService(
         if (production is null)
         {
             return new(refused!);
+        }
+
+        if (await db.IsProductionSuspendedAsync(productionId, cancellationToken).ConfigureAwait(false))
+        {
+            return new(Result.Invalid("Label", CompanyService.SuspendedMessage));
         }
 
         label = TextRules.Normalize(label);
@@ -118,7 +127,7 @@ public sealed class InvitationService(
     /// </summary>
     public Task<InvitationResult> ReissueAsync(
         Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, productionId, participationId, "invitation.reissued", p => AddInvitation(p.Id), cancellationToken);
+        ChangeAsync(userId, productionId, participationId, "invitation.reissued", p => AddInvitation(p.Id), true, cancellationToken);
 
     public Task<InvitationResult> RevokeAsync(
         Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
@@ -126,9 +135,9 @@ public sealed class InvitationService(
         {
             p.State = ParticipationState.Revoked;
             return null;
-        }, cancellationToken);
+        }, false, cancellationToken);
 
-    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, archived, or of a closing company.</summary>
+    /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, archived, or of a closing or suspended company.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
     {
         if (await FindOpenAsync(token, cancellationToken).ConfigureAwait(false) is not var (participationId, found))
@@ -170,7 +179,8 @@ public sealed class InvitationService(
                 i => i.ParticipationId, p => p.Id, (i, p) => new { ParticipationId = p.Id, p.ProductionId })
             .Join(db.Productions.AsNoTracking().Where(p => p.ArchivedUtc == null
                     && !db.ProductionProducers.Any(o => o.ProductionId == p.Id && o.Role == ProducerRole.Primary
-                        && db.CompanyClosures.Any(c => c.OrgId == o.OrgId))),
+                        && (db.CompanyClosures.Any(c => c.OrgId == o.OrgId)
+                            || db.ProducerOrgs.Any(c => c.Id == o.OrgId && c.SuspendedUtc != null)))),
                 x => x.ProductionId, p => p.Id, (x, p) => new { x.ParticipationId, Production = p })
             .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return found is null ? null : (found.ParticipationId, found.Production);
@@ -182,6 +192,7 @@ public sealed class InvitationService(
         Guid participationId,
         string action,
         Func<Participation, string?> change,
+        bool issuesLink,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -189,6 +200,11 @@ public sealed class InvitationService(
         if (production is null)
         {
             return new(refused!);
+        }
+
+        if (issuesLink && await db.IsProductionSuspendedAsync(productionId, cancellationToken).ConfigureAwait(false))
+        {
+            return new(Result.Invalid("Label", CompanyService.SuspendedMessage));
         }
 
         // The participation must belong to this production.

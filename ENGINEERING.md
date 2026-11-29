@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T19:27:59Z
+- Last reviewed against the code: 2026-11-28T20:10:40Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -98,7 +98,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-PERF-11 | When filling out a form, a signed-in performer MUST be able to choose to apply saved images. Nothing is applied or shown to a producer without that choice. The submission keeps its own copy, so later changes to saved images do not affect it. The performer still signs each form. |
 | REQ-PERF-12 | Signing MUST take two steps. The first collects everything except the signature. The second MUST show the performer a visual representation of the final document, with their details, images, and every statement they are agreeing to, before the signature area. The performer MUST be able to go back and change anything. The final PDF is generated only when the signed second step is submitted, and MUST match what was shown. |
 | REQ-PERF-13 | The second step MUST offer an optional text box for an addendum written by the performer. A submitted addendum MUST appear in the PDF, identified as the performer's, and be covered by the signature; changing it after signing clears the signature. An addendum is at most 2,000 characters, may hold line breaks, and only characters the record font can print. |
-| REQ-PERF-14 | An account MUST NOT belong to a producer company through performing. One account MAY submit to any number of companies and MAY also own or belong to companies. Performing MUST NOT give access to a producer\'s pages. |
+| REQ-PERF-14 | An account MUST NOT belong to a producer company through performing. One account MAY submit to any number of companies and MAY also own or belong to companies. Performing MUST NOT give access to a producer's pages. |
 
 ### Signature
 
@@ -143,19 +143,27 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | --- | --- |
 | REQ-PLAN-1 | Plan limits MUST be editable by an administrator without a redeploy, for a free tier and a paid tier. |
 | REQ-PLAN-2 | An administrator MUST be able to override any limit for one company. |
-| REQ-PLAN-3 | An administrator marks a company paid by setting a paid-through date, with optional amount, method, and reference. Each change is a new history entry naming the administrator. |
+| REQ-PLAN-3 | An administrator marks a company paid by setting a paid-through date, with optional amount, method, and reference (section 4). Revoking ends paid status at once. Each change is a new history entry naming the administrator. |
 | REQ-PLAN-4 | A company is paid through 23:59:59 UTC of that date and free afterwards. |
 | REQ-PLAN-5 | Expiry or a lowered limit MUST NOT delete or hide existing data or block viewing and downloading it. It blocks only new actions over the limit. Retention in REQ-DATA applies to every plan. |
 | REQ-PLAN-6 | Limits MUST be enforced on the server at the time of the action. |
 | REQ-PLAN-7 | A refused action MUST say which limit was reached, for example `Monthly email limit reached (20 of 20). You can still copy the invitation link.` |
+| REQ-PLAN-8 | Limits count non-archived productions; performers who are not revoked, per production; members plus unused, unexpired member invitations; and the stored files of a company's records, charged to the primary producer. |
+| REQ-PLAN-9 | A company over its storage limit MUST NOT create productions or invitations. A submission through a link already issued is still accepted. |
+| REQ-PLAN-10 | Members MUST see their company's plan, paid-through date, and usage. The application shows no prices or payment instructions. |
 | REQ-MSG-1 | Producer-initiated messages (invitations, reminders, completion notices) MUST count against the company's monthly email limit, reset at 00:00 UTC on the first day of the month. |
 | REQ-MSG-2 | Producers MUST always be able to copy an invitation link, whatever the plan. |
 | REQ-MSG-3 | Email MUST be sent through a configurable SMTP server behind a provider interface, with TLS required. |
-| REQ-MSG-4 | Messages MUST NOT contain performer data or images. |
+| REQ-MSG-4 | Messages MUST NOT contain performer data or images. A message to a performer holds only the company name, the link, its expiry, and the opt-out link: no production title, performer reference, or text written by the producer. |
 | REQ-MSG-5 | Each message MUST be logged with company, kind, time, and delivery status. Failures are retried up to 5 times with exponential backoff and count once. |
 | REQ-MSG-6 | Invitations and reminders MUST be limited to 3 per recipient per 24 hours and include a way to stop further messages. |
-| REQ-MSG-7 | Every recipient MUST be able to opt out of messages by email, and by SMS if SMS is added. Account access and security messages (REQ-AUTH-7, including member invitations) and deletion warnings (REQ-DATA-3) are always sent. Every other message MUST include a way to opt out, and an opted-out address or number receives no further such message from any company. A producer whose message is withheld is told why and can still copy the link (REQ-MSG-2). |
+| REQ-MSG-7 | Every recipient MUST be able to opt out of messages by email, and by SMS if SMS is added. Account access and security messages (REQ-AUTH-7, including member invitations) and deletion warnings (REQ-DATA-3) are always sent. Every other message MUST include a way to opt out, and an opted-out address or number receives no further such message from any company. A producer whose message is withheld is told why and can still copy the link (REQ-MSG-2). The opt-out link opens a confirmation page and applies to all companies. Only a keyed hash of the address is kept. An administrator MAY remove a block at the person's request. |
+| REQ-MSG-8 | A performer's address is optional when inviting, stored encrypted, and erased once they submit or are revoked. A producer MAY enter it again when requesting resubmission. |
+| REQ-MSG-9 | Reminders are sent only when a producer asks. Because links are not stored, a reminder creates a new link and the old one stops working. |
+| REQ-MSG-10 | When a form is submitted, the member who sent the invitation is told only that a form was submitted. The message counts against the limit and is skipped when the limit is reached. |
 | REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
+| REQ-ADM-3 | Companies are found by part of the legal name or of an owner's email address, ignoring case. Administrator company and production lists show 25 rows per page. Search text MUST NOT be put in a web address. |
+| REQ-ADM-4 | Suspending requires a reason, shown on the company page to its owners and emailed to them. While suspended, a company cannot create productions, invite performers or members, issue or reissue links, request resubmission, or send producer messages; its unused performer links and member invitations do not work. Editing, reviewing, revoking, viewing, downloading, deleting, and closing still work, retention continues, and deletion warnings are sent. Restoring ends this, and unexpired links work again. |
 | REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. |
 
 #### Limits
@@ -170,8 +178,7 @@ An empty value means unlimited. All values are editable.
 | Members per company | unlimited | unlimited |
 | Stored data per company, in MiB | 250 | 10240 |
 
-A suspended company cannot create, invite, or send. Its members can still view
-and download its records.
+REQ-ADM-4 describes what a suspended company cannot do.
 
 #### Worked example
 
@@ -192,7 +199,7 @@ the link instead, and existing PDFs still download.
 | REQ-DATA-4 | Deletion MUST NOT happen until at least 7 days after the final warning was accepted by the mail server for at least one owner of the primary producer. A failed warning is retried daily and shown to administrators. |
 | REQ-DATA-5 | The production page MUST show the deletion date, state that legal retention periods can be longer and are the producer's duty, and offer every producer a ZIP download of its records: an `index.html` with the production details and a table of every completed form, linking each version's PDF, including rejected ones. The ZIP holds no separate image or signature files; the PDFs embed them. File names MUST NOT contain personal data. The link in a deletion warning leads to this download. |
 | REQ-DATA-6 | An owner of the primary producer, or an administrator, MUST be able to delete a participation or an archived production earlier, after the same statement and after typing or pasting a random 6-character alphanumeric code shown for that deletion. Other members MUST NOT. REQ-ADM-2 still applies to administrators. Archiving does not stop the retention period. |
-| REQ-DATA-7 | An owner, and no one else, MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated into a folder for that company, encrypted at rest. The company becomes read-only: no new productions, forms, edits, or reviews, and unused invitation links stop working. After downloading, the owner confirms with a code as in REQ-DATA-6; only then are the company\'s records removed from the database and everything in its folder except the ZIP and SQL deleted. Until then the owner MAY cancel, and retention continues. Afterwards only the server operator has access. A command MUST restore the company from the SQL and re-import the PDFs from the ZIP, checking each against its recorded hash; separate images and signatures are not restored. Both files are deleted on the latest date any of its productions would have been deleted, but no sooner than 30 days after the closure is confirmed. |
+| REQ-DATA-7 | An owner, and no one else, MUST be able to mark a company for closure. A ZIP of all its records, as in REQ-DATA-5, and SQL that can reload the company are generated into a folder for that company, encrypted at rest. The company becomes read-only: no new productions, forms, edits, or reviews, and unused invitation links stop working. After downloading, the owner confirms with a code as in REQ-DATA-6; only then are the company's records removed from the database and everything in its folder except the ZIP and SQL deleted. Until then the owner MAY cancel, and retention continues. Afterwards only the server operator has access. A command MUST restore the company from the SQL and re-import the PDFs from the ZIP, checking each against its recorded hash; separate images and signatures are not restored. Both files are deleted on the latest date any of its productions would have been deleted, but no sooner than 30 days after the closure is confirmed. |
 | REQ-DATA-8 | A person MUST be able to delete their account from the security page after re-entering their password, refused while they are the only owner of a company. Deleting an account MUST delete its profile and saved images and MUST NOT delete submissions held by producers. Profile and saved images are otherwise kept until their owner deletes them. |
 | REQ-DATA-9 | Deletion removes database rows and files and keeps only audit entries holding identifiers. Copies in backups expire with the backup rotation. |
 
@@ -261,7 +268,7 @@ days; there is no producer branding.
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
+| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
@@ -331,7 +338,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | --- | --- |
 | `User`, `Passkey` | Sign-in identity |
 | `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
-| `ProducerOrg` | Company and custodian details, suspension state |
+| `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
 | `OutboxMessage` | Encrypted queued email and delivery state |
@@ -391,6 +398,13 @@ control characters. Lengths are in characters. `R` means required.
 | Social media accounts | | Up to 20; platform 1 to 50, account 1 to 100, URL optional |
 | Addendum | | 0 to 2,000 characters over any number of lines; line breaks count as one; each line trimmed; printable by the record font |
 | Signature | R | Drawn; see REQ-SIG-3 |
+| Company search | | 0 to 254 characters |
+| Suspension reason | R | 1 to 500 characters |
+| Paid-through date | R | From today to 10 years ahead, UTC |
+| Payment amount | | US dollars from 0 to 999.99, at most two decimals |
+| Payment method and reference | | 0 to 100 characters each |
+| Plan limit | | Whole number from 0 to 1,000,000,000; empty means unlimited |
+| Performer email address | | A bare valid address of at most 254 characters |
 | Deletion confirmation code | R | The 6 characters shown; case and surrounding space are ignored |
 
 Profile entries are trimmed and normalized like other text. An account holds at
@@ -841,4 +855,8 @@ be used.
 | D-37 | A closed company can be restored by a command from retained SQL and the ZIP | Owner decision | Keeping the encrypted files | Separate images are not restored |
 | D-38 | Closure files are encrypted at rest and deleted when the last production would have expired | Owner decision; they hold identity documents | Plain files; keeping them forever | No restore after that date |
 | D-39 | Records are removed only after the owner confirms the download | Owner decision; the server cannot tell that a file was saved | Removing when the transfer ends | An unconfirmed company stays, read-only |
-| D-40 | Closure files are kept at least 30 days after confirmation | Owner decision; an overdue company could otherwise lose them within the hour | Only the productions\' deletion dates | A closed company\'s identity documents may outlive its retention dates by up to 30 days |
+| D-40 | Closure files are kept at least 30 days after confirmation | Owner decision; an overdue company could otherwise lose them within the hour | Only the productions' deletion dates | A closed company's identity documents may outlive its retention dates by up to 30 days |
+| D-41 | Suspension stops creating, inviting, and sending, including resubmission requests and unused links | Owner decision; existing records stay usable | Making the company read-only | A suspended company can still edit and review |
+| D-42 | Recorded payments are at most 999.99 US dollars | Owner decision | A higher ceiling | A larger payment cannot be recorded as one entry |
+| D-43 | Performer messages carry only the company name, link, expiry, and opt-out | Owner decision; keeps performer and production data out of email | Titles or personal notes | Performers get little context |
+| D-44 | Opt-out ships before invitations are emailed | Every optional message needs a way to stop it | Emailing first | Emailed invitations come last |

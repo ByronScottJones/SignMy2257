@@ -63,6 +63,9 @@ public sealed record RecordView(
     public bool CanMarkReviewed { get; init; }
     public bool CanRequestResubmission { get; init; }
 
+    /// <summary>The primary producer is suspended, so a resubmission request is refused.</summary>
+    public bool ProducerSuspended { get; init; }
+
     /// <summary>What has changed since signing, for the version awaiting nothing but the producer.</summary>
     public IReadOnlyList<string> Differences { get; init; } = [];
 
@@ -391,6 +394,7 @@ public sealed class SubmissionService(
                 : null,
             CanMarkReviewed = manage && submission.ReviewedUtc is null,
             CanRequestResubmission = manage,
+            ProducerSuspended = production.Suspended,
             Differences = now is null ? [] : ReviewService.Differences(snapshot, now),
             Problems = now?.Production.OriginalDate is { } date ? snapshot.Performer.ProblemsFor(date) : [],
         };
