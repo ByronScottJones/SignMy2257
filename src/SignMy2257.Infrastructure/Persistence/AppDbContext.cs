@@ -29,6 +29,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ProfileEntry> ProfileEntries => Set<ProfileEntry>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
+    public DbSet<Suppression> Suppressions => Set<Suppression>();
     public DbSet<DeletionWarning> DeletionWarnings => Set<DeletionWarning>();
     public DbSet<CompanyClosure> CompanyClosures => Set<CompanyClosure>();
 
@@ -157,6 +158,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             entry.HasOne<ProducerOrg>().WithMany().HasForeignKey(e => e.OrgId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
+        builder.Entity<OutboxMessage>().HasIndex(m => new { m.OrgId, m.CreatedUtc });
+        builder.Entity<Suppression>().HasIndex(s => s.AddressHash).IsUnique();
         builder.Entity<DeletionWarning>(warning =>
         {
             warning.HasIndex(w => new { w.ProductionId, w.UserId, w.Kind }).IsUnique();

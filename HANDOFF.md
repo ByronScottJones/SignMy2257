@@ -2,12 +2,16 @@
 
 ## Status
 
-- Updated: 2026-11-29T21:57:13Z
-- In flight: `feature/messaging`, step 3 of H-3. See In progress.
-- Verified 2026-11-28 on macOS arm64, or earlier where noted by the branch history:
-  - Build: no errors.
-  - Tests: 179 unit and 381 integration tests passed. Warnings have not been sent
+- Updated: 2026-11-29T22:06:46Z
+- In flight: none. `feature/messaging` is complete and not pushed.
+- Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
+  - Build: no errors or warnings.
+  - Tests: 190 unit and 389 integration tests passed. No message has been sent
     through a real SMTP server.
+  - Chrome on a desktop, light mode: confirming an opt-out from a suspension
+    email, the result page, an invalid link, and an administrator removing the
+    block. Opting out without accepting cookies is covered by automated tests
+    only.
   - Chrome on a desktop, dark mode: saving the plan limits, recording and
     revoking a payment, saving and clearing an override, the owner's plan
     section, and the refusal to create a production. Other refusals are covered
@@ -44,8 +48,9 @@
 
 ## Resume here
 
-Continue message opt-out and the message log (H-10) on `feature/messaging`,
-which starts from `main`.
+Start step 4 of H-3, emailed invitations, reminders, and completion notices with
+the monthly email limit (REQ-MSG-1, 6, 8 to 10), on a branch from `main` once
+`feature/messaging` is merged.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -66,11 +71,7 @@ dotnet run --project src/SignMy2257.Web
 
 ## In progress
 
-`feature/messaging`: REQ-MSG-5 and REQ-MSG-7. Nothing of the message log or
-opt-out is written yet.
-
-Email limits are editable and shown, but nothing counts messages until step 4,
-so no monthly email usage appears.
+None.
 
 ## Outstanding work
 
@@ -81,10 +82,9 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, remaining steps: (3) opt-out and message log (H-10), (4) emailed invitations, reminders, and completion notices, with the monthly email limit and its usage. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified, including the worked example | Nothing | 2026-11-28T22:50:09Z |
+| H-3 | Plans, email, and administration, remaining step: (4) emailed invitations, reminders, and completion notices, with the monthly email limit, its usage, the limit of 3 per recipient in 24 hours, and telling producers when a message was withheld or failed. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified, including the worked example | Nothing | 2026-11-29T22:06:46Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
-| H-10 | Build message opt-out as step 3 of H-3. SMS is not yet in scope | Requested by the owner; needed before invitations are emailed | REQ-MSG-7 verified | Nothing | 2026-11-28T22:50:09Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
@@ -94,9 +94,17 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-28T22:50:09Z.
+Updated: 2026-11-29T22:06:46Z.
 
 - Do not use real data yet: the statements are unreviewed.
+- Email limits are editable and shown, but nothing counts messages until step 4,
+  so no monthly email usage appears.
+- Failed and withheld messages are logged but no page lists them, apart from
+  failed deletion warnings (H-3).
+- The message log is never pruned.
+- Opt-out blocks and links depend on the master key.
+- Messages carry no `List-Unsubscribe` header, so mail programs show no
+  unsubscribe button of their own.
 - The wording of the storage request has not had legal review. Include it with
   the statements, privacy policy, and terms.
 - Declining relies on `Clear-Site-Data` to remove download receipt cookies; a
@@ -167,7 +175,7 @@ Updated: 2026-11-28T22:50:09Z.
 
 ## Environment and access notes
 
-Updated: 2026-11-28T22:33:03Z.
+Updated: 2026-11-29T22:06:46Z.
 
 - The owner pushes, or asks for a push; the agent's permission check blocked its
   push on 2026-11-28.
@@ -178,6 +186,7 @@ Updated: 2026-11-28T22:33:03Z.
 - The official domain is `signmy2257.com`; deploy with
   `SIGNMY_DOMAIN=signmy2257.com`.
 - The owner may self-host the SMTP server.
+- The owner's agent permission rules deny `rm -rf`; use new temporary folders.
 - In the macOS command sandbox, build with `-m:1`; set
   `DOTNET_hostBuilder__reloadConfigOnChange=false` to run the application there.
   Full `dotnet format` and Docker do not run in it; check formatting with

@@ -73,6 +73,7 @@ public static class AppSetup
         services.AddScoped<UnreferencedFiles>();
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<AuditLog>();
+        services.AddScoped<SuppressionService>();
         services.AddScoped<Outbox>();
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<CompanyService>();
@@ -215,6 +216,7 @@ public static class AppSetup
         app.MapAccountEndpoints();
         app.MapTheme();
         app.MapStorageConsent();
+        app.MapOptOut();
         app.MapUploads();
         app.MapRecords();
         app.MapPerformerAccount();
@@ -275,6 +277,7 @@ public static class AppSetup
     // Sign-in, registration, reset, and invitation actions (REQ-SEC-7).
     private static bool IsRateLimited(HttpRequest request) =>
         request.Path.StartsWithSegments("/join")
+        || (HttpMethods.IsPost(request.Method) && request.Path.StartsWithSegments(OptOutEndpoints.Path))
         // Image previews are left out: one page shows several, and the token cannot be guessed.
         || (request.Path.StartsWithSegments("/invite")
             && !(HttpMethods.IsGet(request.Method) && request.Path.Value?.EndsWith("/image", StringComparison.Ordinal) == true))

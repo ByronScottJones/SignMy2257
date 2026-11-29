@@ -559,15 +559,23 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("NextAttemptUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("OrgId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PayloadProtected")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("SentUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("WithheldUtc")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("NextAttemptUtc");
+
+                    b.HasIndex("OrgId", "CreatedUtc");
 
                     b.ToTable("Outbox");
                 });
@@ -930,6 +938,27 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Submissions");
+                });
+
+            modelBuilder.Entity("SignMy2257.Infrastructure.Persistence.Suppression", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AddressHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AddressHash")
+                        .IsUnique();
+
+                    b.ToTable("Suppressions");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

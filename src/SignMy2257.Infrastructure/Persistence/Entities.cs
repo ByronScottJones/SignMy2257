@@ -320,6 +320,9 @@ public sealed class OutboxMessage
     public Guid Id { get; set; }
     public required string Kind { get; set; }
 
+    /// <summary>The company a message concerns; none for account messages. It outlives the company.</summary>
+    public Guid? OrgId { get; set; }
+
     /// <summary>The encrypted recipient, subject, and body; cleared once delivery ends.</summary>
     public string? PayloadProtected { get; set; }
 
@@ -328,4 +331,15 @@ public sealed class OutboxMessage
     public int Attempts { get; set; }
     public DateTime? SentUtc { get; set; }
     public DateTime? FailedUtc { get; set; }
+
+    /// <summary>When it was decided not to send the message: the address opted out, or it no longer applied.</summary>
+    public DateTime? WithheldUtc { get; set; }
+}
+
+/// <summary>An address that refused optional messages, kept only as a keyed hash (REQ-MSG-7).</summary>
+public sealed class Suppression
+{
+    public Guid Id { get; set; }
+    public required string AddressHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
 }

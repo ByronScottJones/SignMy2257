@@ -1,0 +1,23 @@
+@page "/opt-out/{Token}"
+@inject SuppressionService Suppressions
+
+<PageTitle>Stop messages</PageTitle>
+<h1>Stop messages</h1>
+@if (Suppressions.IsValidToken(Token))
+{
+    <p>
+        This stops optional messages from SignMy2257, on behalf of any company, to the address that received the
+        link. Account, security, member invitation, and deletion warning messages are still sent.
+    </p>
+    <form method="post" action="/opt-out/@Token/confirm" class="plain">
+        <button type="submit">Stop these messages</button>
+    </form>
+}
+else
+{
+    <div class="errors" role="alert"><p>This link is not valid. Open the whole link from the message.</p></div>
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+}

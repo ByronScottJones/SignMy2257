@@ -4,29 +4,59 @@ using MailKit;
 using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using MimeKit;
+using SignMy2257.Core;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Security;
 
 namespace SignMy2257.Infrastructure.Email;
 
-/// <summary>Queues email in the database so that delivery survives a restart (REQ-MSG-5).</summary>
-public sealed class Outbox(AppDbContext db, EnvelopeCipher cipher, TimeProvider time)
+/// <summary>
+/// Queues email in the database so that delivery survives a restart. The rows are also the message log:
+/// they keep the company, kind, times, and outcome after the content is gone (REQ-MSG-5).
+/// </summary>
+public sealed class Outbox(
+    AppDbContext db, EnvelopeCipher cipher, SuppressionService suppressions, TimeProvider time,
+    IOptions<SignMyOptions> options)
 {
-    /// <summary>Adds the message to the caller's unit of work and returns its identifier.</summary>
-    public Guid Add(string kind, EmailMessage message)
+    /// <summary>
+    /// Adds the message to the caller's unit of work and returns its identifier. A message its recipient can
+    /// refuse gets the opt-out link.
+    /// </summary>
+    public Guid Add(string kind, EmailMessage message, Guid? orgId = null)
     {
+        if (MessagePolicy.CanOptOut(kind))
+        {
+            var link = $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/opt-out/{suppressions.Token(message.To)}";
+            message = message with
+            {
+                Body = $"{message.Body}\n\nTo stop optional messages from SignMy2257 to this address, open:\n{link}",
+            };
+        }
+
         var id = Guid.NewGuid();
         var now = time.GetUtcNow().UtcDateTime;
         db.Outbox.Add(new OutboxMessage
         {
             Id = id,
             Kind = kind,
+            OrgId = orgId,
             PayloadProtected = cipher.Protect(JsonSerializer.Serialize(message), Context(id)),
             CreatedUtc = now,
             NextAttemptUtc = now,
         });
         return id;
+    }
+
+    /// <summary>Stops a message that has not finished from being sent. It stays in the log as withheld.</summary>
+    public void Withhold(OutboxMessage row)
+    {
+        if (row.SentUtc is null && row.FailedUtc is null && row.WithheldUtc is null)
+        {
+            row.WithheldUtc = time.GetUtcNow().UtcDateTime;
+            row.PayloadProtected = null;
+        }
     }
 
     public EmailMessage Open(OutboxMessage row) =>
@@ -39,7 +69,8 @@ public sealed class Outbox(AppDbContext db, EnvelopeCipher cipher, TimeProvider 
 
 /// <summary>Sends due messages, retrying a failure up to five times with exponential backoff.</summary>
 public sealed class OutboxProcessor(
-    AppDbContext db, Outbox outbox, IEmailSender sender, TimeProvider time, ILogger<OutboxProcessor> logger)
+    AppDbContext db, Outbox outbox, SuppressionService suppressions, IEmailSender sender, TimeProvider time,
+    ILogger<OutboxProcessor> logger)
 {
     public const int MaxRetries = 5;
 
@@ -47,7 +78,7 @@ public sealed class OutboxProcessor(
     {
         var now = time.GetUtcNow().UtcDateTime;
         var due = await db.Outbox
-            .Where(m => m.SentUtc == null && m.FailedUtc == null && m.NextAttemptUtc <= now)
+            .Where(m => m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null && m.NextAttemptUtc <= now)
             .OrderBy(m => m.NextAttemptUtc)
             .Take(20)
             .ToListAsync(cancellationToken)
@@ -57,9 +88,19 @@ public sealed class OutboxProcessor(
         {
             try
             {
-                await sender.SendAsync(outbox.Open(row), cancellationToken).ConfigureAwait(false);
-                row.SentUtc = time.GetUtcNow().UtcDateTime;
-                row.PayloadProtected = null;
+                var message = outbox.Open(row);
+                // Checked at the time of sending, so a block also stops what is already waiting.
+                if (MessagePolicy.CanOptOut(row.Kind)
+                    && await suppressions.IsBlockedAsync(message.To, cancellationToken).ConfigureAwait(false))
+                {
+                    outbox.Withhold(row);
+                }
+                else
+                {
+                    await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
+                    row.SentUtc = time.GetUtcNow().UtcDateTime;
+                    row.PayloadProtected = null;
+                }
             }
             catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or ParseException
                 or AuthenticationException or CommandException or ProtocolException

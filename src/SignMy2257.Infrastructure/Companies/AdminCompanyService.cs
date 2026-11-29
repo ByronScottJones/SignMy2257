@@ -93,7 +93,8 @@ public sealed class AdminCompanyService(
                 owner.Email,
                 "Your company on SignMy2257 was suspended",
                 $"{org.LegalName} was suspended.\n\nReason: {text}\n\nIt cannot create productions, invite anyone, "
-                + $"or send messages, and unused performer links do not work. Its records remain available:\n{link}"));
+                + $"or send messages, and unused performer links do not work. Its records remain available:\n{link}"),
+                orgId);
         }
 
         audit.Add(adminId, "company.suspended", nameof(ProducerOrg), orgId);

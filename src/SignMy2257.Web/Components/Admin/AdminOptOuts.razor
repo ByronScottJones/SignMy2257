@@ -1,0 +1,49 @@
+@page "/admin/opt-outs"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject SuppressionService Suppressions
+@inject UserManager<AppUser> Users
+
+<PageTitle>Message opt-outs</PageTitle>
+<h1>Message opt-outs</h1>
+<p><a href="admin">Administration</a></p>
+@if (message is not null)
+{
+    <div class="notice" role="status"><p>@message</p></div>
+}
+<Errors Items="errors" />
+<p>
+    Remove a block only when the person at the address asks. Blocked addresses are stored as keyed hashes, so
+    they cannot be listed.
+</p>
+<form method="post" @formname="remove-opt-out" @onsubmit="RemoveAsync">
+    <AntiforgeryToken />
+    <Field Name="Email" Prefix="Block" Label="Email address" Type="email" MaxLength="254" Errors="errors" />
+    <button type="submit">Remove block</button>
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "remove-opt-out", Name = "Block")] private BlockInput? Block { get; set; }
+
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? message;
+
+    private async Task RemoveAsync()
+    {
+        var address = Block?.Email?.Trim() ?? "";
+        if (address.Length == 0)
+        {
+            errors = [new("Email", "Email address is required.")];
+            return;
+        }
+
+        var removed = await Suppressions.RemoveAsync(
+            Guid.Parse(Users.GetUserId(HttpContext.User)!), address, HttpContext.RequestAborted);
+        message = removed ? "Block removed." : "That address is not blocked.";
+    }
+
+    private sealed class BlockInput
+    {
+        public string? Email { get; set; }
+    }
+}

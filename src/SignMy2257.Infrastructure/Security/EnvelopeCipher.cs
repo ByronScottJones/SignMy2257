@@ -119,6 +119,23 @@ public sealed class EnvelopeCipher
         }
     }
 
+    /// <summary>
+    /// A hash that only the holder of the master key can compute. Each purpose uses its own derived key, so
+    /// hashes made for one purpose mean nothing for another.
+    /// </summary>
+    public byte[] KeyedHash(ReadOnlySpan<byte> value, string purpose)
+    {
+        var key = HKDF.DeriveKey(HashAlgorithmName.SHA256, _masterKey, KeySize, info: Encoding.UTF8.GetBytes(purpose));
+        try
+        {
+            return HMACSHA256.HashData(key, value);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
     public string Protect(string value, string context) =>
         Convert.ToBase64String(Encrypt(Encoding.UTF8.GetBytes(value), context));
 
