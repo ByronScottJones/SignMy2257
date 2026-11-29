@@ -1,5 +1,4 @@
 using System.Buffers.Text;
-using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -196,7 +195,7 @@ public sealed class CompanyService(
         }
 
         email = (email ?? string.Empty).Trim();
-        if (email.Length > 254 || !MailAddress.TryCreate(email, out var parsed) || parsed.Address != email)
+        if (!MessagePolicy.IsAddress(email))
         {
             return Result.Invalid("Email", "Enter a valid email address.");
         }

@@ -86,6 +86,7 @@ public sealed class SubmissionService(
     UploadService uploads,
     DraftService drafts,
     ProductionService productions,
+    PerformerMailer mailer,
     TimeProvider time,
     IOptions<SignMyOptions> options)
 {
@@ -273,6 +274,10 @@ public sealed class SubmissionService(
                 return Result.Invalid(SignatureField, "Your details changed while you were submitting. Review them, then sign again.");
             }
 
+            var issuer = await db.Invitations
+                .Where(i => i.ParticipationId == participationId && i.UsedUtc == null && i.RevokedUtc == null)
+                .Select(i => i.IssuedByUserId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+
             // Only one of two concurrent submissions finds the invitation unused.
             var used = await db.Invitations
                 .Where(i => i.ParticipationId == participationId && i.UsedUtc == null && i.RevokedUtc == null)
@@ -285,6 +290,8 @@ public sealed class SubmissionService(
             var participation = await db.Participations.SingleAsync(p => p.Id == participationId, cancellationToken)
                 .ConfigureAwait(false);
             participation.State = ParticipationState.Submitted;
+            participation.EmailProtected = null;
+            participation.MessageId = null;
             var version = await db.Submissions.CountAsync(s => s.ParticipationId == participationId, cancellationToken)
                 .ConfigureAwait(false) + 1;
             db.Submissions.Add(new Submission
@@ -325,6 +332,10 @@ public sealed class SubmissionService(
                 .ConfigureAwait(false);
             production.LastUpdateUtc = now;
             audit.Add(null, "submission.created", nameof(Submission), submissionId);
+            if (issuer is { } member)
+            {
+                await mailer.NotifySubmittedAsync(production.Id, member, cancellationToken).ConfigureAwait(false);
+            }
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             kept = true;

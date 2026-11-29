@@ -91,6 +91,7 @@ public sealed class ReviewService(
         Guid participationId,
         Guid submissionId,
         string reason,
+        string? email,
         CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -115,6 +116,7 @@ public sealed class ReviewService(
         reason = TextRules.Normalize(reason);
         var errors = new List<ValidationError>();
         TextRules.Check(errors, ReasonField, "Reason", reason, 1, MaxReason);
+        var address = InvitationService.CheckAddress(errors, email);
         if (errors.Count > 0)
         {
             return new(Result.Invalid(errors));
@@ -125,12 +127,17 @@ public sealed class ReviewService(
         submission.RejectedByUserId = userId;
         submission.RejectionReasonProtected = cipher.Protect(reason, ReasonContext(submission.Id));
         participation.State = ParticipationState.Rejected;
-        var link = invitations.AddInvitation(participation.Id);
+        var (link, expires) = invitations.AddInvitation(participation.Id, userId);
+        participation.MessageId = null;
+        var refusal = address is null
+            ? null
+            : await invitations.EmailAsync(
+                participation, address, MessagePolicy.Invitation, link, expires, cancellationToken).ConfigureAwait(false);
         production.LastUpdateUtc = now;
         audit.Add(userId, "submission.rejected", nameof(Submission), submission.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return new(Result.Ok(submission.Id), link);
+        return new(Result.Ok(submission.Id), link, address is not null && refusal is null, refusal);
     }
 
     /// <summary>Names what differs between what was signed and the details now.</summary>

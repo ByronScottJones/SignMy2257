@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-29T22:03:17Z
+- Last reviewed against the code: 2026-11-29T22:18:52Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -343,7 +343,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
-| `OutboxMessage` | Encrypted queued email, cleared when delivery ends; also the message log: company, kind, times, attempts, and whether it was sent, failed, or withheld |
+| `OutboxMessage` | Encrypted queued email, cleared when delivery ends; also the message log: company, kind, times, attempts, and whether it was sent, failed, or withheld. For 24 hours, a keyed hash of an invitation's recipient |
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
@@ -352,13 +352,13 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `DeletionWarning` | Production, owner, first or final, deletion date, latest email, queued, accepted, and failed times, failure count |
 | `StagedDetails` | Participation (one), browser key hash, encrypted unsigned details and addendum, update time |
 | `PerformerProfile` | Account, encrypted details the performer chose to keep, update time |
-| `Participation` | Production, encrypted producer reference, state; later the performer |
+| `Participation` | Production, encrypted producer reference, state, optional encrypted performer address, and the email carrying the current link; later the performer |
 | `Submission` | Versioned snapshot, attestation time, review time and member, rejection reason, the performer's account if signed in |
 | `PerformerName` | Other names in a submission or profile |
 | `Document` | Submission, kind (`IdFront`, `IdBack`, `Face`, `Signature`), file, size, SHA-256 |
 | `StagedImage` | Participation, kind, encrypted processed upload and adjusted file, adjustments, size, SHA-256, browser key hash, upload time |
 | `GeneratedPdf` | Submission, file, SHA-256, time |
-| `Invitation` | Token hash, expiry, state |
+| `Invitation` | Token hash, expiry, state, and the member who issued it |
 | `PlanLimit`, `OrgLimitOverride` | Edited tier limits (built-in defaults otherwise) and company limits; an empty value is unlimited |
 | `Entitlement` | Paid-through date, payment details, administrator, time |
 | `Suppression` | Keyed hash of an opted-out address, and when it opted out |
@@ -479,8 +479,8 @@ applies is marked withheld.
 
 Account confirmation, password reset, existing-account, account deletion, and
 security messages, member invitations, and deletion warnings are always sent.
-Every other kind, currently the suspension notice, ends with an opt-out link. A
-blocked address is checked when the message is about to be sent, and the message
+Every other kind (the suspension notice, performer invitations and reminders,
+and completion notices) ends with an opt-out link. A blocked address is checked when the message is about to be sent, and the message
 is then marked withheld.
 
 Addresses are compared after trimming, Unicode NFC normalization, and
@@ -490,6 +490,43 @@ address without containing it and cannot be made without the key. Opening the
 link changes nothing; its button blocks the address. The confirmation carries no
 antiforgery token, because the link itself is the proof, and is rate limited. An
 administrator removes a block by entering the address, which is audited.
+
+### Emailed invitations, reminders, and notices
+
+A producer may enter a performer's address, a single bare address of at most 254
+characters, when inviting or requesting resubmission. It is stored encrypted and
+erased when the performer submits or is revoked. The link is always shown, whether
+or not it is emailed.
+
+| Message | Sent | Content |
+| --- | --- | --- |
+| Invitation | When inviting or requesting resubmission with an address | `{company} invites you to complete a form`, the link, and its expiry |
+| Reminder | `Send reminder`, offered while an address is held | The same, with the subject `Reminder: {company} asks you to complete a form` |
+| Completion notice | On submission, to the member who issued the link used | `A performer form was submitted.` |
+
+`{company}` is the primary producer's legal name. A reminder creates a new link
+and the old one stops working, even when nothing can be emailed.
+
+An invitation or reminder is not queued, and the page says why, in this order:
+
+1. `That address has opted out of messages, so nothing was emailed.`
+2. `That address has had 3 invitations or reminders in 24 hours, so nothing was
+   emailed.` All companies are counted together.
+3. `Monthly email limit reached (20 of 20).`
+
+Each is followed by `You can still copy the invitation link.` A completion notice
+is skipped without notice when the limit is reached, or the member has left the
+company.
+
+The monthly count is the primary producer's invitations, reminders, and
+completion notices created since 00:00 UTC on the first of the month. A message
+counts once however often it is retried, including when it fails. A withheld
+message does not count. The company page shows the count.
+
+A waiting message is withheld if its company has since been suspended or marked
+for closure, or, for a performer, if the link was replaced, used, revoked,
+deleted, or archived. The performers page shows each open performer's current
+email as `Email waiting`, `Emailed`, `Email failed`, or `Email not sent`.
 
 ### Submission
 
@@ -629,7 +666,7 @@ with `This record has changed. Reload the page and check it again.`
    review is not an approval.
 2. `Request resubmission` takes a reason of 1 to 500 characters. The reason is
    stored encrypted, the state becomes `Rejected`, and a new invitation is
-   created. The producer copies the link, which is shown once.
+   created. The link is shown once, and is emailed if an address is entered.
 3. The invitation and details pages show the reason. The reason is never put in
    an email.
 4. While `Rejected`, the producer can reissue or revoke the link. Revoking keeps
@@ -916,3 +953,6 @@ be used.
 | D-48 | Suspension leaves details editable and restoring sends no email | Owner decision | Read-only while suspended; an email on restore | Owners are not told when they are restored |
 | D-49 | Opting out needs no cookie acceptance | Owner decision: a recipient must be able to refuse messages without accepting storage (REQ-MSG-7); nothing is stored | Asking for acceptance first | One form works without an antiforgery token |
 | D-50 | The message log is the outbox table | One row already holds each message's kind, times, and outcome | A separate log table | The queue and the history are kept together |
+| D-51 | The 3-per-day limit counts all companies together | The limit protects the recipient | A count per company | One company can use up another's allowance, and learns the address was messaged |
+| D-52 | The completion notice goes to whoever issued the link used | A copied link has a sender too | Only emailed links | A member who copies links is also notified |
+| D-53 | A reminder replaces the link even when it cannot be emailed | Links are not stored, and the producer can copy the new one | Keeping the old link | The performer's old link and uploads are lost |

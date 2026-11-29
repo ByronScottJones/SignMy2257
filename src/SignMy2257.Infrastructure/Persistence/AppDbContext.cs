@@ -159,6 +159,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         });
         builder.Entity<OutboxMessage>().HasIndex(m => m.NextAttemptUtc);
         builder.Entity<OutboxMessage>().HasIndex(m => new { m.OrgId, m.CreatedUtc });
+        builder.Entity<OutboxMessage>().HasIndex(m => m.RecipientHash);
         builder.Entity<Suppression>().HasIndex(s => s.AddressHash).IsUnique();
         builder.Entity<DeletionWarning>(warning =>
         {

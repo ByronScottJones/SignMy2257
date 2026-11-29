@@ -6,7 +6,8 @@ using SignMy2257.Infrastructure.Storage;
 
 namespace SignMy2257.Infrastructure.Companies;
 
-public sealed record PlanUsage(int ActiveProductions, int Members, int PendingInvitations, long StoredBytes);
+public sealed record PlanUsage(
+    int ActiveProductions, int Members, int PendingInvitations, long StoredBytes, int EmailsThisMonth);
 
 /// <summary>A company's plan today. An empty limit is unlimited.</summary>
 public sealed record CompanyPlan(
@@ -100,7 +101,8 @@ public sealed class PlanService(AppDbContext db, EncryptedFileStore files, Audit
             await db.OrgMembers.CountAsync(m => m.OrgId == orgId, cancellationToken).ConfigureAwait(false),
             await Pending(orgId, now).Select(i => i.NormalizedEmail).Distinct().CountAsync(cancellationToken)
                 .ConfigureAwait(false),
-            await StoredBytesAsync(orgId, cancellationToken).ConfigureAwait(false));
+            await StoredBytesAsync(orgId, cancellationToken).ConfigureAwait(false),
+            await EmailsThisMonthAsync(orgId, cancellationToken).ConfigureAwait(false));
         return new CompanyPlan(tier, paidThrough, limits, overrides, usage);
     }
 
@@ -300,6 +302,28 @@ public sealed class PlanService(AppDbContext db, EncryptedFileStore files, Audit
 
         var used = await db.OrgMembers.CountAsync(m => m.OrgId == orgId, cancellationToken).ConfigureAwait(false);
         return used >= limit ? Reached("Member limit", used, limit.Value) : null;
+    }
+
+    /// <summary>Why the company cannot send one more message this month.</summary>
+    internal async Task<string?> RefuseEmailAsync(Guid orgId, CancellationToken cancellationToken)
+    {
+        var limit = await LimitAsync(orgId, LimitKind.EmailsPerMonth, cancellationToken).ConfigureAwait(false);
+        if (limit is null)
+        {
+            return null;
+        }
+
+        var used = await EmailsThisMonthAsync(orgId, cancellationToken).ConfigureAwait(false);
+        return used >= limit ? Reached("Monthly email limit", used, limit.Value) : null;
+    }
+
+    /// <summary>A message counts once however often it is retried; one that was never sent on purpose does not.</summary>
+    private Task<int> EmailsThisMonthAsync(Guid orgId, CancellationToken cancellationToken)
+    {
+        var start = MessagePolicy.MonthStartUtc(Now);
+        var kinds = MessagePolicy.ProducerInitiated.ToArray();
+        return db.Outbox.CountAsync(m => m.OrgId == orgId && m.CreatedUtc >= start && kinds.Contains(m.Kind)
+            && (m.SentUtc != null || m.WithheldUtc == null), cancellationToken);
     }
 
     private static string Reached(string what, long used, long limit) =>

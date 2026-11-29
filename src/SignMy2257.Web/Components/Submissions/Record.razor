@@ -32,7 +32,7 @@
     }
     @if (link is not null)
     {
-        <InvitationLink Link="@link" />
+        <InvitationLink Link="@link" Emailed="emailed" EmailRefusal="@emailRefusal" />
     }
     <Errors Items="errors" />
     @if (record.Differences.Count + record.Problems.Count > 0)
@@ -117,6 +117,7 @@
             <p>This marks the record rejected and creates a new invitation link. The record and its PDF are kept.</p>
             <input type="hidden" name="Resubmit.SubmissionId" value="@record.SubmissionId" />
             <Field Name="Reason" Prefix="Resubmit" Label="Reason, shown to the performer" Value="@Resubmit?.Reason" MaxLength="500" Errors="errors" />
+            <Field Name="Email" Prefix="Resubmit" Label="Performer email address, to email the link (optional)" Type="email" Value="@Resubmit?.Email" MaxLength="254" Required="false" Errors="errors" />
             <button type="submit">Request resubmission</button>
         </form>
     }
@@ -134,6 +135,8 @@
     private RecordView? record;
     private IReadOnlyList<ValidationError> errors = [];
     private string? link;
+    private bool emailed;
+    private string? emailRefusal;
 
     private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
@@ -154,8 +157,10 @@
     private async Task ResubmitAsync()
     {
         var outcome = await Reviews.RequestResubmissionAsync(UserId, ProductionId, ParticipationId,
-            Resubmit?.SubmissionId ?? Guid.Empty, Resubmit?.Reason ?? "", HttpContext.RequestAborted);
+            Resubmit?.SubmissionId ?? Guid.Empty, Resubmit?.Reason ?? "", Resubmit?.Email, HttpContext.RequestAborted);
         link = outcome.Link;
+        emailed = outcome.Emailed;
+        emailRefusal = outcome.EmailRefusal;
         await ShowAsync(outcome.Result);
     }
 
@@ -178,6 +183,7 @@
     {
         public Guid SubmissionId { get; set; }
         public string? Reason { get; set; }
+        public string? Email { get; set; }
     }
 
     private static string Caption(DocumentKind kind) => kind switch

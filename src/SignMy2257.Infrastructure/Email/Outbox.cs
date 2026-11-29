@@ -26,6 +26,9 @@ public sealed class Outbox(
     /// </summary>
     public Guid Add(string kind, EmailMessage message, Guid? orgId = null)
     {
+        var recipient = kind is MessagePolicy.Invitation or MessagePolicy.Reminder
+            ? suppressions.AddressKey(message.To)
+            : null;
         if (MessagePolicy.CanOptOut(kind))
         {
             var link = $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/opt-out/{suppressions.Token(message.To)}";
@@ -42,6 +45,7 @@ public sealed class Outbox(
             Id = id,
             Kind = kind,
             OrgId = orgId,
+            RecipientHash = recipient,
             PayloadProtected = cipher.Protect(JsonSerializer.Serialize(message), Context(id)),
             CreatedUtc = now,
             NextAttemptUtc = now,
@@ -77,6 +81,11 @@ public sealed class OutboxProcessor(
     public async Task ProcessDueAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow().UtcDateTime;
+        // The recipient's hash is needed only to count the last 24 hours.
+        var old = now - MessagePolicy.RecipientWindow;
+        await db.Outbox.Where(m => m.RecipientHash != null && m.CreatedUtc <= old)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.RecipientHash, (string?)null), cancellationToken)
+            .ConfigureAwait(false);
         var due = await db.Outbox
             .Where(m => m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null && m.NextAttemptUtc <= now)
             .OrderBy(m => m.NextAttemptUtc)
@@ -91,7 +100,8 @@ public sealed class OutboxProcessor(
                 var message = outbox.Open(row);
                 // Checked at the time of sending, so a block also stops what is already waiting.
                 if (MessagePolicy.CanOptOut(row.Kind)
-                    && await suppressions.IsBlockedAsync(message.To, cancellationToken).ConfigureAwait(false))
+                        && await suppressions.IsBlockedAsync(message.To, cancellationToken).ConfigureAwait(false)
+                    || !await StillAppliesAsync(row, cancellationToken).ConfigureAwait(false))
                 {
                     outbox.Withhold(row);
                 }
@@ -123,5 +133,29 @@ public sealed class OutboxProcessor(
 
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// A producer's message is dropped if the company has since been suspended or marked for closure, and a
+    /// performer's if the link it carries has been replaced, used, revoked, deleted, or archived away.
+    /// </summary>
+    private async Task<bool> StillAppliesAsync(OutboxMessage row, CancellationToken cancellationToken)
+    {
+        if (!MessagePolicy.ProducerInitiated.Contains(row.Kind))
+        {
+            return true;
+        }
+
+        if (await db.ProducerOrgs.AnyAsync(o => o.Id == row.OrgId
+                    && (o.SuspendedUtc != null || db.CompanyClosures.Any(c => c.OrgId == o.Id)), cancellationToken)
+                .ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        return row.Kind == MessagePolicy.Completion || await db.Participations.AnyAsync(p => p.MessageId == row.Id
+            && (p.State == ParticipationState.Invited || p.State == ParticipationState.Rejected)
+            && db.Productions.Any(x => x.Id == p.ProductionId && x.ArchivedUtc == null), cancellationToken)
+            .ConfigureAwait(false);
     }
 }

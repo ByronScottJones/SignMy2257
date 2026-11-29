@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/emailed-invitations: emailed invitations and reminders
+
+- Written: 2026-11-29T22:18:52Z
+- Branch and base: `feature/emailed-invitations` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let producers email invitation links, and send reminders that replace them
+  - Told the member who issued a link when its form is submitted
+  - Enforced the monthly email limit, showed the month's count, and limited each
+    recipient to 3 invitations or reminders a day
+  - Showed what became of each performer's email, and withheld waiting messages
+    that no longer apply
+  - Erased performer addresses on submission and revocation
+- Spec and docs: the email behavior, entities, and decisions D-51 to D-53;
+  `README.md` and `HANDOFF.md`
+- Verification: 197 unit and 404 integration tests, whitespace format, and
+  Markdown lint passed; invitations, reminders, and the monthly count checked in
+  Chrome
+- Follow-up: confirm D-51 to D-53; co-producers (H-4)
+
 ## feature/messaging: message opt-out and message log
 
 - Written: 2026-11-29T22:06:46Z

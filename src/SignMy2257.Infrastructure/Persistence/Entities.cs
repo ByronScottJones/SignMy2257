@@ -116,6 +116,12 @@ public sealed class Participation
     /// <summary>The producer's encrypted reference for the performer.</summary>
     public required string LabelProtected { get; set; }
 
+    /// <summary>The performer's encrypted address; erased once they submit or are revoked (REQ-MSG-8).</summary>
+    public string? EmailProtected { get; set; }
+
+    /// <summary>The email carrying the current link, when it was emailed.</summary>
+    public Guid? MessageId { get; set; }
+
     public ParticipationState State { get; set; }
     public DateTime CreatedUtc { get; set; }
 }
@@ -129,6 +135,9 @@ public sealed class Invitation
     public DateTime ExpiresUtc { get; set; }
     public DateTime? UsedUtc { get; set; }
     public DateTime? RevokedUtc { get; set; }
+
+    /// <summary>The member who issued the link, told when the form is submitted.</summary>
+    public Guid? IssuedByUserId { get; set; }
 }
 
 /// <summary>A processed upload awaiting submission; the file is encrypted.</summary>
@@ -322,6 +331,9 @@ public sealed class OutboxMessage
 
     /// <summary>The company a message concerns; none for account messages. It outlives the company.</summary>
     public Guid? OrgId { get; set; }
+
+    /// <summary>A keyed hash of the recipient of an invitation or reminder, cleared after 24 hours.</summary>
+    public string? RecipientHash { get; set; }
 
     /// <summary>The encrypted recipient, subject, and body; cleared once delivery ends.</summary>
     public string? PayloadProtected { get; set; }

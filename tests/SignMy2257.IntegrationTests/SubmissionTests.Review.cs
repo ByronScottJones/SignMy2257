@@ -148,7 +148,7 @@ public sealed partial class SubmissionTests
             await using var scope = _app.Services.CreateAsyncScope();
             var reviews = scope.ServiceProvider.GetRequiredService<ReviewService>();
             var reviewed = await reviews.MarkReviewedAsync(user, production, participation, submission.Id, default);
-            var rejected = await reviews.RequestResubmissionAsync(user, production, participation, submission.Id, "No", default);
+            var rejected = await reviews.RequestResubmissionAsync(user, production, participation, submission.Id, "No", null, default);
             return (reviewed.Outcome, rejected.Result.Outcome);
         }
 
