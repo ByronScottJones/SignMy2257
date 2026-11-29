@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-29T22:06:46Z
-- In flight: none. `feature/messaging` is complete and not pushed.
+- Updated: 2026-11-29T22:11:34Z
+- In flight: none. `feature/emailed-invitations` holds only this update.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 190 unit and 389 integration tests passed. No message has been sent
@@ -49,8 +49,8 @@
 ## Resume here
 
 Start step 4 of H-3, emailed invitations, reminders, and completion notices with
-the monthly email limit (REQ-MSG-1, 6, 8 to 10), on a branch from `main` once
-`feature/messaging` is merged.
+the monthly email limit (REQ-MSG-1, 6, 8 to 10), on
+`feature/emailed-invitations`, which starts from `main`.
 
 ```bash
 dotnet test SignMy2257.slnx
