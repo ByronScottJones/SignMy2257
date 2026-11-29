@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-29T22:18:52Z
-- In flight: none. `feature/emailed-invitations` is complete and not pushed.
+- Updated: 2026-11-29T22:21:14Z
+- In flight: none. `feature/co-producers` holds only this update.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 197 unit and 404 integration tests passed. No message has been sent
@@ -52,8 +52,8 @@
 
 ## Resume here
 
-Start co-producers (H-4, REQ-PROD-3 and 4) on a branch from `main` once
-`feature/emailed-invitations` is merged.
+Start co-producers (H-4, REQ-PROD-3 and 4) on `feature/co-producers`, which
+starts from `main`.
 
 ```bash
 dotnet test SignMy2257.slnx
