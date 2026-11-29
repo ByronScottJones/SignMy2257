@@ -441,6 +441,9 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("IssuedByUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("ParticipationId")
                         .HasColumnType("TEXT");
 
@@ -565,6 +568,9 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<string>("PayloadProtected")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("RecipientHash")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("SentUtc")
                         .HasColumnType("TEXT");
 
@@ -574,6 +580,8 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("NextAttemptUtc");
+
+                    b.HasIndex("RecipientHash");
 
                     b.HasIndex("OrgId", "CreatedUtc");
 
@@ -589,8 +597,14 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("EmailProtected")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("LabelProtected")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MessageId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ProductionId")

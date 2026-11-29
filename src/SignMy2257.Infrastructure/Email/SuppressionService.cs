@@ -25,11 +25,14 @@ public sealed class SuppressionService(AppDbContext db, EnvelopeCipher cipher, A
         return Base64Url.EncodeToString([.. hash, .. Tag(hash)]);
     }
 
+    /// <summary>The keyed hash that stands for an address wherever the address itself is not kept.</summary>
+    public string AddressKey(string address) => Convert.ToHexStringLower(Hash(address));
+
     public bool IsValidToken(string token) => Read(token) is not null;
 
     public Task<bool> IsBlockedAsync(string address, CancellationToken cancellationToken)
     {
-        var stored = Convert.ToHexStringLower(Hash(address));
+        var stored = AddressKey(address);
         return db.Suppressions.AnyAsync(s => s.AddressHash == stored, cancellationToken);
     }
 
@@ -69,7 +72,7 @@ public sealed class SuppressionService(AppDbContext db, EnvelopeCipher cipher, A
     /// <summary>Removes a block at the person's request. Returns false if the address was not blocked.</summary>
     public async Task<bool> RemoveAsync(Guid adminId, string address, CancellationToken cancellationToken)
     {
-        var stored = Convert.ToHexStringLower(Hash(address));
+        var stored = AddressKey(address);
         var row = await db.Suppressions.SingleOrDefaultAsync(s => s.AddressHash == stored, cancellationToken)
             .ConfigureAwait(false);
         if (row is null)

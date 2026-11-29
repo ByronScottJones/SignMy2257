@@ -11,7 +11,7 @@
     <dt>@Plans.Name(LimitKind.StorageMiB)</dt>
     <dd>@PlanService.Mebibytes(Plan.Usage.StoredBytes) of @Show(LimitKind.StorageMiB)</dd>
     <dt>@Plans.Name(LimitKind.EmailsPerMonth)</dt>
-    <dd>@UpTo(LimitKind.EmailsPerMonth)</dd>
+    <dd>@Plan.Usage.EmailsThisMonth of @Show(LimitKind.EmailsPerMonth) this month (UTC)</dd>
 </dl>
 
 @code {

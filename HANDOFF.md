@@ -2,12 +2,16 @@
 
 ## Status
 
-- Updated: 2026-11-29T22:06:46Z
-- In flight: none. `feature/messaging` is complete and not pushed.
+- Updated: 2026-11-29T22:18:52Z
+- In flight: none. `feature/emailed-invitations` is complete and not pushed.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 190 unit and 389 integration tests passed. No message has been sent
+  - Tests: 197 unit and 404 integration tests passed. No message has been sent
     through a real SMTP server.
+  - Chrome on a desktop, light mode: inviting by email, the delivery tag,
+    reminders up to the daily limit and its refusal, and the month's count on the
+    company page. Resubmission by email, completion notices, and the monthly
+    limit refusal are covered by automated tests only.
   - Chrome on a desktop, light mode: confirming an opt-out from a suspension
     email, the result page, an invalid link, and an administrator removing the
     block. Opting out without accepting cookies is covered by automated tests
@@ -48,9 +52,8 @@
 
 ## Resume here
 
-Start step 4 of H-3, emailed invitations, reminders, and completion notices with
-the monthly email limit (REQ-MSG-1, 6, 8 to 10), on a branch from `main` once
-`feature/messaging` is merged.
+Start co-producers (H-4, REQ-PROD-3 and 4) on a branch from `main` once
+`feature/emailed-invitations` is merged.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -82,25 +85,29 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-3 | Plans, email, and administration, remaining step: (4) emailed invitations, reminders, and completion notices, with the monthly email limit, its usage, the limit of 3 per recipient in 24 hours, and telling producers when a message was withheld or failed. The owner agreed the rules on 2026-11-28 | Paid access | REQ-PLAN, REQ-MSG, REQ-ADM verified, including the worked example | Nothing | 2026-11-29T22:06:46Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
-| H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-3, H-4 | 2026-11-27T18:16:19Z |
+| H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-4 | 2026-11-27T18:16:19Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
 ## Decisions needed
 
-None.
+Owner: Byron Scott Jones. The agent chose these; confirm or change them.
+
+- The limit of 3 invitations or reminders in 24 hours counts all companies
+  together (D-51).
+- The completion notice goes to whoever issued the link used, even if they copied
+  it (D-52).
+- A reminder replaces the link even when it cannot be emailed, which discards the
+  performer's unsubmitted uploads (D-53).
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-29T22:06:46Z.
+Updated: 2026-11-29T22:18:52Z.
 
 - Do not use real data yet: the statements are unreviewed.
-- Email limits are editable and shown, but nothing counts messages until step 4,
-  so no monthly email usage appears.
-- Failed and withheld messages are logged but no page lists them, apart from
-  failed deletion warnings (H-3).
+- Failed member invitations, completion notices, and suspension notices are
+  logged but no page lists them.
 - The message log is never pruned.
 - Opt-out blocks and links depend on the master key.
 - Messages carry no `List-Unsubscribe` header, so mail programs show no
@@ -109,8 +116,6 @@ Updated: 2026-11-29T22:06:46Z.
   the statements, privacy policy, and terms.
 - Declining relies on `Clear-Site-Data` to remove download receipt cookies; a
   browser that ignores it keeps them until the browser closes.
-- A new invitation link after a rejection is not emailed; the producer copies it
-  (H-3).
 - A performer who submits without signing in and misses the 30-minute download
   cannot get a copy later; the producer can download it.
 - Files that nothing refers to are removed a day later. Restoring a database
@@ -170,6 +175,7 @@ Updated: 2026-11-29T22:06:46Z.
   does not email its owners.
 - Storage use is measured by reading the size of every record file of a company
   each time it is needed; this is unmeasured for large companies.
+- A completion notice skipped at the monthly limit leaves no trace.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 

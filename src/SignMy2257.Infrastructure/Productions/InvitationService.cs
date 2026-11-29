@@ -11,7 +11,23 @@ using SignMy2257.Infrastructure.Storage;
 
 namespace SignMy2257.Infrastructure.Productions;
 
-public sealed record ParticipationItem(Guid Id, string Label, ParticipationState State, DateTime? LinkExpiresUtc, bool LinkExpired);
+/// <summary>What became of the email carrying a performer's current link.</summary>
+public enum EmailStatus
+{
+    Waiting,
+    Sent,
+    Failed,
+    NotSent,
+}
+
+public sealed record ParticipationItem(
+    Guid Id, string Label, ParticipationState State, DateTime? LinkExpiresUtc, bool LinkExpired)
+{
+    /// <summary>An address is held, so a reminder can be emailed.</summary>
+    public bool CanRemind { get; init; }
+
+    public EmailStatus? Email { get; init; }
+}
 
 public sealed record ParticipationList(
     string ProductionTitle, bool CanManage, bool Archived, IReadOnlyList<ParticipationItem> Items)
@@ -24,7 +40,10 @@ public sealed record ParticipationList(
 }
 
 /// <summary>The link is only ever available here: the database keeps its hash.</summary>
-public sealed record InvitationResult(Result Result, string? Link = null);
+/// <param name="EmailRefusal">Why a requested email was not queued.</param>
+/// <param name="Emailed">The link was queued for email.</param>
+public sealed record InvitationResult(
+    Result Result, string? Link = null, bool Emailed = false, string? EmailRefusal = null);
 
 /// <summary>What the holder of a live invitation is shown (REQ-PERF-8).</summary>
 public sealed record OpenInvitation(
@@ -38,6 +57,7 @@ public sealed class InvitationService(
     CompanyService companies,
     PlanService plans,
     EncryptedFileStore files,
+    PerformerMailer mailer,
     TimeProvider time,
     IOptions<SignMyOptions> options)
 {
@@ -58,6 +78,9 @@ public sealed class InvitationService(
         var live = await db.Invitations.AsNoTracking()
             .Where(i => ids.Contains(i.ParticipationId) && i.RevokedUtc == null && i.UsedUtc == null)
             .ToDictionaryAsync(i => i.ParticipationId, i => i.ExpiresUtc, cancellationToken).ConfigureAwait(false);
+        var messageIds = participations.Where(p => p.MessageId != null).Select(p => p.MessageId!.Value).ToList();
+        var messages = await db.Outbox.AsNoTracking().Where(m => messageIds.Contains(m.Id))
+            .ToDictionaryAsync(m => m.Id, cancellationToken).ConfigureAwait(false);
         var now = time.GetUtcNow().UtcDateTime;
         return new ParticipationList(
             production.Details.Title,
@@ -66,7 +89,14 @@ public sealed class InvitationService(
             participations.Select(p =>
             {
                 DateTime? expires = live.TryGetValue(p.Id, out var value) ? value : null;
-                return new ParticipationItem(p.Id, Label(p), p.State, expires, expires <= now);
+                var open = p.State is ParticipationState.Invited or ParticipationState.Rejected;
+                return new ParticipationItem(p.Id, Label(p), p.State, expires, expires <= now)
+                {
+                    CanRemind = open && p.EmailProtected != null,
+                    Email = open && p.MessageId is { } id && messages.TryGetValue(id, out var message)
+                        ? Status(message)
+                        : null,
+                };
             }).ToList())
         {
             CanDelete = production.CanDelete,
@@ -74,9 +104,11 @@ public sealed class InvitationService(
         };
     }
 
-    /// <summary>Adds a performer to a production and returns their invitation link.</summary>
+    /// <summary>
+    /// Adds a performer to a production and returns their invitation link, emailing it if an address is given.
+    /// </summary>
     public async Task<InvitationResult> CreateAsync(
-        Guid userId, Guid productionId, string label, CancellationToken cancellationToken)
+        Guid userId, Guid productionId, string label, string? email, CancellationToken cancellationToken)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var (production, refused) = await ManageAsync(userId, productionId, cancellationToken).ConfigureAwait(false);
@@ -93,6 +125,7 @@ public sealed class InvitationService(
         label = TextRules.Normalize(label);
         var errors = new List<ValidationError>();
         TextRules.Check(errors, "Label", "Performer reference", label, 1, 200);
+        var address = CheckAddress(errors, email);
         if (errors.Count > 0)
         {
             return new(Result.Invalid(errors));
@@ -114,18 +147,49 @@ public sealed class InvitationService(
         }
 
         var id = Guid.NewGuid();
-        db.Participations.Add(new Participation
+        var participation = new Participation
         {
             Id = id,
             ProductionId = productionId,
             LabelProtected = cipher.Protect(label, LabelContext(id)),
             State = ParticipationState.Invited,
             CreatedUtc = time.GetUtcNow().UtcDateTime,
-        });
-        var link = AddInvitation(id);
+        };
+        db.Participations.Add(participation);
+        var (link, expires) = AddInvitation(id, userId);
+        var refusal = address is null
+            ? null
+            : await EmailAsync(participation, address, MessagePolicy.Invitation, link, expires, cancellationToken)
+                .ConfigureAwait(false);
         audit.Add(userId, "invitation.created", nameof(Participation), id);
         await SaveAsync(production, transaction, cancellationToken).ConfigureAwait(false);
-        return new(Result.Ok(id), link);
+        return new(Result.Ok(id), link, address is not null && refusal is null, refusal);
+    }
+
+    /// <summary>Stores the address and queues the link. Returns why nothing was queued, or null.</summary>
+    internal Task<string?> EmailAsync(
+        Participation participation, string address, string kind, string link, DateTime expiresUtc,
+        CancellationToken cancellationToken)
+    {
+        mailer.SetAddress(participation, address);
+        return mailer.SendLinkAsync(participation, kind, link, expiresUtc, cancellationToken);
+    }
+
+    /// <summary>An optional performer address: trimmed, or null when none was entered.</summary>
+    internal static string? CheckAddress(List<ValidationError> errors, string? email)
+    {
+        var address = email?.Trim() ?? string.Empty;
+        if (address.Length == 0)
+        {
+            return null;
+        }
+
+        if (!MessagePolicy.IsAddress(address))
+        {
+            errors.Add(new("Email", "Enter a valid email address, or leave it empty."));
+        }
+
+        return address;
     }
 
     /// <summary>
@@ -134,15 +198,19 @@ public sealed class InvitationService(
     /// </summary>
     public Task<InvitationResult> ReissueAsync(
         Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, productionId, participationId, "invitation.reissued", p => AddInvitation(p.Id), true, cancellationToken);
+        ChangeAsync(userId, productionId, participationId, LinkChange.Reissue, cancellationToken);
+
+    /// <summary>
+    /// Emails a new link to the stored address (REQ-MSG-9). Links are not kept, so the old one stops working,
+    /// whether or not the email can be sent.
+    /// </summary>
+    public Task<InvitationResult> RemindAsync(
+        Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
+        ChangeAsync(userId, productionId, participationId, LinkChange.Remind, cancellationToken);
 
     public Task<InvitationResult> RevokeAsync(
         Guid userId, Guid productionId, Guid participationId, CancellationToken cancellationToken) =>
-        ChangeAsync(userId, productionId, participationId, "invitation.revoked", p =>
-        {
-            p.State = ParticipationState.Revoked;
-            return null;
-        }, false, cancellationToken);
+        ChangeAsync(userId, productionId, participationId, LinkChange.Revoke, cancellationToken);
 
     /// <summary>The invitation behind a token, or null when it is unknown, expired, used, revoked, archived, or of a closing or suspended company.</summary>
     public async Task<OpenInvitation?> OpenAsync(string token, CancellationToken cancellationToken)
@@ -197,11 +265,10 @@ public sealed class InvitationService(
         Guid userId,
         Guid productionId,
         Guid participationId,
-        string action,
-        Func<Participation, string?> change,
-        bool issuesLink,
+        LinkChange change,
         CancellationToken cancellationToken)
     {
+        var issuesLink = change != LinkChange.Revoke;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         var (production, refused) = await ManageAsync(userId, productionId, cancellationToken).ConfigureAwait(false);
         if (production is null)
@@ -228,6 +295,11 @@ public sealed class InvitationService(
             return new(Result.Invalid("Label", "That invitation can no longer be changed."));
         }
 
+        if (change == LinkChange.Remind && participation.EmailProtected is null)
+        {
+            return new(Result.Invalid("Label", "No email address is held for that performer."));
+        }
+
         if (issuesLink
             && await plans.RefuseProductionStorageAsync(productionId, cancellationToken).ConfigureAwait(false) is { } full)
         {
@@ -243,7 +315,33 @@ public sealed class InvitationService(
         db.StagedImages.RemoveRange(staged);
         db.StagedDetails.RemoveRange(await db.StagedDetails.Where(d => d.ParticipationId == participationId)
             .ToListAsync(cancellationToken).ConfigureAwait(false));
-        var link = change(participation);
+        // An email still waiting carries the old link, so it is no longer wanted.
+        participation.MessageId = null;
+        string? link = null;
+        string? refusal = null;
+        if (change == LinkChange.Revoke)
+        {
+            participation.State = ParticipationState.Revoked;
+            participation.EmailProtected = null;
+        }
+        else
+        {
+            var issued = AddInvitation(participationId, userId);
+            link = issued.Link;
+            if (change == LinkChange.Remind)
+            {
+                refusal = await mailer.SendLinkAsync(
+                    participation, MessagePolicy.Reminder, issued.Link, issued.ExpiresUtc, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        var action = change switch
+        {
+            LinkChange.Revoke => "invitation.revoked",
+            LinkChange.Remind => "invitation.reminded",
+            _ => "invitation.reissued",
+        };
         audit.Add(userId, action, nameof(Participation), participationId);
         await SaveAsync(production, transaction, cancellationToken).ConfigureAwait(false);
         foreach (var image in staged)
@@ -252,7 +350,7 @@ public sealed class InvitationService(
             files.Delete(image.SourceFileId);
         }
 
-        return new(Result.Ok(participationId), link);
+        return new(Result.Ok(participationId), link, change == LinkChange.Remind && refusal is null, refusal);
     }
 
     /// <summary>The production when the user may change its invitations, otherwise the refusal.</summary>
@@ -269,7 +367,7 @@ public sealed class InvitationService(
             : (null, Result.Invalid("Label", "Restore the production before changing invitations."));
     }
 
-    internal string AddInvitation(Guid participationId)
+    internal (string Link, DateTime ExpiresUtc) AddInvitation(Guid participationId, Guid issuedByUserId)
     {
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var now = time.GetUtcNow().UtcDateTime;
@@ -280,9 +378,16 @@ public sealed class InvitationService(
             TokenHash = Hash(token),
             CreatedUtc = now,
             ExpiresUtc = now + Lifetime,
+            IssuedByUserId = issuedByUserId,
         });
-        return $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/invite/{token}";
+        return ($"{options.Value.PublicBaseUrl?.TrimEnd('/')}/invite/{token}", now + Lifetime);
     }
+
+    private static EmailStatus Status(OutboxMessage message) =>
+        message.SentUtc != null ? EmailStatus.Sent
+        : message.FailedUtc != null ? EmailStatus.Failed
+        : message.WithheldUtc != null ? EmailStatus.NotSent
+        : EmailStatus.Waiting;
 
     private async Task SaveAsync(
         Production production,
@@ -301,4 +406,11 @@ public sealed class InvitationService(
     private static string LabelContext(Guid id) => $"participation:{id:D}:label";
 
     private static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+    private enum LinkChange
+    {
+        Reissue,
+        Remind,
+        Revoke,
+    }
 }
