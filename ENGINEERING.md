@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-29T22:18:52Z
+- Last reviewed against the code: 2026-11-29T22:28:37Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -156,15 +156,15 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-MSG-3 | Email MUST be sent through a configurable SMTP server behind a provider interface, with TLS required. |
 | REQ-MSG-4 | Messages MUST NOT contain performer data or images. A message to a performer holds only the company name, the link, its expiry, and the opt-out link: no production title, performer reference, or text written by the producer. |
 | REQ-MSG-5 | Each message MUST be logged with company, kind, time, and delivery status. Failures are retried up to 5 times with exponential backoff and count once. |
-| REQ-MSG-6 | Invitations and reminders MUST be limited to 3 per recipient per 24 hours and include a way to stop further messages. |
+| REQ-MSG-6 | Invitations and reminders to one address, counted across all companies, MUST be limited to 3 in 24 hours, or the number from 0 to 10 that the holder of the account with that confirmed address chooses in their profile, and MUST include a way to stop further messages. Administrators MUST be warned of refusals for this limit. |
 | REQ-MSG-7 | Every recipient MUST be able to opt out of messages by email, and by SMS if SMS is added. Account access and security messages (REQ-AUTH-7, including member invitations) and deletion warnings (REQ-DATA-3) are always sent. Every other message MUST include a way to opt out, and an opted-out address or number receives no further such message from any company. A producer whose message is withheld is told why and can still copy the link (REQ-MSG-2). The opt-out link opens a confirmation page and applies to all companies. Only a keyed hash of the address is kept. An administrator MAY remove a block at the person's request. |
 | REQ-MSG-8 | A performer's address is optional when inviting, stored encrypted, and erased once they submit or are revoked. A producer MAY enter it again when requesting resubmission. |
 | REQ-MSG-9 | Reminders are sent only when a producer asks. Because links are not stored, a reminder creates a new link and the old one stops working. |
-| REQ-MSG-10 | When a form is submitted, the member who sent the invitation is told only that a form was submitted. The message counts against the limit and is skipped when the limit is reached. |
+| REQ-MSG-10 | When a form is submitted through a link the application delivered by email, the member who sent it is told only that a form was submitted. A link the producer copied and sent causes no notice. The message counts against the limit and is skipped when the limit is reached. |
 | REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
 | REQ-ADM-3 | Companies are found by part of the legal name or of an owner's email address, ignoring case. Administrator company and production lists show 25 rows per page. Search text MUST NOT be put in a web address. |
 | REQ-ADM-4 | Suspending requires a reason, shown on the company page to its owners and emailed to them unless they have opted out (REQ-MSG-7). While suspended, a company cannot create productions, invite performers or members, issue or reissue links, request resubmission, or send producer messages; its unused performer links and member invitations do not work. Editing, reviewing, revoking, viewing, downloading, deleting, and closing still work, retention continues, and deletion warnings are sent. Restoring ends this, and unexpired links work again. |
-| REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. |
+| REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. The one exception is the list of refused emails (REQ-MSG-6), which names a recipient's account address. |
 
 #### Limits
 
@@ -264,11 +264,11 @@ days; there is no producer branding.
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
 | `/me` | The signed-in account's own records |
-| `/profile`, `/profile/saved`, `/profile/security` | The signed-in account's contact details, saved photos and details, and security settings; `/account/security` redirects to the last |
+| `/profile`, `/profile/saved`, `/profile/email`, `/profile/security` | The signed-in account's contact details, saved photos and details, daily email limit, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits; `/admin/opt-outs` removes a message block. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
+| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits; `/admin/opt-outs` removes a message block; `/admin/email-limits` lists emails refused by a daily limit. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/opt-out/{token}`, `/opt-out/done` | Public: the opt-out confirmation page reached from a message, and its result |
 | `/opt-out/{token}/confirm` | Public form post that blocks the address; needs no cookie |
@@ -338,7 +338,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 
 | Entity | Contents |
 | --- | --- |
-| `User`, `Passkey` | Sign-in identity |
+| `User`, `Passkey` | Sign-in identity, and the chosen daily limit of performer emails |
 | `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
 | `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
@@ -362,6 +362,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `PlanLimit`, `OrgLimitOverride` | Edited tier limits (built-in defaults otherwise) and company limits; an empty value is unlimited |
 | `Entitlement` | Paid-through date, payment details, administrator, time |
 | `Suppression` | Keyed hash of an opted-out address, and when it opted out |
+| `EmailRefusal` | Time, company, member, and the recipient's account if any, of an email refused by a daily limit; deleted after 30 days |
 | `AuditEvent` | Actor, action, target identifier, UTC time |
 
 Participation states: `Invited`, `Submitted`, `Rejected`, `Revoked`. Allowed
@@ -502,7 +503,7 @@ or not it is emailed.
 | --- | --- | --- |
 | Invitation | When inviting or requesting resubmission with an address | `{company} invites you to complete a form`, the link, and its expiry |
 | Reminder | `Send reminder`, offered while an address is held | The same, with the subject `Reminder: {company} asks you to complete a form` |
-| Completion notice | On submission, to the member who issued the link used | `A performer form was submitted.` |
+| Completion notice | On submission through a link delivered by email, to the member who sent it | `A performer form was submitted.` |
 
 `{company}` is the primary producer's legal name. A reminder creates a new link
 and the old one stops working, even when nothing can be emailed.
@@ -510,13 +511,21 @@ and the old one stops working, even when nothing can be emailed.
 An invitation or reminder is not queued, and the page says why, in this order:
 
 1. `That address has opted out of messages, so nothing was emailed.`
-2. `That address has had 3 invitations or reminders in 24 hours, so nothing was
-   emailed.` All companies are counted together.
+2. `That address has reached its limit of invitations and reminders for 24 hours,
+   so nothing was emailed.` The number is not given.
 3. `Monthly email limit reached (20 of 20).`
 
 Each is followed by `You can still copy the invitation link.` A completion notice
-is skipped without notice when the limit is reached, or the member has left the
-company.
+is skipped silently when the monthly limit is reached, or the member has left the
+company. No notice is sent when the link used was not emailed, or its email
+failed, was withheld, or had not been sent by the time of submission.
+
+The daily limit counts all companies together. It is 3, unless the account whose
+confirmed sign-in address is the recipient chose 0 to 10 on `/profile/email`.
+Each refusal for it is recorded for 30 days. The administration page then shows
+`Emails refused by a recipient's daily limit in the last 30 days: {n}.` with a
+link to the newest 100, giving the time, company, member, and the recipient's
+account address, or `No account`.
 
 The monthly count is the primary producer's invitations, reminders, and
 completion notices created since 00:00 UTC on the first of the month. A message
@@ -953,6 +962,7 @@ be used.
 | D-48 | Suspension leaves details editable and restoring sends no email | Owner decision | Read-only while suspended; an email on restore | Owners are not told when they are restored |
 | D-49 | Opting out needs no cookie acceptance | Owner decision: a recipient must be able to refuse messages without accepting storage (REQ-MSG-7); nothing is stored | Asking for acceptance first | One form works without an antiforgery token |
 | D-50 | The message log is the outbox table | One row already holds each message's kind, times, and outcome | A separate log table | The queue and the history are kept together |
-| D-51 | The 3-per-day limit counts all companies together | The limit protects the recipient | A count per company | One company can use up another's allowance, and learns the address was messaged |
-| D-52 | The completion notice goes to whoever issued the link used | A copied link has a sender too | Only emailed links | A member who copies links is also notified |
-| D-53 | A reminder replaces the link even when it cannot be emailed | Links are not stored, and the producer can copy the new one | Keeping the old link | The performer's old link and uploads are lost |
+| D-51 | The daily email limit counts all companies; account holders choose 0 to 10, 3 by default | Owner decision | A count per company; a fixed limit | Without an account the limit stays 3; a producer learns an address reached its limit |
+| D-52 | Only a link delivered by email causes a completion notice | Owner decision | Notifying whoever issued any link | Members who send links themselves are not told |
+| D-53 | A reminder replaces the link even when it cannot be emailed | Owner decision; links are not stored, and the producer can copy the new one | Keeping the old link | The performer's old link and uploads are lost |
+| D-54 | Administrators see refused emails, naming recipients who have accounts | Owner decision | Naming only the sender; keeping every address | An administrator learns that an account holder was invited by a company |

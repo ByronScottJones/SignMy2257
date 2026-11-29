@@ -1,0 +1,58 @@
+@page "/profile/email"
+@attribute [Authorize]
+@inject EmailLimitService Limits
+@inject NavigationManager Navigation
+
+<PageTitle>Email settings</PageTitle>
+<h1>Your profile</h1>
+<ProfileNav />
+@if (Saved == true)
+{
+    <div class="notice" role="status"><p>Saved.</p></div>
+}
+<Errors Items="errors" />
+<form method="post" @formname="email-limit" @onsubmit="SaveAsync">
+    <AntiforgeryToken />
+    <p>
+        Choose how many performer invitations and reminders producers can send to your sign-in address in 24 hours,
+        counting all companies together. The usual number is @MessagePolicy.DefaultRecipientLimit; 0 accepts none.
+        Account and security messages are not affected.
+    </p>
+    <Field Name="Limit" Prefix="Email" Label="@($"Invitations and reminders in 24 hours (0 to {MessagePolicy.MaxRecipientLimit})")" Value="@value" MaxLength="2" Errors="errors" />
+    <button type="submit">Save</button>
+</form>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromQuery] private bool? Saved { get; set; }
+    [SupplyParameterFromForm(FormName = "email-limit", Name = "Email")] private LimitInput? Input { get; set; }
+
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? value;
+
+    private Guid UserId => PerformerEndpoints.AccountId(HttpContext.User)
+        ?? throw new InvalidOperationException("The page requires a signed-in account.");
+
+    protected override async Task OnInitializedAsync() =>
+        value = Input?.Limit
+            ?? (await Limits.GetAsync(UserId, HttpContext.RequestAborted))
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private async Task SaveAsync()
+    {
+        var result = await Limits.SetAsync(UserId, Input?.Limit, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok)
+        {
+            Navigation.NavigateTo("/profile/email?saved=true");
+        }
+        else
+        {
+            errors = result.Errors;
+        }
+    }
+
+    private sealed class LimitInput
+    {
+        public string? Limit { get; set; }
+    }
+}

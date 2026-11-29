@@ -45,6 +45,16 @@ public class MessagePolicyTests
     public void IsAddress_OnlyOneBareAddress_IsAccepted(string text, bool expected) =>
         MessagePolicy.IsAddress(text).Should().Be(expected);
 
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData(" 10 ", true)]
+    [InlineData("11", false)]
+    [InlineData("-1", false)]
+    [InlineData("1.5", false)]
+    [InlineData(null, false)]
+    public void TryParseRecipientLimit_ZeroToTen_IsAccepted(string? text, bool expected) =>
+        MessagePolicy.TryParseRecipientLimit(text, out _).Should().Be(expected);
+
     private static DateTime Utc(string text) =>
         DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal);
 }

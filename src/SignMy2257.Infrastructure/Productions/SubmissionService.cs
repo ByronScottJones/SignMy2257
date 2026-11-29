@@ -290,6 +290,7 @@ public sealed class SubmissionService(
             var participation = await db.Participations.SingleAsync(p => p.Id == participationId, cancellationToken)
                 .ConfigureAwait(false);
             participation.State = ParticipationState.Submitted;
+            var emailed = participation.MessageId;
             participation.EmailProtected = null;
             participation.MessageId = null;
             var version = await db.Submissions.CountAsync(s => s.ParticipationId == participationId, cancellationToken)
@@ -332,9 +333,10 @@ public sealed class SubmissionService(
                 .ConfigureAwait(false);
             production.LastUpdateUtc = now;
             audit.Add(null, "submission.created", nameof(Submission), submissionId);
-            if (issuer is { } member)
+            if (issuer is { } member && emailed is { } message)
             {
-                await mailer.NotifySubmittedAsync(production.Id, member, cancellationToken).ConfigureAwait(false);
+                await mailer.NotifySubmittedAsync(production.Id, member, message, cancellationToken)
+                    .ConfigureAwait(false);
             }
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

@@ -1,0 +1,45 @@
+@page "/admin/email-limits"
+@attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject EmailLimitService Limits
+
+<PageTitle>Refused emails</PageTitle>
+<h1>Emails refused by a daily limit</h1>
+<p><a href="admin">Administration</a></p>
+@if (refusals.Count == 0)
+{
+    <p class="card">No email was refused for this reason in the last 30 days.</p>
+}
+else
+{
+    <p>
+        Invitations and reminders not sent because the address had reached its limit for 24 hours, newest first,
+        at most @EmailLimitService.MaxListed. The recipient is named only if they have an account.
+    </p>
+    <div class="card table">
+        <table>
+            <caption>Times are UTC</caption>
+            <thead>
+                <tr><th scope="col">Time</th><th scope="col">Company</th><th scope="col">Member</th><th scope="col">Recipient</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var refusal in refusals)
+                {
+                    <tr>
+                        <td>@refusal.Utc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@refusal.Company</td>
+                        <td>@refusal.Member</td>
+                        <td>@(refusal.Recipient ?? "No account")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private IReadOnlyList<RefusedEmail> refusals = [];
+
+    protected override async Task OnInitializedAsync() =>
+        refusals = await Limits.RefusalsAsync(HttpContext.RequestAborted);
+}

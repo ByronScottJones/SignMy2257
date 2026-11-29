@@ -132,7 +132,7 @@ public sealed class ReviewService(
         var refusal = address is null
             ? null
             : await invitations.EmailAsync(
-                participation, address, MessagePolicy.Invitation, link, expires, cancellationToken).ConfigureAwait(false);
+                participation, userId, address, MessagePolicy.Invitation, link, expires, cancellationToken).ConfigureAwait(false);
         production.LastUpdateUtc = now;
         audit.Add(userId, "submission.rejected", nameof(Submission), submission.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

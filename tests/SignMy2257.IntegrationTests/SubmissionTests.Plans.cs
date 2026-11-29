@@ -469,7 +469,7 @@ public sealed partial class SubmissionTests
 
         html.Should().Contain("Plan and usage").And.Contain("<dd>Free</dd>").And.Contain("1 of 1,000")
             .And.Contain("3 of unlimited (1 invited and not yet joined)").And.Contain("of 250")
-            .And.Contain("1 of 20 this month").And.Contain("<dd>Unlimited</dd>").And.NotContain("Up to unlimited");
+            .And.Contain("0 of 20 this month").And.Contain("<dd>Unlimited</dd>").And.NotContain("Up to unlimited");
     }
 
     [Fact]

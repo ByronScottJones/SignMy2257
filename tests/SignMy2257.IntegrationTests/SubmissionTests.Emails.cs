@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SignMy2257.Core;
@@ -99,7 +100,6 @@ public sealed partial class SubmissionTests
     {
         var setup = await SubmittedAsync();
         await DeliverAsync();
-        // Last month's completion notice does not count.
         await AgeMessagesAsync(MessagePolicy.MonthStartUtc(DateTime.UtcNow).AddSeconds(-1));
         var company = await CompanyAsync();
         await OverrideAsync(company, (LimitKind.EmailsPerMonth, 1));
@@ -133,7 +133,7 @@ public sealed partial class SubmissionTests
 
         var fourth = await ChangeAsync(setup, "Remind");
 
-        fourth.Should().Contain($"3 invitations or reminders in 24 hours, so nothing was emailed. {Copy}");
+        fourth.Should().Contain($"limit of invitations and reminders for 24 hours, so nothing was emailed. {Copy}");
         ShownLink(fourth).Should().NotBeEmpty();
         SentTo(PerformerAddress).Should().HaveCount(3);
 
@@ -210,34 +210,173 @@ public sealed partial class SubmissionTests
         }
 
         (await HtmlAsync(setup.Owner, setup.Performers)).Should().Contain("Email failed");
-        // The completion notice of the first performer, and this invitation.
-        (await HtmlAsync(setup.Owner, $"/companies/{await CompanyAsync()}")).Should().Contain("2 of 20 this month");
+        (await HtmlAsync(setup.Owner, $"/companies/{await CompanyAsync()}")).Should().Contain("1 of 20 this month");
     }
 
-    [Fact]
-    public async Task Submission_TellsTheIssuerOnlyThatAFormWasSubmitted()
+    /// <summary>A second performer, invited with the given address, with photos ready to sign.</summary>
+    private async Task<Setup> SecondPerformerAsync(string email)
     {
-        await SubmittedAsync();
+        var first = await PrepareAsync();
+        var link = ShownLink(await InviteAsync(first, "Second", email));
+        var performer = _app.NewBrowser();
+        foreach (var kind in new[] { "IdFront", "Face" })
+        {
+            await performer.SubmitFilesAsync($"{link}/photos/{kind}", "upload", [], ("photo", TestImages.Jpeg(1200, 800)));
+        }
 
+        return first with { Link = link, Performer = performer };
+    }
+
+    private async Task SignAsync(Setup setup) =>
+        (await SubmitAsync(setup, await FieldsAsync(setup))).StatusCode.Should().Be(HttpStatusCode.Found);
+
+    [Fact]
+    public async Task Submission_EmailedLink_TellsTheSenderOnlyThatAFormWasSubmitted()
+    {
+        var setup = await SecondPerformerAsync(PerformerAddress);
+        await DeliverAsync();
+
+        await SignAsync(setup);
         await DeliverAsync();
 
         var notice = SentTo(Owner).Should().ContainSingle(m => m.Subject.Contains("submitted")).Which;
         notice.Body.Should().StartWith("A performer form was submitted.").And.Contain("/opt-out/");
-        (notice.Subject + notice.Body).Should().NotContain("Signed Title").And.NotContain("Performer One")
+        (notice.Subject + notice.Body).Should().NotContain("Signed Title").And.NotContain("Second")
             .And.NotContain("Łukasz");
+        (await DatabaseAsync(db => db.Participations.Where(p => p.State == ParticipationState.Submitted)
+            .Select(p => p.EmailProtected).SingleAsync())).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData(PerformerAddress, false)]
+    public async Task Submission_LinkNotDeliveredByEmail_SendsNoNotice(string email, bool deliver)
+    {
+        var setup = await SecondPerformerAsync(email);
+        if (deliver)
+        {
+            await DeliverAsync();
+        }
+
+        await SignAsync(setup);
+
+        (await LoggedAsync(MessagePolicy.Completion)).Should().BeEmpty();
     }
 
     [Fact]
-    public async Task Submission_MonthlyLimitReached_SkipsTheNoticeAndErasesTheAddress()
+    public async Task Submission_MonthlyLimitReached_SkipsTheNotice()
     {
-        var setup = await PrepareAsync();
-        await OverrideAsync(await CompanyAsync(), (LimitKind.EmailsPerMonth, 0));
-        await DatabaseAsync(db => db.Participations.ExecuteUpdateAsync(s => s.SetProperty(p => p.EmailProtected, "held")));
+        var setup = await SecondPerformerAsync(PerformerAddress);
+        await DeliverAsync();
+        await OverrideAsync(await CompanyAsync(), (LimitKind.EmailsPerMonth, 1));
 
-        (await SubmitAsync(setup, await FieldsAsync(setup))).StatusCode.Should().Be(System.Net.HttpStatusCode.Found);
+        await SignAsync(setup);
 
         (await LoggedAsync(MessagePolicy.Completion)).Should().BeEmpty();
-        (await DatabaseAsync(db => db.Participations.Select(p => p.EmailProtected).SingleAsync())).Should().BeNull();
+    }
+
+    private static async Task<string> SetDailyLimitAsync(Browser browser, string value) =>
+        await PostAsync(browser, "/profile/email", "email-limit", new() { ["Email.Limit"] = value });
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(5, 5)]
+    public async Task DailyLimit_ChosenByTheRecipient_IsApplied(int chosen, int expected)
+    {
+        var setup = await SubmittedAsync();
+        var recipient = _app.NewBrowser();
+        await recipient.SignUpAsync(_app, PerformerAddress);
+        await SetDailyLimitAsync(recipient, chosen.ToString());
+
+        var pages = new List<string> { await InviteAsync(setup, "Second", PerformerAddress.ToUpperInvariant()) };
+        for (var attempt = 0; attempt < expected; attempt++)
+        {
+            await DeliverAsync();
+            pages.Add(await ChangeAsync(setup, "Remind"));
+        }
+
+        pages.Count(p => p.Contains("queued for email")).Should().Be(expected);
+        pages[^1].Should().Contain($"limit of invitations and reminders for 24 hours, so nothing was emailed. {Copy}");
+        (await HtmlAsync(recipient, "/profile/email")).Should().Contain($"value=\"{chosen}\"");
+    }
+
+    [Theory]
+    [InlineData("11")]
+    [InlineData("-1")]
+    [InlineData("two")]
+    [InlineData("")]
+    public async Task DailyLimit_OutOfRange_IsRefused(string value)
+    {
+        var browser = _app.NewBrowser();
+        await browser.SignUpAsync(_app, PerformerAddress);
+
+        var html = await SetDailyLimitAsync(browser, value);
+
+        html.Should().Contain("Enter a whole number from 0 to 10.");
+        (await DatabaseAsync(db => db.Users.Select(u => u.PerformerEmailsPerDay).SingleAsync())).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DailyLimit_Refusal_WarnsAdministratorsNamingOnlyAccountHolders(bool hasAccount)
+    {
+        var setup = await SubmittedAsync();
+        var admin = await AdminAsync();
+        var quiet = await HtmlAsync(admin, "/admin");
+        if (hasAccount)
+        {
+            var recipient = _app.NewBrowser();
+            await recipient.SignUpAsync(_app, PerformerAddress);
+            await SetDailyLimitAsync(recipient, "0");
+        }
+        else
+        {
+            await InviteAsync(setup, "Earlier");
+            await ChangeAsync(setup, "Remind");
+            await DeliverAsync();
+            await ChangeAsync(setup, "Remind");
+            await DeliverAsync();
+            await ChangeAsync(setup, "Remind");
+            await DeliverAsync();
+        }
+
+        if (hasAccount)
+        {
+            await InviteAsync(setup, "Refused");
+        }
+        else
+        {
+            await ChangeAsync(setup, "Remind");
+        }
+
+        var warned = await HtmlAsync(admin, "/admin");
+        var list = await HtmlAsync(admin, "/admin/email-limits");
+
+        quiet.Should().NotContain("refused by a recipient");
+        warned.Should().Contain("refused by a recipient").And.Contain("admin/email-limits");
+        list.Should().Contain("Example Studios").And.Contain(Owner).And.NotContain("Refused</td>")
+            .And.Contain(hasAccount ? PerformerAddress : "No account");
+        if (!hasAccount)
+        {
+            list.Should().NotContain(PerformerAddress);
+        }
+
+        await DatabaseAsync(db => db.EmailRefusals.ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.Utc, DateTime.UtcNow.AddDays(-31))));
+        await DeliverAsync();
+        (await DatabaseAsync(db => db.EmailRefusals.CountAsync())).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task RefusedEmailList_ByAnOwner_IsRefused()
+    {
+        var setup = await SubmittedAsync();
+
+        var response = await setup.Owner.GetAsync("/admin/email-limits");
+
+        response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
 
     [Fact]

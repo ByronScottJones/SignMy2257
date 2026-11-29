@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Mail;
 
 namespace SignMy2257.Core;
@@ -22,8 +23,16 @@ public static class MessagePolicy
     public const string Reminder = "performer-reminder";
     public const string Completion = "form-submitted";
 
-    /// <summary>Invitations and reminders one address can receive within <see cref="RecipientWindow"/> (REQ-MSG-6).</summary>
-    public const int RecipientLimit = 3;
+    /// <summary>
+    /// Invitations and reminders one address can receive within <see cref="RecipientWindow"/>, unless its account
+    /// holder chose another number (REQ-MSG-6).
+    /// </summary>
+    public const int DefaultRecipientLimit = 3;
+
+    public const int MaxRecipientLimit = 10;
+
+    /// <summary>How long a refusal for that limit stays listed for administrators.</summary>
+    public static readonly TimeSpan RefusalKept = TimeSpan.FromDays(30);
 
     public static readonly TimeSpan RecipientWindow = TimeSpan.FromHours(24);
 
@@ -34,6 +43,11 @@ public static class MessagePolicy
 
     /// <summary>00:00 UTC on the first day of the month, when the monthly count starts again.</summary>
     public static DateTime MonthStartUtc(DateTime nowUtc) => new(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>A whole number from 0 to <see cref="MaxRecipientLimit"/>.</summary>
+    public static bool TryParseRecipientLimit(string? text, out int limit) =>
+        int.TryParse(TextRules.Normalize(text), NumberStyles.None, CultureInfo.InvariantCulture, out limit)
+        && limit <= MaxRecipientLimit;
 
     /// <summary>A bare address of at most 254 characters, without a display name.</summary>
     public static bool IsAddress(string text) =>

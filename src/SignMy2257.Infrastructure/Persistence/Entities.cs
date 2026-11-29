@@ -7,6 +7,21 @@ public sealed class AppUser : IdentityUser<Guid>
 {
     /// <summary>When the latest failed sign-in happened; older failures stop counting (REQ-AUTH-4).</summary>
     public DateTime? LastAccessFailureUtc { get; set; }
+
+    /// <summary>Performer invitations and reminders accepted in 24 hours; none chosen means the default.</summary>
+    public int? PerformerEmailsPerDay { get; set; }
+}
+
+/// <summary>An email refused by the recipient's daily limit, kept for administrators for 30 days.</summary>
+public sealed class EmailRefusal
+{
+    public Guid Id { get; set; }
+    public DateTime Utc { get; set; }
+    public Guid OrgId { get; set; }
+    public Guid MemberUserId { get; set; }
+
+    /// <summary>The account of the recipient, when the address belongs to one. The address is not kept.</summary>
+    public Guid? RecipientUserId { get; set; }
 }
 
 public sealed class ProducerOrg

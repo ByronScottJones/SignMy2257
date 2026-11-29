@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/email-limit-settings: recipient email limits
+
+- Written: 2026-11-29T22:28:37Z
+- Branch and base: `feature/email-limit-settings` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let account holders choose how many performer emails they accept a day
+  - Warned administrators of emails refused by that limit, with a list
+  - Limited completion notices to links the application delivered by email
+  - Brought `HANDOFF.md` up to date after the previous merge
+- Spec and docs: requirements REQ-MSG-6, REQ-MSG-10, and REQ-ADM-2, the email
+  behavior, routes, entities, and decisions D-51 to D-54; `HANDOFF.md`
+- Verification: 203 unit and 416 integration tests, whitespace format, and
+  Markdown lint passed; the new pages checked in Chrome
+- Follow-up: co-producers (H-4)
+
 ## feature/emailed-invitations: emailed invitations and reminders
 
 - Written: 2026-11-29T22:18:52Z
