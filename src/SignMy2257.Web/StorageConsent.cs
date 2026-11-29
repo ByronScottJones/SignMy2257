@@ -27,7 +27,9 @@ public static class StorageConsent
                 return next(context);
             }
 
-            if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method))
+            // Opting out stores nothing in the browser, so it does not wait for an answer.
+            if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method)
+                && !request.Path.StartsWithSegments(OptOutEndpoints.Path))
             {
                 context.Response.StatusCode = StatusCodes.Status303SeeOther;
                 context.Response.Headers.Location = "/storage";

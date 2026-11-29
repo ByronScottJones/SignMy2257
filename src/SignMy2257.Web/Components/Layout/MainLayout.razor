@@ -62,5 +62,6 @@
     private bool Declined => Path == "storage/declined";
 
     private bool NeedsNoStorage =>
-        Path is "" or "storage" or "storage/declined" or "error" or "not-found" || Path.StartsWith("record/");
+        Path is "" or "storage" or "storage/declined" or "error" or "not-found" || Path.StartsWith("record/")
+        || Path.StartsWith("opt-out/");
 }

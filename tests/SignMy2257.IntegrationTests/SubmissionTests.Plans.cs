@@ -46,7 +46,7 @@ public sealed partial class SubmissionTests
         .Where(p => p.State == ParticipationState.Invited).Select(p => p.Id).SingleAsync());
 
     [Fact]
-    public async Task ActiveProductionLimit_Reached_RefusesCreatingAndRestoringWithItsMessage()
+    public async Task ActiveProductionLimit_Reached_RefusesCreatingButNotRestoring()
     {
         var setup = await SubmittedAsync();
         var company = await CompanyAsync();
@@ -57,13 +57,14 @@ public sealed partial class SubmissionTests
         await ArchiveAsync(setup);
         await CreateProductionAsync(setup, company);
         // The archive button restores an archived production.
-        var restore = await PostAsync(setup.Owner, $"/productions/{setup.Production}", "archive");
+        await setup.Owner.SubmitAsync($"/productions/{setup.Production}", "archive", []);
+        var overLimit = await CreateProductionAsync(setup, company);
 
         refused.Should().Contain("Active production limit reached (1 of 1).");
         countWhileFull.Should().Be(1);
+        (await DatabaseAsync(db => db.Productions.CountAsync(p => p.ArchivedUtc == null))).Should().Be(2);
+        overLimit.Should().Contain("Active production limit reached (2 of 1).");
         (await ProductionCountAsync()).Should().Be(2);
-        restore.Should().Contain("Active production limit reached (1 of 1).");
-        (await DatabaseAsync(db => db.Productions.CountAsync(p => p.ArchivedUtc != null))).Should().Be(1);
     }
 
     [Fact]

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-28T22:50:09Z
+- Last reviewed against the code: 2026-11-29T22:03:17Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -163,7 +163,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-MSG-10 | When a form is submitted, the member who sent the invitation is told only that a form was submitted. The message counts against the limit and is skipped when the limit is reached. |
 | REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
 | REQ-ADM-3 | Companies are found by part of the legal name or of an owner's email address, ignoring case. Administrator company and production lists show 25 rows per page. Search text MUST NOT be put in a web address. |
-| REQ-ADM-4 | Suspending requires a reason, shown on the company page to its owners and emailed to them. While suspended, a company cannot create productions, invite performers or members, issue or reissue links, request resubmission, or send producer messages; its unused performer links and member invitations do not work. Editing, reviewing, revoking, viewing, downloading, deleting, and closing still work, retention continues, and deletion warnings are sent. Restoring ends this, and unexpired links work again. |
+| REQ-ADM-4 | Suspending requires a reason, shown on the company page to its owners and emailed to them unless they have opted out (REQ-MSG-7). While suspended, a company cannot create productions, invite performers or members, issue or reissue links, request resubmission, or send producer messages; its unused performer links and member invitations do not work. Editing, reviewing, revoking, viewing, downloading, deleting, and closing still work, retention continues, and deletion warnings are sent. Restoring ends this, and unexpired links work again. |
 | REQ-ADM-2 | Administrator pages MUST NOT show performer data, images, or PDFs. |
 
 #### Limits
@@ -217,11 +217,11 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-SEC-1 | Every read and write of company data MUST be authorized on the server against the signed-in user's company and role. Signed-out visitors are redirected to sign in; a signed-in user without access receives 404. |
 | REQ-SEC-2 | Images, signatures, PDFs, performer personal data, and session keys MUST be encrypted at rest as described in section 7. |
 | REQ-SEC-3 | File paths MUST be built only from server-generated identifiers. |
-| REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. The one exception is the storage answer in REQ-SEC-8, which is accepted only from the site's own pages. |
+| REQ-SEC-4 | Production deployments MUST serve HTTPS only, with secure, HTTP-only, same-site cookies and antiforgery protection on every state-changing request. The exceptions are the storage answer in REQ-SEC-8, which is accepted only from the site's own pages, and the opt-out confirmation, which requires the unforgeable link. |
 | REQ-SEC-5 | Logs MUST NOT contain names, addresses, dates of birth, ID numbers, email addresses, tokens, or image content. |
 | REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
 | REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
-| REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. |
+| REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. The one exception is confirming a message opt-out, which stores nothing in the browser. |
 
 ### Compatibility, accessibility, and performance
 
@@ -268,8 +268,10 @@ days; there is no producer branding.
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
-| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
+| `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits; `/admin/opt-outs` removes a message block. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
+| `/opt-out/{token}`, `/opt-out/done` | Public: the opt-out confirmation page reached from a message, and its result |
+| `/opt-out/{token}/confirm` | Public form post that blocks the address; needs no cookie |
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
@@ -341,7 +343,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
-| `OutboxMessage` | Encrypted queued email and delivery state |
+| `OutboxMessage` | Encrypted queued email, cleared when delivery ends; also the message log: company, kind, times, attempts, and whether it was sent, failed, or withheld |
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
@@ -359,7 +361,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Invitation` | Token hash, expiry, state |
 | `PlanLimit`, `OrgLimitOverride` | Edited tier limits (built-in defaults otherwise) and company limits; an empty value is unlimited |
 | `Entitlement` | Paid-through date, payment details, administrator, time |
-| `MessageLog`, `Suppression` | Delivery history and opted-out addresses |
+| `Suppression` | Keyed hash of an opted-out address, and when it opted out |
 | `AuditEvent` | Actor, action, target identifier, UTC time |
 
 Participation states: `Invited`, `Submitted`, `Rejected`, `Revoked`. Allowed
@@ -453,20 +455,41 @@ producer.
 | Action | Limit | Message |
 | --- | --- | --- |
 | Create a production | Active productions, then storage | `Active production limit reached (1 of 1).` or `Storage limit reached (0.4 of 0 MiB).` |
-| Restore an archived production | Active productions | `Active production limit reached (1 of 1).` |
 | Invite a performer | Performers per production, then storage | `Performer limit for this production reached (2 of 2). Nobody can be invited.` or the storage message followed by `Nobody can be invited.` |
 | Issue a new link | Storage | The storage message followed by `No new link can be created.` |
 | Request resubmission | Storage | The storage message followed by `Resubmission cannot be requested.` |
 | Invite a member | Members, counting waiting addresses once and not counting the invited address | `Member limit reached (2 of 2).` |
 | Accept a member invitation | Members, not counting waiting invitations | `Member limit reached (1 of 1).` The invitation still works once there is room. |
 
-Revoking and archiving are never limited. Storage is the unencrypted size of the
+Revoking, archiving, and restoring an archived production are never limited,
+so restoring can leave more active productions than the limit. Storage is the unencrypted size of the
 images, signatures, and PDFs of submitted records, shown in MiB with at most one
 decimal.
 
 Recording the same payment as the newest entry adds nothing, and so does
 revoking a company that is not paid. Saving overrides replaces all of a
 company's overrides.
+
+### Messages and opting out
+
+Every message is queued in `OutboxMessage` and sent in the background. A failure
+is retried five times, after 1, 2, 4, 8, and 16 minutes, then marked failed. The
+row stays as the log after its content is cleared. A warning that no longer
+applies is marked withheld.
+
+Account confirmation, password reset, existing-account, account deletion, and
+security messages, member invitations, and deletion warnings are always sent.
+Every other kind, currently the suspension notice, ends with an opt-out link. A
+blocked address is checked when the message is about to be sent, and the message
+is then marked withheld.
+
+Addresses are compared after trimming, Unicode NFC normalization, and
+lowercasing. The stored value is an HMAC-SHA-256 under a key derived from the
+master key. The link token is that hash followed by a 16-byte tag, so it names an
+address without containing it and cannot be made without the key. Opening the
+link changes nothing; its button blocks the address. The confirmation carries no
+antiforgery token, because the link itself is the proof, and is rate limited. An
+administrator removes a block by entering the address, which is audited.
 
 ### Submission
 
@@ -577,10 +600,11 @@ sessions of the account end within 5 minutes. Audit entries remain.
 Acceptance is the cookie `signmy-storage=accepted`: one year, HTTP-only,
 same-site `Lax`, and secure in production. Without it:
 
-1. Every request other than `GET`, `HEAD`, and the answer is redirected to
+1. Every request other than `GET`, `HEAD`, the answer, and an opt-out
+   confirmation is redirected to
    `/storage` with status 303, and no response carries `Set-Cookie`.
 2. Every page shows the request, which lists what is stored. Only the home,
-   record summary, error, and not-found pages also show their content; other
+   record summary, opt-out, error, and not-found pages also show their content; other
    pages are not run. The header sign-out form and theme switch are left out.
 
 The answer carries no antiforgery token. It is accepted only when
@@ -886,3 +910,9 @@ be used.
 | D-42 | Recorded payments are at most 999.99 US dollars | Owner decision | A higher ceiling | A larger payment cannot be recorded as one entry |
 | D-43 | Performer messages carry only the company name, link, expiry, and opt-out | Owner decision; keeps performer and production data out of email | Titles or personal notes | Performers get little context |
 | D-44 | Opt-out ships before invitations are emailed | Every optional message needs a way to stop it | Emailing first | Emailed invitations come last |
+| D-45 | Restoring an archived production is not limited | Owner decision | Counting a restore against the active production limit | Archiving and restoring can exceed the limit |
+| D-46 | The suspension email can be opted out of | Owner decision; it is not an access or security message | Always sending it | An opted-out owner learns of a suspension from the company page |
+| D-47 | Full storage does not stop member invitations | Owner decision; they store no records | Blocking them too | A full company can still add members |
+| D-48 | Suspension leaves details editable and restoring sends no email | Owner decision | Read-only while suspended; an email on restore | Owners are not told when they are restored |
+| D-49 | Opting out needs no cookie acceptance | Owner decision: a recipient must be able to refuse messages without accepting storage (REQ-MSG-7); nothing is stored | Asking for acceptance first | One form works without an antiforgery token |
+| D-50 | The message log is the outbox table | One row already holds each message's kind, times, and outcome | A separate log table | The queue and the history are kept together |

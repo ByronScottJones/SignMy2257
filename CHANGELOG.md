@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/messaging: message opt-out and message log
+
+- Written: 2026-11-29T22:06:46Z
+- Branch and base: `feature/messaging` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Made restoring an archived production unlimited, by owner decision
+  - Added an opt-out link to optional messages, a confirmation page that needs no
+    cookies, and a block list holding only keyed hashes
+  - Let administrators remove a block, with an audit entry
+  - Made the email queue the message log, with company and withheld state
+  - Kept cancelled deletion warnings in the log instead of removing them
+- Spec and docs: requirements REQ-ADM-4, REQ-SEC-4, and REQ-SEC-8, the message
+  behavior, routes, entities, and decisions D-45 to D-50; `README.md` and
+  `HANDOFF.md`
+- Verification: 190 unit and 389 integration tests, whitespace format, and
+  Markdown lint passed; opt-out and administrator pages checked in Chrome
+- Follow-up: step 4 of H-3
+
 ## feature/plans: plans, payments, and limits
 
 - Written: 2026-11-28T22:50:09Z

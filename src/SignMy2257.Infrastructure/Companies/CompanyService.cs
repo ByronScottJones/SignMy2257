@@ -251,7 +251,7 @@ public sealed class CompanyService(
         outbox.Add("member-invitation", new EmailMessage(
             email,
             "You are invited to a company on SignMy2257",
-            $"You have been invited to join {company}.\n\nSign in or register with this email address, then open:\n{link}\n\nThe link expires in 14 days."));
+            $"You have been invited to join {company}.\n\nSign in or register with this email address, then open:\n{link}\n\nThe link expires in 14 days."), orgId);
         audit.Add(userId, "member.invited", nameof(OrgInvitation), invitation.Id);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

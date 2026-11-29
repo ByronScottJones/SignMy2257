@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure.Companies;
+using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Security;
 using SignMy2257.Infrastructure.Storage;
@@ -42,6 +43,7 @@ public sealed class DeletionService(
     EncryptedFileStore files,
     AuditLog audit,
     InvitationService invitations,
+    Outbox outbox,
     IOptions<SignMyOptions> options)
 {
     /// <summary>The deletion the user may make, or null.</summary>
@@ -151,10 +153,12 @@ public sealed class DeletionService(
         if (participationId is null)
         {
             // A warning still waiting to be sent would arrive after the production had gone.
-            db.Outbox.RemoveRange(await db.Outbox
-                .Where(m => m.SentUtc == null
-                    && db.DeletionWarnings.Any(w => w.ProductionId == productionId && w.MessageId == m.Id))
-                .ToListAsync(cancellationToken).ConfigureAwait(false));
+            foreach (var warning in await db.Outbox
+                .Where(m => db.DeletionWarnings.Any(w => w.ProductionId == productionId && w.MessageId == m.Id))
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
+            {
+                outbox.Withhold(warning);
+            }
             audit.Add(userId, "production.deleted", nameof(Production), productionId);
             db.Productions.Remove(await db.Productions.SingleAsync(p => p.Id == productionId, cancellationToken)
                 .ConfigureAwait(false));

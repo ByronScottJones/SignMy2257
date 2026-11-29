@@ -117,8 +117,11 @@ public sealed class RetentionService(
         // An update, or a changed retention period, cancels the warnings for the earlier date.
         var stale = warnings.Where(w => w.DueUtc != due).ToList();
         var unsent = stale.Select(w => w.MessageId).ToList();
-        db.Outbox.RemoveRange(await db.Outbox.Where(m => unsent.Contains(m.Id) && m.SentUtc == null)
-            .ToListAsync(cancellationToken).ConfigureAwait(false));
+        foreach (var message in await db.Outbox.Where(m => unsent.Contains(m.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
+        {
+            outbox.Withhold(message);
+        }
         db.DeletionWarnings.RemoveRange(stale);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
@@ -135,6 +138,9 @@ public sealed class RetentionService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var primary = owners.Where(o => o.Role == ProducerRole.Primary).Select(o => o.UserId).ToHashSet();
         var current = warnings.Except(stale).ToList();
+        var primaryOrgId = await db.ProductionProducers
+            .Where(p => p.ProductionId == productionId && p.Role == ProducerRole.Primary)
+            .Select(p => p.OrgId).SingleAsync(cancellationToken).ConfigureAwait(false);
 
         if (now >= due && current.Any(w => w.Kind == DeletionWarningKind.Final && primary.Contains(w.UserId)
             && w.AcceptedUtc <= now - Retention.FinalWarning))
@@ -170,7 +176,8 @@ public sealed class RetentionService(
                 db.DeletionWarnings.Add(warning);
             }
 
-            warning.MessageId = outbox.Add("deletion-warning", Message(owner.Email!, production, kind, due, now));
+            warning.MessageId = outbox.Add(
+                "deletion-warning", Message(owner.Email!, production, kind, due, now), primaryOrgId);
             warning.QueuedUtc = now;
             warning.FailedUtc = null;
             audit.Add(null, "deletion-warning.queued", nameof(Production), productionId);
