@@ -31,11 +31,7 @@ public sealed class Outbox(
             : null;
         if (MessagePolicy.CanOptOut(kind))
         {
-            var link = $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/opt-out/{suppressions.Token(message.To)}";
-            message = message with
-            {
-                Body = $"{message.Body}\n\nTo stop optional messages from SignMy2257 to this address, open:\n{link}",
-            };
+            message = message with { Body = WithOptOut(message.Body, message.To) };
         }
 
         var id = Guid.NewGuid();
@@ -51,6 +47,29 @@ public sealed class Outbox(
             NextAttemptUtc = now,
         });
         return id;
+    }
+
+    /// <summary>One email holding the items of several waiting messages to an address (REQ-MSG-12).</summary>
+    internal EmailMessage Combine(string address, IReadOnlyList<(string Kind, EmailMessage Message)> waiting)
+    {
+        var parts = waiting.Where(w => w.Kind != MessagePolicy.Completion).Select(w => w.Message.Item!).ToList();
+        var submitted = waiting.Count - parts.Count;
+        if (submitted > 0)
+        {
+            // A completion notice says only that a form was submitted (REQ-MSG-10).
+            parts.Add(submitted == 1
+                ? "A performer form was submitted."
+                : $"{submitted} performer forms were submitted.");
+        }
+
+        return new EmailMessage(
+            address, "Your daily SignMy2257 messages", WithOptOut(string.Join("\n\n", parts), address));
+    }
+
+    private string WithOptOut(string body, string address)
+    {
+        var link = $"{options.Value.PublicBaseUrl?.TrimEnd('/')}/opt-out/{suppressions.Token(address)}";
+        return $"{body}\n\nTo stop optional messages from SignMy2257 to this address, open:\n{link}";
     }
 
     /// <summary>Stops a message that has not finished from being sent. It stays in the log as withheld.</summary>
@@ -73,8 +92,8 @@ public sealed class Outbox(
 
 /// <summary>Sends due messages, retrying a failure up to five times with exponential backoff.</summary>
 public sealed class OutboxProcessor(
-    AppDbContext db, Outbox outbox, SuppressionService suppressions, IEmailSender sender, TimeProvider time,
-    ILogger<OutboxProcessor> logger)
+    AppDbContext db, Outbox outbox, SuppressionService suppressions, DigestService digests, IEmailSender sender,
+    TimeProvider time, ILogger<OutboxProcessor> logger)
 {
     public const int MaxRetries = 5;
 
@@ -89,8 +108,10 @@ public sealed class OutboxProcessor(
         var forgotten = now - MessagePolicy.RefusalKept;
         await db.EmailRefusals.Where(r => r.Utc <= forgotten).ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
+        await SendCombinedAsync(now, cancellationToken).ConfigureAwait(false);
         var due = await db.Outbox
-            .Where(m => m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null && m.NextAttemptUtc <= now)
+            .Where(m => m.DigestUserId == null && m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null
+                && m.NextAttemptUtc <= now)
             .OrderBy(m => m.NextAttemptUtc)
             .Take(20)
             .ToListAsync(cancellationToken)
@@ -98,26 +119,95 @@ public sealed class OutboxProcessor(
 
         foreach (var row in due)
         {
-            try
+            var message = outbox.Open(row);
+            if (!await AllowedAsync(row, message, cancellationToken).ConfigureAwait(false))
+            {
+                outbox.Withhold(row);
+            }
+            else if (message.Item is not null
+                && await digests.ForAddressAsync(message.To, cancellationToken).ConfigureAwait(false) is { } digest)
+            {
+                // Held for the recipient's combined email, where it is checked again.
+                row.DigestUserId = digest.UserId;
+                row.NextAttemptUtc = digest.NextUtc;
+            }
+            else
+            {
+                await SendAsync(message, [row], now, cancellationToken).ConfigureAwait(false);
+            }
+
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Sends each combined daily email that is due, with everything waiting for it.</summary>
+    private async Task SendCombinedAsync(DateTime now, CancellationToken cancellationToken)
+    {
+        var held = await db.Outbox
+            .Where(m => m.DigestUserId != null && m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null
+                && m.NextAttemptUtc <= now)
+            .OrderBy(m => m.CreatedUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var group in held.GroupBy(m => m.DigestUserId))
+        {
+            var waiting = new List<(OutboxMessage Row, EmailMessage Message)>();
+            foreach (var row in group)
             {
                 var message = outbox.Open(row);
-                // Checked at the time of sending, so a block also stops what is already waiting.
-                if (MessagePolicy.CanOptOut(row.Kind)
-                        && await suppressions.IsBlockedAsync(message.To, cancellationToken).ConfigureAwait(false)
-                    || !await StillAppliesAsync(row, cancellationToken).ConfigureAwait(false))
+                if (!await AllowedAsync(row, message, cancellationToken).ConfigureAwait(false))
                 {
                     outbox.Withhold(row);
                 }
+                else if ((await digests.ForAddressAsync(message.To, cancellationToken).ConfigureAwait(false))?.UserId
+                    != row.DigestUserId)
+                {
+                    // The account is gone or the address is no longer its own, so the message goes by itself.
+                    row.DigestUserId = null;
+                }
                 else
                 {
-                    await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
-                    row.SentUtc = time.GetUtcNow().UtcDateTime;
-                    row.PayloadProtected = null;
+                    waiting.Add((row, message));
                 }
             }
-            catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or ParseException
-                or AuthenticationException or CommandException or ProtocolException
-                or ServiceNotConnectedException or ServiceNotAuthenticatedException or SslHandshakeException)
+
+            if (waiting.Count > 0)
+            {
+                await SendAsync(
+                    outbox.Combine(waiting[0].Message.To, waiting.Select(w => (w.Row.Kind, w.Message)).ToList()),
+                    waiting.Select(w => w.Row).ToList(), now, cancellationToken).ConfigureAwait(false);
+            }
+
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // Checked at the time of sending, so a block also stops what is already waiting.
+    private async Task<bool> AllowedAsync(OutboxMessage row, EmailMessage message, CancellationToken cancellationToken) =>
+        !(MessagePolicy.CanOptOut(row.Kind)
+            && await suppressions.IsBlockedAsync(message.To, cancellationToken).ConfigureAwait(false))
+        && await StillAppliesAsync(row, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Sends one email and records the outcome on every queued message it carries.</summary>
+    private async Task SendAsync(
+        EmailMessage message, IReadOnlyList<OutboxMessage> rows, DateTime now, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await sender.SendAsync(message, cancellationToken).ConfigureAwait(false);
+            var sent = time.GetUtcNow().UtcDateTime;
+            foreach (var row in rows)
+            {
+                row.SentUtc = sent;
+                row.PayloadProtected = null;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or TimeoutException or ParseException
+            or AuthenticationException or CommandException or ProtocolException
+            or ServiceNotConnectedException or ServiceNotAuthenticatedException or SslHandshakeException)
+        {
+            foreach (var row in rows)
             {
                 row.Attempts++;
                 if (row.Attempts > MaxRetries)
@@ -133,8 +223,6 @@ public sealed class OutboxProcessor(
                 // The exception text can contain addresses, so only its type is logged (REQ-SEC-5).
                 logger.LogWarning("Email {MessageId} attempt {Attempt} failed: {Error}", row.Id, row.Attempts, ex.GetType().Name);
             }
-
-            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

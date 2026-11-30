@@ -10,6 +10,11 @@ public sealed class AppUser : IdentityUser<Guid>
 
     /// <summary>Performer invitations and reminders accepted in 24 hours; none chosen means the default.</summary>
     public int? PerformerEmailsPerDay { get; set; }
+
+    /// <summary>Minutes after local midnight of the combined daily email; none means separate emails.</summary>
+    public int? DigestMinutes { get; set; }
+
+    public string? DigestTimeZone { get; set; }
 }
 
 /// <summary>An email refused by the recipient's daily limit, kept for administrators for 30 days.</summary>
@@ -365,6 +370,9 @@ public sealed class OutboxMessage
 
     /// <summary>A keyed hash of the recipient of an invitation or reminder, cleared after 24 hours.</summary>
     public string? RecipientHash { get; set; }
+
+    /// <summary>The account whose combined daily email the message is waiting for.</summary>
+    public Guid? DigestUserId { get; set; }
 
     /// <summary>The encrypted recipient, subject, and body; cleared once delivery ends.</summary>
     public string? PayloadProtected { get; set; }

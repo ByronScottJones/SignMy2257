@@ -176,6 +176,12 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("DigestMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DigestTimeZone")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
@@ -622,6 +628,9 @@ namespace SignMy2257.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DigestUserId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("FailedUtc")

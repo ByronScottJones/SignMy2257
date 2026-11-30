@@ -10,8 +10,8 @@ Under development; do not use it with real data. Accounts, passkeys, producer
 companies, productions, performer invitations and accounts, photo adjustment,
 signing, PDF records with a QR code, review and resubmission, encrypted storage,
 retention and deletion, company closing, plan limits, recorded payments, and
-administration, message opt-out, emailed invitations, reminders, and completion
-notices, and co-producers exist.
+administration, message opt-out, emailed invitations, reminders, and
+completion notices, combined daily email, and co-producers exist.
 
 ## Run for development
 

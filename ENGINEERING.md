@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T15:18:03Z
+- Last reviewed against the code: 2026-11-30T15:22:50Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -269,7 +269,7 @@ days; there is no producer branding.
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
 | `/me` | The signed-in account's own records |
-| `/profile`, `/profile/saved`, `/profile/email`, `/profile/security` | The signed-in account's contact details, saved photos and details, daily email limit, and security settings; `/account/security` redirects to the last |
+| `/profile`, `/profile/saved`, `/profile/email`, `/profile/security` | The signed-in account's contact details, saved photos and details, email delivery and daily limit, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}`. `producers` lists the companies; its changes are for the primary's owners, and leaving for a co-producer's owners |
@@ -343,12 +343,12 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 
 | Entity | Contents |
 | --- | --- |
-| `User`, `Passkey` | Sign-in identity, and the chosen daily limit of performer emails |
+| `User`, `Passkey` | Sign-in identity, the chosen daily limit of performer emails, and the time and zone of a combined email |
 | `SavedImage` | Account, kind (one of each), file, size, SHA-256, dimensions, upload time |
 | `ProducerOrg` | Company and custodian details, suspension time and encrypted reason |
 | `OrgMember` | User, company, role |
 | `OrgInvitation` | Company, invited address, role, token hash, expiry |
-| `OutboxMessage` | Encrypted queued email, cleared when delivery ends; also the message log: company, kind, times, attempts, and whether it was sent, failed, or withheld. For 24 hours, a keyed hash of an invitation's recipient |
+| `OutboxMessage` | Encrypted queued email, cleared when delivery ends; also the message log: company, kind, times, attempts, and whether it was sent, failed, or withheld. For 24 hours, a keyed hash of an invitation's recipient; the account whose combined email it waits for |
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
@@ -498,6 +498,33 @@ address without containing it and cannot be made without the key. Opening the
 link changes nothing; its button blocks the address. The confirmation carries no
 antiforgery token, because the link itself is the proof, and is rate limited. An
 administrator removes a block by entering the address, which is audited.
+
+### Combined daily email
+
+On `/profile/email` the person chooses `Separate emails`, the default, or `One
+combined email a day` with a time as `HH:mm`, 09:00 until chosen, and a time
+zone, UTC until chosen.
+
+1. A performer invitation, reminder, or completion notice to the confirmed
+   address of an account that chose combined email is held until the next time
+   the clock in that zone shows the chosen time. A time that clocks skip falls
+   an hour later; a repeated time counts the first time only.
+2. Everything held for the account then goes as one email, subject `Your daily
+   SignMy2257 messages`, even if it holds one item. For each invitation or
+   reminder it holds the company name, the link, and its expiry. Completion
+   notices become one line: `A performer form was submitted.` or `{n} performer
+   forms were submitted.` One opt-out link ends it.
+3. Each item is checked again when sent: a blocked address, a replaced, used,
+   revoked, or archived link, or a suspended or closing company leaves it out.
+   An email with no item left is not sent.
+4. A failed send is retried as in Messages and opting out. Each item is marked
+   sent, failed, or withheld, and counts against limits when it is queued, so
+   the combined email adds nothing.
+5. Saving a different choice releases what is waiting, which is then held for
+   the new time or sent at once. An item whose account was deleted or changed
+   its address is sent by itself.
+
+The producer sees an item as waiting to be sent until the combined email goes.
 
 ### Emailed invitations, reminders, and notices
 
@@ -1016,3 +1043,5 @@ be used.
 | D-63 | A suspended or closing company cannot accept, and removal works while archived or suspended | Suspension stops taking on work; removal only takes access away | Blocking removal | An archived production's retention restarts on removal |
 | D-64 | Co-producer changes do not mark records as changed | Signing covers co-producers added later | Flagging every record | A renamed co-producer is not flagged |
 | D-65 | CI runs only when started by hand | Owner decision | Running on every push to `main` and pull request | A change can be merged without being tested in CI |
+| D-66 | An item is held when it is first due to be sent, not when queued | A choice made meanwhile applies, and checks run at the time of sending | Deciding when queued | A message waits up to about a day |
+| D-67 | Completion notices in a combined email are counted in one line | They say only that forms were submitted | One line each; naming companies | The member cannot tell which production |

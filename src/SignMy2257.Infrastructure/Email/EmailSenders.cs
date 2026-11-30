@@ -6,7 +6,8 @@ using SignMy2257.Infrastructure.Storage;
 
 namespace SignMy2257.Infrastructure.Email;
 
-public sealed record EmailMessage(string To, string Subject, string Body);
+/// <param name="Item">What a combined daily email holds for this message, if it can be combined.</param>
+public sealed record EmailMessage(string To, string Subject, string Body, string? Item = null);
 
 /// <summary>The provider seam: replace this to send through something other than SMTP.</summary>
 public interface IEmailSender
