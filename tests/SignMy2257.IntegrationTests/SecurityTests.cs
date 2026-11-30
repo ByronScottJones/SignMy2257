@@ -153,6 +153,7 @@ public sealed class SecurityTests
         var bytes = await File.ReadAllBytesAsync(store.PathFor(id));
         Encoding.Latin1.GetString(bytes).Should().NotContain("synthetic");
         var other = Guid.NewGuid();
+        // A stored file is always inside a folder.
         Directory.CreateDirectory(Path.GetDirectoryName(store.PathFor(other))!);
         File.Copy(store.PathFor(id), store.PathFor(other));
         await store.Invoking(s => s.ReadAsync(other, default))

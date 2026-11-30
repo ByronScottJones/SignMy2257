@@ -19,13 +19,12 @@ else
 
 @code {
     [SupplyParameterFromForm(FormName = "resend")] private FormInput? Input { get; set; }
+    private FormInput Entered => Input ??= new();
     private bool done;
-
-    protected override void OnInitialized() => Input ??= new();
 
     private async Task SubmitAsync()
     {
-        if (await Users.FindByEmailAsync(Input!.Email?.Trim() ?? "") is { EmailConfirmed: false } user)
+        if (await Users.FindByEmailAsync(Entered.Email?.Trim() ?? "") is { EmailConfirmed: false } user)
         {
             await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));
         }

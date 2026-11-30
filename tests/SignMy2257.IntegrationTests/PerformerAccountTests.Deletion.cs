@@ -53,7 +53,7 @@ public sealed partial class PerformerAccountTests
 
         page.Should().Contain("cannot").And.Contain("Delete my account permanently").And.NotContain("only owner of");
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().Contain("account/deleted");
+        response.Location().OriginalString.Should().Contain("account/deleted");
         (await DatabaseAsync(async db => new[]
         {
             await db.Users.CountAsync(u => u.Id == userId), await db.SavedImages.CountAsync(),

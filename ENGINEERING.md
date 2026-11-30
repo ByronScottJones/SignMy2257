@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T15:22:50Z
+- Last reviewed against the code: 2026-11-30T17:09:35Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -124,6 +124,7 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-IMG-7 | A submission's separate image and signature files MUST be deleted a configured number of days after it is submitted, 30 by default. The PDF, which embeds them, is kept. Saved images are not affected. |
 | REQ-IMG-8 | The performer MUST see a preview of each upload and be able to change brightness and contrast (each -50 to 50 percent), zoom the editing view, crop to a rectangle, and crop by placing four corners, which straightens the area they enclose. The corners are clockwise from the intended top left, so they can also turn a sideways image upright. The longer side of a crop MUST be at least 600 pixels. Each change starts from the processed upload and can be undone. |
 | REQ-IMG-9 | Before submission an image MUST be shown to and changed by only the browser that uploaded it, identified by a cookie holding a random key whose hash is stored. A submission uses only images uploaded by the submitting browser. |
+| REQ-IMG-10 | The photo page MUST say what its upload button does. Using it with no file chosen after a successful upload MUST say that the upload succeeded and offer to return to the list of photos, keeping the saved photo. The performer MUST be told before, or when, unsaved adjustments are discarded. |
 
 ### PDF
 
@@ -271,6 +272,7 @@ days; there is no producer branding.
 | `/me` | The signed-in account's own records |
 | `/profile`, `/profile/saved`, `/profile/email`, `/profile/security` | The signed-in account's contact details, saved photos and details, email delivery and daily limit, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
+| `/companies`, `/companies/new` | Signed in: the user's own companies, and creating one |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
 | `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}`. `producers` lists the companies; its changes are for the primary's owners, and leaving for a co-producer's owners |
 | `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits; `/admin/opt-outs` removes a message block; `/admin/email-limits` lists emails refused by a daily limit. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
@@ -836,7 +838,9 @@ services directly. The signature area is a small script on a drawing canvas.
 | `src/SignMy2257.Core/` | Domain types, validation, authorization rules, plan limits |
 | `src/SignMy2257.Infrastructure/` | Database, encrypted files, images, PDF, email, backups |
 | `tests/SignMy2257.UnitTests/` | Rules without external resources |
-| `tests/SignMy2257.IntegrationTests/` | HTTP, database, files, and email |
+| `tests/SignMy2257.IntegrationTests/` | HTTP, database, files, email, and checks of the documents |
+| `tests/scripts/` | The browser scripts, in a simulated page |
+| `tools/` | Commands for maintaining the project |
 
 Data flow: browser, HTTPS reverse proxy, web application, authorization, service,
 database and encrypted files. Email is queued in the database and sent by a
@@ -922,6 +926,8 @@ recorded here in the same change.
 | xunit, FluentAssertions | 2.9.3, 7.2.0 | Tests; FluentAssertions 7 keeps the Apache 2.0 license |
 | Microsoft.NET.Test.Sdk, xunit.runner.visualstudio, Microsoft.AspNetCore.Mvc.Testing | 17.14.1, 3.1.4, 10.0.15 | Test running and the in-memory web host |
 | markdownlint-cli2 | 0.24.0 | Markdown lint |
+| Node.js | 24 in CI | Runs the browser script checks only; the application does not use it |
+| Prettier, ESLint, @eslint/js, globals, Vitest, jsdom | 3.10.1, 10.15.0, 10.0.1, 17.14.0, 5.1.0, 31.0.1 | Format, lint, and test the browser scripts |
 | Caddy | 2.10 | HTTPS reverse proxy |
 
 HEIC decoding on both container architectures MUST be proven by a test before
@@ -935,6 +941,11 @@ dotnet build -c Release
 dotnet test -c Release
 dotnet format SignMy2257.slnx --verify-no-changes \
   --exclude src/SignMy2257.Infrastructure/Persistence/Migrations
+npm ci
+npm run format:check
+npm run lint
+npm test
+npm audit --audit-level=high
 npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md \
   AGENTS.md CHANGELOG.md "agents/*.md"
 ```
@@ -946,11 +957,23 @@ excluding data, logs, keys, and local settings, and is deployed behind a reverse
 proxy such as Caddy that provides HTTPS. Compose mounts the data directory and
 supplies the key and SMTP password as secrets.
 
-CI runs build, tests, formatting, Markdown lint, a dependency vulnerability
-check that fails on high severity, and an image build for both architectures. It
+CI runs build, tests, formatting, Markdown lint, the script format check, lint,
+and tests, dependency vulnerability checks that fail on high severity, and an
+image build for both architectures. It
 runs only when started by hand, so start it for a branch before merging:
 `gh workflow run CI --ref <branch>`. Deployment is manual. Warnings are treated
 as errors.
+
+Tests read this file and fail when its versions, build commands, default limits,
+configuration, web routes, quoted messages, or worked examples drift from the
+code. They also fail when `CHANGELOG.md` or `HANDOFF.md` holds a pull request
+number, commit id, or merge state. `tools/changelog-status.sh` prints those
+facts for each changelog entry from git. Another test fails when C# or Razor
+code uses the null-forgiving operator without a comment on its line or the line
+above.
+
+`npm run changelog:status` runs the same command. Node.js 22.13 or later is
+needed for the script checks only.
 
 ## 11. Verification plan
 
@@ -960,7 +983,7 @@ as errors.
 | REQ-ORG-*, REQ-PROD-*, REQ-SEC-1 | Matrix of every route and role, including cross-company attempts |
 | REQ-PERF-*, REQ-SIG-* | Token reuse, expiry, concurrency, isolation, blank and undersized signatures, and touch input on phones |
 | REQ-IMG-* | Boundary sizes, wrong content with an image extension, orientation, metadata removal, HEIC |
-| REQ-IMG-10 | The photo page MUST say what its upload button does. Using it with no file chosen after a successful upload MUST say that the upload succeeded and offer to return to the list of photos, keeping the saved photo. The performer MUST be told before, or when, unsaved adjustments are discarded. |
+| REQ-IMG-10 | The photo page with its upload button, checked by tests and in a browser |
 | REQ-PDF-* | Extract text and images from a generated PDF; verify name, hash, and QR code modules; request the record page with and without access |
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
@@ -1045,3 +1068,6 @@ be used.
 | D-65 | CI runs only when started by hand | Owner decision | Running on every push to `main` and pull request | A change can be merged without being tested in CI |
 | D-66 | An item is held when it is first due to be sent, not when queued | A choice made meanwhile applies, and checks run at the time of sending | Deciding when queued | A message waits up to about a day |
 | D-67 | Completion notices in a combined email are counted in one line | They say only that forms were submitted | One line each; naming companies | The member cannot tell which production |
+| D-68 | Browser scripts are checked with Node.js tools, and tested in jsdom | The project guidance names Prettier, ESLint, and Vitest | No checks; a real browser in CI | Layout, touch, and canvas drawing are not tested automatically |
+| D-69 | Document checks are integration tests that read the files | They run with the other tests, with no extra tool | A separate script | Quoted messages are matched by their fixed parts only |
+| D-70 | Repeated null-forgiving operators are replaced by shared helpers, and each remaining one is commented and checked by a test | The project's .NET rule, with the owner's choice of method | Comments alone; relaxing the rule | The check reads text, so an exclamation in a string can need a comment |

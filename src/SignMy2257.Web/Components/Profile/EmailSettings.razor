@@ -1,5 +1,6 @@
 @page "/profile/email"
 @attribute [Authorize]
+@inherits RequestPage
 @inject EmailLimitService Limits
 @inject DigestService Digests
 @inject NavigationManager Navigation
@@ -21,7 +22,7 @@
     </p>
     <label for="Delivery-Mode">Performer emails</label>
     <select id="Delivery-Mode" name="Delivery.Mode">
-        <option value="@Separate" selected="@(!delivery!.Combined)">Separate emails</option>
+        <option value="@Separate" selected="@(!delivery.Combined)">Separate emails</option>
         <option value="@Combined" selected="@delivery.Combined">One combined email a day</option>
     </select>
     <Field Name="Time" Prefix="Delivery" Type="time" Label="Time of the combined email" Value="@delivery.Time" MaxLength="5" Required="false" Errors="errors" />
@@ -46,20 +47,16 @@
 </form>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Saved { get; set; }
     [SupplyParameterFromForm(FormName = "email-limit", Name = "Email")] private LimitInput? Input { get; set; }
     [SupplyParameterFromForm(FormName = "email-delivery", Name = "Delivery")] private DeliveryInput? Delivery { get; set; }
 
     private const string Separate = "separate";
     private const string Combined = "combined";
-    private DigestSetting? delivery;
+    private DigestSetting delivery = new(false, DigestService.DefaultTime, DigestService.DefaultZone);
 
     private IReadOnlyList<ValidationError> errors = [];
     private string? value;
-
-    private Guid UserId => PerformerEndpoints.AccountId(HttpContext.User)
-        ?? throw new InvalidOperationException("The page requires a signed-in account.");
 
     protected override async Task OnInitializedAsync()
     {

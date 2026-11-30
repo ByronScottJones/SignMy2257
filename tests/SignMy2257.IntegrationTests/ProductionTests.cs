@@ -28,7 +28,7 @@ public sealed class ProductionTests : IDisposable
         var company = await owner.CreateCompanyAsync();
         var response = await owner.SubmitAsync($"/companies/{company}/productions/new", "production", Fields());
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        return (owner, company, response.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1]);
+        return (owner, company, response.Location().OriginalString.Split('?')[0].Split('/')[^1]);
     }
 
     private static async Task<string> HtmlAsync(Browser browser, string path) =>

@@ -19,7 +19,9 @@ document.addEventListener("click", async (event) => {
         }
         const options = await response.json();
         const credential = create
-            ? await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) })
+            ? await navigator.credentials.create({
+                  publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+              })
             : await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options) });
         form.querySelector("input[data-passkey-credential]").value = JSON.stringify(credential);
         form.requestSubmit();

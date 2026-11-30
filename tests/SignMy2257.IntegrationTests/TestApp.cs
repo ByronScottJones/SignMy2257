@@ -276,7 +276,7 @@ public sealed partial class Browser(HttpClient client)
     {
         var response = await SubmitAsync("/companies/new", "company", CompanyFields(name));
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        return response.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1];
+        return response.Location().OriginalString.Split('?')[0].Split('/')[^1];
     }
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]

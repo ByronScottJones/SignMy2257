@@ -1,8 +1,8 @@
 @page "/companies/{CompanyId:guid}/productions"
 @attribute [Authorize]
+@inherits RequestPage
 @inject ProductionService Productions
 @inject CompanyService Companies
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Productions</PageTitle>
@@ -63,14 +63,13 @@
     [Parameter] public Guid CompanyId { get; set; }
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     [SupplyParameterFromQuery] private bool? Left { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<ProductionSummary>? productions;
     private bool closing;
     private bool suspended;
 
     protected override async Task OnInitializedAsync()
     {
-        var userId = Guid.Parse(Users.GetUserId(HttpContext.User)!);
+        var userId = UserId;
         var company = await Companies.GetAsync(userId, CompanyId, HttpContext.RequestAborted);
         closing = company is { Closing: true };
         suspended = company is { Suspended: true };

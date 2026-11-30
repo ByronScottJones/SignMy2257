@@ -8,7 +8,7 @@
 <Errors Items="errors" />
 <form method="post" @formname="login" @onsubmit="PasswordAsync">
     <AntiforgeryToken />
-    <Field Name="Email" Label="Email address" Type="email" Value="@Input!.Email" Autocomplete="username" />
+    <Field Name="Email" Label="Email address" Type="email" Value="@Entered.Email" Autocomplete="username" />
     <Field Name="Password" Label="Password" Type="password" Autocomplete="current-password" MaxLength="128" />
     <button type="submit">Sign in</button>
 </form>
@@ -25,15 +25,14 @@
 
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
     [SupplyParameterFromForm(FormName = "login")] private FormInput? Input { get; set; }
+    private FormInput Entered => Input ??= new();
     [SupplyParameterFromForm(FormName = "passkey-login", Name = "Passkey")] private PasskeyInput? Passkey { get; set; }
     private List<ValidationError> errors = [];
-
-    protected override void OnInitialized() => Input ??= new();
 
     private async Task PasswordAsync()
     {
         var result = await SignIn.PasswordSignInAsync(
-            Input!.Email?.Trim() ?? "", Input.Password ?? "", isPersistent: false, lockoutOnFailure: true);
+            Entered.Email?.Trim() ?? "", Entered.Password ?? "", isPersistent: false, lockoutOnFailure: true);
         if (result.RequiresTwoFactor)
         {
             Navigation.NavigateTo($"/account/login-2fa?returnUrl={Uri.EscapeDataString(Destination)}");

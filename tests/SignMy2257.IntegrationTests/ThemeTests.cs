@@ -29,7 +29,7 @@ public sealed partial class ThemeTests : IDisposable
         var chosen = await ChooseAsync(browser, "dark", "/account/login");
 
         chosen.StatusCode.Should().Be(HttpStatusCode.Found);
-        chosen.Headers.Location!.OriginalString.Should().Be("/account/login");
+        chosen.Location().OriginalString.Should().Be("/account/login");
         (await HtmlAsync(browser, "/")).Should().Contain("data-theme=\"dark\"");
 
         await ChooseAsync(browser, "system", "/");
@@ -45,7 +45,7 @@ public sealed partial class ThemeTests : IDisposable
     {
         var response = await ChooseAsync(_app.NewBrowser(), "light", address);
 
-        response.Headers.Location!.OriginalString.Should().Be("/");
+        response.Location().OriginalString.Should().Be("/");
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed partial class ThemeTests : IDisposable
         var response = await _app.NewBrowser().GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType!.MediaType.Should().Be(type);
+        response.MediaType().Should().Be(type);
     }
 
     // WCAG 2.2 AA: 4.5 to 1 for text, 3 to 1 for control borders and focus outlines.

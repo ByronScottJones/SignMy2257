@@ -1,5 +1,6 @@
 @page "/profile"
 @attribute [Authorize]
+@inherits RequestPage
 @inject ProfileService Profiles
 @inject NavigationManager Navigation
 
@@ -116,7 +117,6 @@
         (ContactKind.SocialLink, "Social media links", "Add a social media link", "Edit social media link"),
     ];
 
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "edit")] private Guid? Edit { get; set; }
     [SupplyParameterFromQuery(Name = "delete")] private Guid? Delete { get; set; }
     [SupplyParameterFromQuery(Name = "done")] private string? Done { get; set; }

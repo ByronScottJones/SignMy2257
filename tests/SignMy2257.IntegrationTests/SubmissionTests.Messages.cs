@@ -83,12 +83,12 @@ public sealed partial class SubmissionTests
 
         var confirmed = await ConfirmOptOutAsync(visitor, path);
         var again = await ConfirmOptOutAsync(visitor, path);
-        var done = await visitor.GetAsync(confirmed.Headers.Location!.OriginalString);
+        var done = await visitor.GetAsync(confirmed.Location().OriginalString);
         await SuspendAgainAsync(admin, company);
 
-        confirmed.Headers.Location!.OriginalString.Should().Be("/opt-out/done");
+        confirmed.Location().OriginalString.Should().Be("/opt-out/done");
         confirmed.Headers.Contains("Set-Cookie").Should().BeFalse();
-        again.Headers.Location!.OriginalString.Should().Be("/opt-out/done");
+        again.Location().OriginalString.Should().Be("/opt-out/done");
         (await done.Content.ReadAsStringAsync()).Should().Contain("no more optional messages");
         var blocked = await DatabaseAsync(db => db.Suppressions.AsNoTracking().ToListAsync());
         blocked.Should().ContainSingle().Which.AddressHash.Should().MatchRegex("^[0-9a-f]{64}$");
@@ -124,7 +124,7 @@ public sealed partial class SubmissionTests
         var visitor = _app.NewBrowser();
 
         var confirmed = await ConfirmOptOutAsync(visitor, altered);
-        var page = await visitor.GetAsync(confirmed.Headers.Location!.OriginalString);
+        var page = await visitor.GetAsync(confirmed.Location().OriginalString);
 
         (await page.Content.ReadAsStringAsync()).Should().Contain("This link is not valid");
         (await DatabaseAsync(db => db.Suppressions.CountAsync())).Should().Be(0);

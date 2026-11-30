@@ -65,6 +65,7 @@ public sealed class UploadService(
         var outcome = await ImageProcessor.ProcessAsync(upload, cancellationToken).ConfigureAwait(false);
         if (outcome.Image is not { } image)
         {
+            // There is a problem whenever there is no image.
             return Result.Invalid(kind.ToString(), outcome.Problem!);
         }
 
@@ -168,6 +169,7 @@ public sealed class UploadService(
         var outcome = await ImageProcessor.EditAsync(source, edit, cancellationToken).ConfigureAwait(false);
         if (outcome.Image is not { } image)
         {
+            // There is a problem whenever there is no image.
             return Result.Invalid(nameof(ImageEdit.Corners), outcome.Problem!);
         }
 

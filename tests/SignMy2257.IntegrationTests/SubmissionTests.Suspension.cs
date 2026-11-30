@@ -126,7 +126,7 @@ public sealed partial class SubmissionTests
 
         foreach (var path in new[] { "/admin/companies", $"/admin/companies/{company}" })
         {
-            (await setup.Owner.GetAsync(path)).Headers.Location!.OriginalString.Should().Contain("/account/denied");
+            (await setup.Owner.GetAsync(path)).Location().OriginalString.Should().Contain("/account/denied");
         }
     }
 
@@ -214,6 +214,7 @@ public sealed partial class SubmissionTests
 
         var link = await HtmlAsync(_app.NewBrowser(), pending);
 
+        // Decoding text returns text.
         refusals.Select(WebUtility.HtmlDecode).Should().OnlyContain(html => html!.Contains(Refused));
         link.Should().Contain("This invitation link is not valid");
         (await DatabaseAsync(async db => new[]

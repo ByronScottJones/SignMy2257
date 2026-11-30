@@ -1,5 +1,6 @@
 @page "/admin/productions"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject DeletionService Deletions
 
 <PageTitle>All productions</PageTitle>
@@ -54,7 +55,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     [SupplyParameterFromQuery(Name = "p")] private int? Number { get; set; }
     private Paged<AdminProduction> found = Paging.Of<AdminProduction>([], 1);

@@ -145,11 +145,11 @@ public sealed class AccountTests : IDisposable
     {
         var other = _app.NewBrowser();
         await other.SignUpAsync(_app, "someone@example.com");
-        (await other.GetAsync("/admin")).Headers.Location!.OriginalString.Should().Contain("/account/denied");
+        (await other.GetAsync("/admin")).Location().OriginalString.Should().Contain("/account/denied");
 
         var admin = _app.NewBrowser();
         await admin.SignUpAsync(_app, TestApp.AdminEmail);
-        (await admin.GetAsync("/admin")).Headers.Location!.OriginalString.Should().Contain("/account/denied");
+        (await admin.GetAsync("/admin")).Location().OriginalString.Should().Contain("/account/denied");
 
         var security = await (await admin.GetAsync("/profile/security")).Content.ReadAsStringAsync();
         var key = Regex.Match(security, "id=\"authenticator-key\">([A-Z2-7]+)<").Groups[1].Value;
@@ -157,7 +157,7 @@ public sealed class AccountTests : IDisposable
 
         var signedIn = _app.NewBrowser();
         var password = await signedIn.LoginAsync(TestApp.AdminEmail);
-        password.Headers.Location!.OriginalString.Should().Contain("/account/login-2fa");
+        password.Location().OriginalString.Should().Contain("/account/login-2fa");
         (await signedIn.GetAsync("/admin")).StatusCode.Should().Be(HttpStatusCode.Found);
         await signedIn.SubmitAsync("/account/login-2fa", "second-factor", new() { ["Input.Code"] = Totp(key) });
 

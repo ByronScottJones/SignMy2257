@@ -46,6 +46,7 @@ public static class SignatureProcessor
 
             int width = (int)image.Width, height = (int)image.Height;
             using var pixels = image.GetPixels();
+            // An image that was read has pixels.
             var all = pixels.ToArray()!;
             var channels = (int)image.ChannelCount;
             var samples = new byte[width * height];

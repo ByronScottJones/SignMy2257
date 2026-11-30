@@ -1,7 +1,7 @@
+@inherits RequestPage
 @* The confirmation of a permanent deletion, shared by producer and administrator pages. *@
 @inject DeletionService Deletions
 @inject DeletionCodes Codes
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Delete</PageTitle>
@@ -45,6 +45,7 @@
         <Errors Items="errors" />
         <form method="post" @formname="delete" @onsubmit="DeleteAsync">
             <AntiforgeryToken />
+            @* Initialization sets the challenge whenever this form is shown. *@
             <p>To confirm, type or paste this code: <code id="deletion-code">@challenge!.Code</code></p>
             <input type="hidden" name="Confirm.Ticket" value="@challenge.Ticket" />
             <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" />
@@ -57,14 +58,12 @@
     [Parameter, EditorRequired] public Guid ProductionId { get; set; }
     [Parameter] public Guid? ParticipationId { get; set; }
     [Parameter] public bool Administrator { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "delete", Name = "Confirm")] private ConfirmInput? Confirm { get; set; }
 
     private DeletionTarget? target;
     private DeletionChallenge? challenge;
     private IReadOnlyList<ValidationError> errors = [];
 
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     private string Cancel => Administrator ? $"admin/productions/{ProductionId}"
         : ParticipationId is null ? $"productions/{ProductionId}"

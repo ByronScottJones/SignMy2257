@@ -24,7 +24,7 @@ else
     <Errors Items="errors" />
     <form method="post" @formname="register" @onsubmit="SubmitAsync">
         <AntiforgeryToken />
-        <Field Name="Email" Label="Email address" Type="email" Value="@Input!.Email" Autocomplete="username" Errors="errors" />
+        <Field Name="Email" Label="Email address" Type="email" Value="@Entered.Email" Autocomplete="username" Errors="errors" />
         <Field Name="Password" Label="Password (12 to 128 characters)" Type="password" Autocomplete="new-password" MaxLength="128" Errors="errors" />
         <button type="submit">Register</button>
     </form>
@@ -32,14 +32,13 @@ else
 
 @code {
     [SupplyParameterFromForm(FormName = "register")] private FormInput? Input { get; set; }
+    private FormInput Entered => Input ??= new();
     private List<ValidationError> errors = [];
     private bool done;
 
-    protected override void OnInitialized() => Input ??= new();
-
     private async Task SubmitAsync()
     {
-        var email = Input!.Email?.Trim() ?? "";
+        var email = Entered.Email?.Trim() ?? "";
         if (!new EmailAddressAttribute().IsValid(email) || email.Length > 254)
         {
             errors.Add(new("Email", "Enter a valid email address."));
@@ -50,11 +49,11 @@ else
         // The password is checked first so that the answer does not depend on whether the address exists.
         foreach (var validator in Users.PasswordValidators)
         {
-            var check = await validator.ValidateAsync(Users, user, Input.Password ?? "");
+            var check = await validator.ValidateAsync(Users, user, Entered.Password ?? "");
             errors.AddRange(check.Errors.Select(e => new ValidationError("Password", e.Description)));
         }
 
-        if ((Input.Password?.Length ?? 0) < AccountPolicy.MinPasswordLength && errors.Count == 0)
+        if ((Entered.Password?.Length ?? 0) < AccountPolicy.MinPasswordLength && errors.Count == 0)
         {
             errors.Add(new("Password", $"Passwords must be at least {AccountPolicy.MinPasswordLength} characters."));
         }
@@ -73,7 +72,8 @@ else
         {
             // With no way to deliver a confirmation link, the account starts confirmed.
             user.EmailConfirmed = !confirmByEmail;
-            var result = await Users.CreateAsync(user, Input.Password!);
+            // A missing password added an error, and errors returned above.
+            var result = await Users.CreateAsync(user, Entered.Password!);
             if (!result.Succeeded)
             {
                 errors.AddRange(result.Errors.Select(e => new ValidationError("Email", e.Description)));

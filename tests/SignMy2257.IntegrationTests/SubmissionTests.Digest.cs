@@ -50,7 +50,7 @@ public sealed partial class SubmissionTests
             ["Input.OriginalDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
             ["Input.Location"] = "Elsewhere",
         });
-        var production = created.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1];
+        var production = created.Location().OriginalString.Split('?')[0].Split('/')[^1];
         return setup with { Owner = owner, Production = production, Performers = $"/productions/{production}/performers" };
     }
 

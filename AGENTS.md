@@ -9,6 +9,8 @@ Read this file, then [ENGINEERING.md](ENGINEERING.md), then
 
 ```bash
 dotnet test SignMy2257.slnx
+npm ci && npm run format:check && npm run lint && npm test
+npm run changelog:status
 ```
 
 Create a migration with `dotnet ef migrations add <Name>`, using

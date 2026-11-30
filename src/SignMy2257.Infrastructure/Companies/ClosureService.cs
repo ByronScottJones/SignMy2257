@@ -300,6 +300,7 @@ public sealed class ClosureService(
             var script = await ReadScriptAsync(closure.OrgId, cancellationToken).ConfigureAwait(false);
             var name = script.Split('\n').FirstOrDefault(l => l.StartsWith("-- company: ", StringComparison.Ordinal));
             found.Add(new ClosedCompany(
+                // The query returns confirmed closures only.
                 closure.OrgId, name?["-- company: ".Length..] ?? "", closure.ConfirmedUtc!.Value, closure.ExpiresUtc));
         }
 

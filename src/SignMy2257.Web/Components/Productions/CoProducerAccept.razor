@@ -1,7 +1,7 @@
 @page "/co-producer/{Token}"
 @attribute [Authorize]
+@inherits RequestPage
 @inject CoProducerService CoProducers
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Co-producer invitation</PageTitle>
@@ -43,13 +43,10 @@ else
 
 @code {
     [Parameter] public string Token { get; set; } = "";
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "accept-co-producer", Name = "Accept")] private AcceptInput? Accept { get; set; }
 
     private CoProducerOffer? offer;
     private IReadOnlyList<ValidationError> errors = [];
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override async Task OnInitializedAsync() =>
         offer = await CoProducers.OfferAsync(UserId, Token, HttpContext.RequestAborted);

@@ -52,6 +52,7 @@ public sealed class Outbox(
     /// <summary>One email holding the items of several waiting messages to an address (REQ-MSG-12).</summary>
     internal EmailMessage Combine(string address, IReadOnlyList<(string Kind, EmailMessage Message)> waiting)
     {
+        // Only messages with an item are held for a combined email.
         var parts = waiting.Where(w => w.Kind != MessagePolicy.Completion).Select(w => w.Message.Item!).ToList();
         var submitted = waiting.Count - parts.Count;
         if (submitted > 0)

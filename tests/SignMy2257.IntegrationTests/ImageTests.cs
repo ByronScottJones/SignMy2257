@@ -80,6 +80,7 @@ public sealed class ImageTests
         var outcome = await ProcessAsync(TestImages.Create(1200, 800, format));
 
         outcome.Problem.Should().BeNull();
+        // An accepted upload has an image.
         new MagickImageInfo(outcome.Image!.Jpeg).Format.Should().Be(MagickFormat.Jpeg);
         (outcome.Image.Width, outcome.Image.Height).Should().Be((1200, 800));
     }
@@ -92,6 +93,7 @@ public sealed class ImageTests
         var outcome = await ProcessAsync(fixture);
 
         outcome.Problem.Should().BeNull();
+        // An accepted upload has an image.
         (outcome.Image!.Width, outcome.Image.Height).Should().Be((1600, 1000));
     }
 
@@ -130,6 +132,7 @@ public sealed class ImageTests
         var outcome = await ProcessAsync(TestImages.Create(8000, 6000, format));
 
         outcome.Problem.Should().BeNull();
+        // An accepted upload has an image.
         (outcome.Image!.Width, outcome.Image.Height).Should().Be((2400, 1800));
     }
 
@@ -156,6 +159,7 @@ public sealed class ImageTests
     {
         var outcome = await ProcessAsync(TestImages.Jpeg(4800, 3000));
 
+        // An accepted upload has an image.
         (outcome.Image!.Width, outcome.Image.Height).Should().Be((2400, 1500));
     }
 
@@ -174,6 +178,7 @@ public sealed class ImageTests
         var outcome = await ProcessAsync(source.ToByteArray());
 
         // Orientation 6 turns the picture a quarter turn.
+        // An accepted upload has an image.
         (outcome.Image!.Width, outcome.Image.Height).Should().Be((800, 1200));
         using var result = new MagickImage(outcome.Image.Jpeg);
         result.GetExifProfile().Should().BeNull();
@@ -185,6 +190,7 @@ public sealed class ImageTests
     {
         var outcome = await ImageProcessor.EditAsync(source, edit, CancellationToken.None);
         outcome.Problem.Should().BeNull();
+        // An accepted upload has an image.
         return new MagickImage(outcome.Image!.Jpeg);
     }
 

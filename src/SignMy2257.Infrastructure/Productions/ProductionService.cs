@@ -223,6 +223,7 @@ public sealed class ProductionService(
     {
         production.Title = details.Title;
         production.Identifier = details.Identifier;
+        // Validation has already required the date.
         production.OriginalDate = details.OriginalDate!.Value;
         production.LocationProtected = cipher.Protect(details.Location, LocationContext(production.Id));
         production.LastUpdateUtc = now;

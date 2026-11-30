@@ -27,7 +27,7 @@ public sealed partial class InvitationTests : IDisposable
             ["Input.OriginalDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
             ["Input.Location"] = "Springfield",
         });
-        var production = created.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1];
+        var production = created.Location().OriginalString.Split('?')[0].Split('/')[^1];
         var page = $"/productions/{production}/performers";
         var response = await owner.SubmitAsync(page, "invite-performer", new() { ["Invite.Label"] = Label });
         return new(owner, company, production, page, LinkIn(await response.Content.ReadAsStringAsync()));
@@ -171,7 +171,7 @@ public sealed partial class InvitationTests : IDisposable
             ["Input.OriginalDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
             ["Input.Location"] = "Elsewhere",
         });
-        var own = created.Headers.Location!.OriginalString.Split('?')[0];
+        var own = created.Location().OriginalString.Split('?')[0];
 
         (await outsider.GetAsync(setup.Page)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _app.NewBrowser().GetAsync(setup.Page)).StatusCode.Should().Be(HttpStatusCode.Found);

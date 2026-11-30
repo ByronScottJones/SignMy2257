@@ -1,5 +1,6 @@
 @page "/admin"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject EmailLimitService EmailLimits
 
 <PageTitle>Administration</PageTitle>
@@ -22,7 +23,6 @@
 <p><a href="admin/warnings">Undelivered deletion warnings</a></p>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private int refused;
 
     protected override async Task OnInitializedAsync() =>

@@ -1,5 +1,6 @@
 @page "/me"
 @attribute [Authorize]
+@inherits RequestPage
 @inject PerformerAccountService Accounts
 
 <PageTitle>My records</PageTitle>
@@ -35,8 +36,6 @@
 </section>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
-
     private IReadOnlyList<OwnRecord> records = [];
 
     protected override async Task OnInitializedAsync() =>

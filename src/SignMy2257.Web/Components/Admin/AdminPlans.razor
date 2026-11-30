@@ -1,7 +1,7 @@
 @page "/admin/plans"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject PlanService PlanLimits
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Plan limits</PageTitle>
@@ -29,7 +29,6 @@
 </form>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Saved { get; set; }
     [SupplyParameterFromForm(FormName = "plan-limits", Name = "Limits")] private Dictionary<string, string?>? Limits { get; set; }
 
@@ -48,7 +47,7 @@
                        select (tier, kind))
             .ToDictionary(k => k, k => Limits?.GetValueOrDefault($"{k.tier}_{k.kind}"));
         var result = await PlanLimits.SetTierLimitsAsync(
-            Guid.Parse(Users.GetUserId(HttpContext.User)!), entered, HttpContext.RequestAborted);
+            UserId, entered, HttpContext.RequestAborted);
         if (result.Outcome == Outcome.Ok)
         {
             Navigation.NavigateTo("/admin/plans?saved=true");

@@ -1,8 +1,8 @@
 @page "/companies/{CompanyId:guid}/close"
 @attribute [Authorize]
+@inherits RequestPage
 @inject ClosureService Closures
 @inject DeletionCodes Codes
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 @inject TimeProvider Time
 
@@ -63,6 +63,7 @@
                 </p>
                 <form method="post" @formname="confirm-closure" @onsubmit="ConfirmAsync">
                     <AntiforgeryToken />
+                    @* Initialization sets the challenge whenever this form is shown. *@
                     <p>To confirm, type or paste this code: <code id="deletion-code">@challenge!.Code</code></p>
                     <input type="hidden" name="Confirm.Ticket" value="@challenge.Ticket" />
                     <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" />
@@ -79,15 +80,12 @@
 
 @code {
     [Parameter] public Guid CompanyId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "confirm-closure", Name = "Confirm")] private ConfirmInput? Confirm { get; set; }
 
     private ClosureStatus? status;
     private DeletionChallenge? challenge;
     private DateTime filesUntil;
     private IReadOnlyList<ValidationError> errors = [];
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override async Task OnInitializedAsync()
     {

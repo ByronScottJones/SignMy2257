@@ -37,6 +37,7 @@
 </section>
 
 @code {
+    // The framework sets it, and callers must supply it.
     [Parameter, EditorRequired] public OpenInvitation Invitation { get; set; } = default!;
 
     private static string Format(Address a) =>

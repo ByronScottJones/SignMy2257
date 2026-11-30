@@ -1,5 +1,6 @@
 @page "/admin/productions/{ProductionId:guid}"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject DeletionService Deletions
 @inject NavigationManager Navigation
 
@@ -52,7 +53,6 @@
 
 @code {
     [Parameter] public Guid ProductionId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
     private AdminProduction? production;
     private IReadOnlyList<AdminParticipation> participations = [];

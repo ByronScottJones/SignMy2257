@@ -1,0 +1,25 @@
+{
+  "name": "signmy2257-scripts",
+  "private": true,
+  "description": "Formatting, linting, and tests for the browser scripts. The application itself needs no Node.js.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "format": "prettier --write \"src/SignMy2257.Web/wwwroot/*.js\" \"tests/scripts/*.js\" eslint.config.js vitest.config.js",
+    "format:check": "prettier --check \"src/SignMy2257.Web/wwwroot/*.js\" \"tests/scripts/*.js\" eslint.config.js vitest.config.js",
+    "lint": "eslint --max-warnings 0",
+    "test": "vitest run",
+    "changelog:status": "tools/changelog-status.sh"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "17.14.0",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.1",
+    "vitest": "5.1.0"
+  }
+}

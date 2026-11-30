@@ -1,4 +1,5 @@
 @page "/invite/{Token}/review"
+@inherits RequestPage
 @inject SubmissionService Submissions
 @inject DraftService Drafts
 @inject InvitationService Invitations
@@ -70,8 +71,8 @@ else
 
 @code {
     [Parameter] public string Token { get; set; } = "";
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "sign")] private SigningInput? Input { get; set; }
+    private SigningInput Entered => Input ??= new();
 
     private ReviewPage? review;
     private IReadOnlyList<ValidationError> problems = [];
@@ -111,20 +112,20 @@ else
             return;
         }
 
-        if (Input!.GoTo is "details" or "photos")
+        if (Entered.GoTo is "details" or "photos")
         {
             await Drafts.SaveAddendumAsync(
-                Token, browserKey, TextRules.NormalizeBlock(Input.Addendum), HttpContext.RequestAborted);
-            Navigation.NavigateTo(Input.GoTo == "details" ? $"invite/{Token}/details" : $"invite/{Token}");
+                Token, browserKey, TextRules.NormalizeBlock(Entered.Addendum), HttpContext.RequestAborted);
+            Navigation.NavigateTo(Entered.GoTo == "details" ? $"invite/{Token}/details" : $"invite/{Token}");
             return;
         }
 
         var request = new SubmissionRequest(
-            Input.AcceptDataHandling, Input.Attest, Input.SignatureImage(), Input.Reviewed ?? "")
+            Entered.AcceptDataHandling, Entered.Attest, Entered.SignatureImage(), Entered.Reviewed ?? "")
         {
-            Addendum = Input.Addendum ?? "",
+            Addendum = Entered.Addendum ?? "",
             AccountId = accountId,
-            SaveDetails = Input.SaveDetails,
+            SaveDetails = Entered.SaveDetails,
         };
         var result = await Submissions.SubmitAsync(Token, browserKey, request, HttpContext.RequestAborted);
         switch (result.Outcome)

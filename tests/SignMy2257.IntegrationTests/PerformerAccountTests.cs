@@ -26,7 +26,7 @@ public sealed partial class PerformerAccountTests : IDisposable
             ["Input.OriginalDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
             ["Input.Location"] = "Springfield",
         });
-        return (owner, created.Headers.Location!.OriginalString.Split('?')[0] + "/performers");
+        return (owner, created.Location().OriginalString.Split('?')[0] + "/performers");
     }
 
     private static async Task<string> InviteAsync(Browser owner, string performers, string label)
@@ -90,7 +90,7 @@ public sealed partial class PerformerAccountTests : IDisposable
         var response = await _app.NewBrowser().GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().Contain("/account/login");
+        response.Location().OriginalString.Should().Contain("/account/login");
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed partial class PerformerAccountTests : IDisposable
         await SaveAsync(performer, "Face");
 
         StoredFiles().Should().ContainSingle().Which.Should().Match(path => File.ReadAllBytes(path)[0] != 0xff);
-        (await performer.GetAsync("/me/images/Face")).Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        (await performer.GetAsync("/me/images/Face")).MediaType().Should().Be("image/jpeg");
         (await other.GetAsync("/me/images/Face")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await HtmlAsync(other, "/profile/saved")).Should().NotContain("me/images/Face");
 
@@ -219,7 +219,7 @@ public sealed partial class PerformerAccountTests : IDisposable
         mine.Should().Contain("Account Title");
         (await HtmlAsync(performer, "/profile/saved")).Should().Contain("Alex").And.Contain("Delete saved details");
         var download = Regex.Match(mine, "href=\"(me/records/[^\"]+/pdf)\"").Groups[1].Value;
-        (await performer.GetAsync("/" + download)).Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        (await performer.GetAsync("/" + download)).MediaType().Should().Be("application/pdf");
         (await other.GetAsync("/" + download)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await HtmlAsync(other, "/me")).Should().NotContain("Account Title").And.NotContain("Alex");
         (await DatabaseAsync(db => db.PerformerProfiles.Select(p => p.DetailsProtected).SingleAsync()))

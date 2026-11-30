@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.DataProtection;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Productions;
+using SignMy2257.Web.Security;
 
 namespace SignMy2257.Web;
 
@@ -91,8 +91,7 @@ public static class RecordEndpoints
                     : Results.NotFound());
     }
 
-    private static Guid UserId(HttpContext http) =>
-        Guid.Parse(http.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private static Guid UserId(HttpContext http) => http.User.UserId();
 
     private static IResult File(RecordFile? file) =>
         file is null ? Results.NotFound() : Results.File(file.Content, file.ContentType, file.FileName);

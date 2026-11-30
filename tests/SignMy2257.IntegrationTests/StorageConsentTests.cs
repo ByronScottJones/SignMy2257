@@ -85,7 +85,7 @@ public sealed class StorageConsentTests : IDisposable
             }));
 
         response.StatusCode.Should().Be(HttpStatusCode.SeeOther);
-        response.Headers.Location!.OriginalString.Should().Be("/storage");
+        response.Location().OriginalString.Should().Be("/storage");
         SetCookies(response).Should().BeEmpty();
         await using var scope = _app.Services.CreateAsyncScope();
         (await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.CountAsync()).Should().Be(0);
@@ -103,7 +103,7 @@ public sealed class StorageConsentTests : IDisposable
 
         var response = await AnswerAsync(browser, "accept", returnUrl);
 
-        response.Headers.Location!.OriginalString.Should().Be(expected);
+        response.Location().OriginalString.Should().Be(expected);
         SetCookies(response).Should().ContainSingle().Which.Should().StartWith("signmy-storage=accepted")
             .And.ContainEquivalentOf("httponly").And.ContainEquivalentOf("samesite=lax").And.ContainEquivalentOf("max-age=31536000");
         var html = await (await browser.GetAsync("/account/register")).Content.ReadAsStringAsync();
@@ -133,7 +133,7 @@ public sealed class StorageConsentTests : IDisposable
 
         var response = await AnswerAsync(browser, "decline");
 
-        response.Headers.Location!.OriginalString.Should().Be("/storage/declined");
+        response.Location().OriginalString.Should().Be("/storage/declined");
         response.Headers.GetValues("Clear-Site-Data").Single().Should().Be("\"cookies\", \"storage\"");
         var cookies = SetCookies(response);
         cookies.Should().OnlyContain(c => c.Contains("expires=Thu, 01 Jan 1970"));

@@ -78,6 +78,7 @@ public sealed class InvitationService(
         var live = await db.Invitations.AsNoTracking()
             .Where(i => ids.Contains(i.ParticipationId) && i.RevokedUtc == null && i.UsedUtc == null)
             .ToDictionaryAsync(i => i.ParticipationId, i => i.ExpiresUtc, cancellationToken).ConfigureAwait(false);
+        // The filter keeps rows with a message only.
         var messageIds = participations.Where(p => p.MessageId != null).Select(p => p.MessageId!.Value).ToList();
         var messages = await db.Outbox.AsNoTracking().Where(m => messageIds.Contains(m.Id))
             .ToDictionaryAsync(m => m.Id, cancellationToken).ConfigureAwait(false);
@@ -114,6 +115,7 @@ public sealed class InvitationService(
         var (production, refused) = await ManageAsync(userId, productionId, cancellationToken).ConfigureAwait(false);
         if (production is null)
         {
+            // There is a refusal whenever there is no production.
             return new(refused!);
         }
 
@@ -275,6 +277,7 @@ public sealed class InvitationService(
         var (production, refused) = await ManageAsync(userId, productionId, cancellationToken).ConfigureAwait(false);
         if (production is null)
         {
+            // There is a refusal whenever there is no production.
             return new(refused!);
         }
 

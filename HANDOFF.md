@@ -2,13 +2,18 @@
 
 ## Status
 
-- Updated: 2026-11-30T15:22:50Z
-- In flight: none. `feature/manual-ci` and `feature/email-consolidation`, which
-  contains it, are complete and not pushed.
+- Updated: 2026-11-30T17:39:26Z
+- In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 217 unit and 457 integration tests passed. No message has been sent
-    through a real SMTP server.
+  - Tests: 217 unit, 493 integration, and 51 script tests passed. No message has
+    been sent through a real SMTP server.
+  - Chrome on a desktop, light mode, after the tooling changes: sign-in, a
+    refused passkey, registration, password reset, authenticator sign-in,
+    company and production saves, an invitation, both photo uploads, cropping and
+    its warnings, the form checks, signing, marking reviewed, a profile contact,
+    email settings, and a refused company limit. Other producer, profile, and
+    administrator pages were only loaded. Real passkeys and touch were not tried.
   - Chrome on a desktop, light mode: choosing combined email, a time, and a time
     zone. The combined email itself is covered by automated tests only.
   - Chrome on a desktop, light mode: accepting a co-producer invitation, and the
@@ -54,17 +59,16 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI runs only when started by hand (D-65). It last passed on `main` on
-  2026-11-30 after the co-producers merge: tests, Markdown lint, and image build, and
-  code scanning completed.
+- CI runs only when started by hand (D-65). It was started for the tooling
+  checks on 2026-11-30 and passed: .NET tests, script checks, Markdown lint, and
+  image build.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-Merge `feature/manual-ci`, then `feature/email-consolidation`. Then take the next
-item under Outstanding work with the owner.
+Take the next item under Outstanding work with the owner.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -97,7 +101,6 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | Nothing | 2026-11-27T18:16:19Z |
-| H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
 ## Decisions needed
@@ -106,7 +109,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T15:22:50Z.
+Updated: 2026-11-30T17:39:26Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
@@ -152,7 +155,14 @@ Updated: 2026-11-30T15:22:50Z.
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The performer form checks run in the browser repeat some server rules, so a
   rule changed in `Performers.cs` must also be changed in `readiness.js`.
-- The browser checks have no automated tests.
+- On the email settings tab, `Saved.` stays visible above the errors when a form
+  is refused after an earlier save.
+- CI warns that the versions of its GitHub actions target Node.js 20, which is
+  deprecated; they are forced to run on Node.js 24.
+- The script tests run in a simulated page: layout, touch, canvas drawing, and
+  real passkeys are not covered.
+- The check for null-forgiving operators reads text rather than parsing code, so
+  an operator before an unusual character could be missed.
 - The 90 percent coverage target for core rules has not been measured.
 - `dotnet list package --vulnerable` hangs in the macOS command sandbox; the
   restore audit still fails the build on high severity advisories.

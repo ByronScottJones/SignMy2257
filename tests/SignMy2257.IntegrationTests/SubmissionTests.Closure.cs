@@ -40,7 +40,7 @@ public sealed partial class SubmissionTests
         var response = await closing.Setup.Owner.SubmitAsync(closing.Page, "confirm-closure",
             new() { ["Confirm.Code"] = code ?? challenge.Code, ["Confirm.Ticket"] = challenge.Ticket });
         return response.StatusCode == HttpStatusCode.Found
-            ? response.Headers.Location!.OriginalString
+            ? response.Location().OriginalString
             : await response.Content.ReadAsStringAsync();
     }
 
@@ -67,6 +67,9 @@ public sealed partial class SubmissionTests
 
     private Task<CompanyClosure?> ClosureAsync() => DatabaseAsync(db => db.CompanyClosures.AsNoTracking().SingleOrDefaultAsync());
 
+    private async Task<CompanyClosure> ExistingClosureAsync() =>
+        await ClosureAsync() ?? throw new InvalidOperationException("No closure was prepared.");
+
     [Fact]
     public async Task Close_Prepare_WritesEncryptedFilesAndAZipOfTheRecords()
     {
@@ -89,10 +92,11 @@ public sealed partial class SubmissionTests
             "index.html",
             $"productions/{closing.Setup.Production}/index.html",
             $"productions/{closing.Setup.Production}/records/{record.ParticipationId}/v1.pdf");
+        // The ZIP always holds the index; the test fails if not.
         using var index = new StreamReader(archive.GetEntry("index.html")!.Open());
         (await index.ReadToEndAsync()).Should().Contain("Signed Title")
             .And.Contain($"productions/{closing.Setup.Production}/index.html");
-        (await ClosureAsync())!.DownloadedUtc.Should().NotBeNull();
+        (await ExistingClosureAsync()).DownloadedUtc.Should().NotBeNull();
         (await DatabaseAsync(db => db.AuditEvents.Select(e => e.Action).ToListAsync()))
             .Should().Contain("company.closure-requested").And.Contain("company.downloaded").And.Contain("pdf.downloaded");
     }
@@ -141,7 +145,7 @@ public sealed partial class SubmissionTests
 
         (await HtmlAsync(closing.Setup.Owner, closing.Page)).Should().NotContain("confirm-closure");
         var early = await ServiceAsync<ClosureService, Infrastructure.Companies.Result>(async s => await s.ConfirmAsync(
-            (await ClosureAsync())!.RequestedByUserId, closing.Org, CancellationToken.None));
+            (await ExistingClosureAsync()).RequestedByUserId, closing.Org, CancellationToken.None));
         early.Errors.Should().ContainSingle().Which.Message.Should().Contain("Download");
         await DownloadZipAsync(closing);
         (await ConfirmClosureAsync(closing, "AAAAAA")).Should().Contain("That is not the code");
@@ -163,6 +167,7 @@ public sealed partial class SubmissionTests
         StoredFiles().Should().BeEmpty();
         Directory.GetFiles(ClosureFolder(closing)).Should().HaveCount(2);
         var closure = await ClosureAsync();
+        // The assertion above found a closure.
         closure!.ConfirmedUtc.Should().NotBeNull();
         closure.ExpiresUtc.Should().BeCloseTo(DateTime.UtcNow.AddDays(365), TimeSpan.FromMinutes(5));
         (await closing.Setup.Owner.GetAsync(closing.Zip)).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -282,7 +287,7 @@ public sealed partial class SubmissionTests
     public async Task Purge_ClosedCompany_DeletesTheFilesOnlyWhenTheirTimeIsUp()
     {
         var closing = await ClosedAsync();
-        var expires = (await ClosureAsync())!.ExpiresUtc;
+        var expires = (await ExistingClosureAsync()).ExpiresUtc;
 
         _app.Clock.Now = expires.AddMinutes(-1);
         await PurgeAsync();
@@ -309,7 +314,7 @@ public sealed partial class SubmissionTests
         await ConfirmClosureAsync(closing);
 
         page.Should().Contain($"{confirmed.AddDays(30):yyyy-MM-dd}");
-        (await ClosureAsync())!.ExpiresUtc.Should().Be(confirmed.UtcDateTime.AddDays(30));
+        (await ExistingClosureAsync()).ExpiresUtc.Should().Be(confirmed.UtcDateTime.AddDays(30));
         _app.Clock.Now = confirmed.AddDays(30).AddMinutes(-1);
         await PurgeAsync();
         Directory.GetFiles(ClosureFolder(closing)).Should().HaveCount(2);
