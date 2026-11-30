@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   - Documented the `/companies` routes and moved REQ-IMG-10 into the requirements
   - Brought `HANDOFF.md` up to date after the previous merge
 - Spec and docs: sections 2, 3, 6, 9, 10, and 11, decisions D-68 to D-70; `README.md` and `AGENTS.md` commands; `HANDOFF.md` H-16 removed
-- Verification: 217 unit, 493 integration, and 51 script tests, whitespace format, Prettier, ESLint, ShellCheck, npm audit, and Markdown lint passed. Altered specification text and an altered script rule made tests fail. The changed flows were then checked in Chrome on a desktop with made-up data. The CI workflow was not run
-- Follow-up: run the CI workflow for the branch
+- Verification: 217 unit, 493 integration, and 51 script tests, whitespace format, Prettier, ESLint, ShellCheck, npm audit, and Markdown lint passed. Altered specification text and an altered script rule made tests fail. The changed flows were then checked in Chrome on a desktop with made-up data. The CI workflow, started for the branch, passed all four jobs
+- Follow-up: update the GitHub action versions that target Node.js 20
 
 ## feature/email-consolidation: combined daily email
 

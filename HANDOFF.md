@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-30T17:31:20Z
+- Updated: 2026-11-30T17:39:26Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -59,11 +59,9 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI runs only when started by hand (D-65). It last passed on `main` on
-  2026-11-30 after the co-producers merge: tests, Markdown lint, and image build, and
-  code scanning completed. It has not run since manual CI and combined email
-  were merged; code scanning passed on `main` after those merges. Its script
-  check job has never run.
+- CI runs only when started by hand (D-65). It was started for the tooling
+  checks on 2026-11-30 and passed: .NET tests, script checks, Markdown lint, and
+  image build.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
@@ -111,7 +109,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T17:31:20Z.
+Updated: 2026-11-30T17:39:26Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
@@ -159,6 +157,8 @@ Updated: 2026-11-30T17:31:20Z.
   rule changed in `Performers.cs` must also be changed in `readiness.js`.
 - On the email settings tab, `Saved.` stays visible above the errors when a form
   is refused after an earlier save.
+- CI warns that the versions of its GitHub actions target Node.js 20, which is
+  deprecated; they are forced to run on Node.js 24.
 - The script tests run in a simulated page: layout, touch, canvas drawing, and
   real passkeys are not covered.
 - The check for null-forgiving operators reads text rather than parsing code, so
