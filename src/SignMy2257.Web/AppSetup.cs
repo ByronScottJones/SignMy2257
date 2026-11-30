@@ -88,6 +88,7 @@ public static class AppSetup
         services.AddScoped<DraftService>();
         services.AddScoped<SubmissionService>();
         services.AddScoped<ReviewService>();
+        services.AddScoped<CoProducerService>();
         services.AddScoped<RecordExportService>();
         services.AddScoped<DeletionService>();
         services.AddScoped<RetentionService>();
@@ -279,6 +280,7 @@ public static class AppSetup
     // Sign-in, registration, reset, and invitation actions (REQ-SEC-7).
     private static bool IsRateLimited(HttpRequest request) =>
         request.Path.StartsWithSegments("/join")
+        || request.Path.StartsWithSegments("/co-producer")
         || (HttpMethods.IsPost(request.Method) && request.Path.StartsWithSegments(OptOutEndpoints.Path))
         // Image previews are left out: one page shows several, and the token cannot be guessed.
         || (request.Path.StartsWithSegments("/invite")
@@ -286,6 +288,7 @@ public static class AppSetup
         || (HttpMethods.IsPost(request.Method)
             && request.Path.StartsWithSegments("/productions")
             && (request.Path.Value!.EndsWith("/performers", StringComparison.OrdinalIgnoreCase)
+                || request.Path.Value.EndsWith("/producers", StringComparison.OrdinalIgnoreCase)
                 || request.Path.Value.Contains("/submissions/", StringComparison.OrdinalIgnoreCase)))
         || (HttpMethods.IsPost(request.Method)
             && (request.Path.StartsWithSegments("/account")

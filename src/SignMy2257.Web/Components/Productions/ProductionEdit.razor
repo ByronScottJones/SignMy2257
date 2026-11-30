@@ -29,7 +29,14 @@
     }
     @if (production is not null)
     {
+        if (production.ViewerOrgId != production.PrimaryOrgId)
+        {
+            <div class="notice" role="status">
+                <p>Your company is a co-producer. You can view this production and its records but not change them.</p>
+            </div>
+        }
         <p><a class="button" href="/productions/@production.Id/performers">Performers</a></p>
+        <p><a href="productions/@production.Id/producers">Co-producers</a></p>
         <div class="notice warning">
             <p>
                 This production and all its records are deleted on
@@ -116,7 +123,7 @@
                 return;
             }
 
-            companyId = production.PrimaryOrgId;
+            companyId = production.ViewerOrgId;
             // A disabled fieldset posts nothing, so a read-only page always shows stored values.
             if (Input is null || !Editable)
             {

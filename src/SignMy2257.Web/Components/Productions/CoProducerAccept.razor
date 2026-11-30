@@ -1,0 +1,78 @@
+@page "/co-producer/{Token}"
+@attribute [Authorize]
+@inject CoProducerService CoProducers
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Co-producer invitation</PageTitle>
+<h1>Co-producer invitation</h1>
+@if (offer is null)
+{
+    <div class="errors" role="alert"><p>This invitation is not valid for your account. Ask for a new one.</p></div>
+}
+else
+{
+    <p>
+        <strong>@offer.Primary</strong> invites your company to be a co-producer of
+        <strong>@offer.ProductionTitle</strong>. Your company will be able to view its performers' identity images and
+        completed forms, and will be named to performers who sign from now on.
+    </p>
+    <Errors Items="errors" />
+    @if (offer.Companies.Count == 0)
+    {
+        <p class="card">
+            Only a company owner can accept, and you own no company that can be added.
+            <a href="companies/new">Create a company</a>, then open this link again.
+        </p>
+    }
+    else
+    {
+        <form method="post" @formname="accept-co-producer" @onsubmit="AcceptAsync">
+            <AntiforgeryToken />
+            <label for="Company">Company</label>
+            <select id="Company" name="Accept.Company">
+                @foreach (var company in offer.Companies)
+                {
+                    <option value="@company.Id">@company.Name</option>
+                }
+            </select>
+            <button type="submit">Accept invitation</button>
+        </form>
+    }
+}
+
+@code {
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "accept-co-producer", Name = "Accept")] private AcceptInput? Accept { get; set; }
+
+    private CoProducerOffer? offer;
+    private IReadOnlyList<ValidationError> errors = [];
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override async Task OnInitializedAsync() =>
+        offer = await CoProducers.OfferAsync(UserId, Token, HttpContext.RequestAborted);
+
+    private async Task AcceptAsync()
+    {
+        var result = await CoProducers.AcceptAsync(UserId, Token, Accept?.Company, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok)
+        {
+            Navigation.NavigateTo($"/productions/{result.Id}");
+        }
+        else if (result.Outcome == Outcome.Invalid)
+        {
+            errors = result.Errors;
+        }
+        else
+        {
+            offer = null;
+        }
+    }
+
+    private sealed class AcceptInput
+    {
+        public Guid? Company { get; set; }
+    }
+}

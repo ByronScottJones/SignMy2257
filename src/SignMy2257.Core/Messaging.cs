@@ -23,6 +23,9 @@ public static class MessagePolicy
     public const string Reminder = "performer-reminder";
     public const string Completion = "form-submitted";
 
+    public const string CoProducerInvitation = "co-producer-invitation";
+    public const string CoProducerLeft = "co-producer-left";
+
     /// <summary>
     /// Invitations and reminders one address can receive within <see cref="RecipientWindow"/>, unless its account
     /// holder chose another number (REQ-MSG-6).

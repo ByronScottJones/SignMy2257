@@ -114,7 +114,7 @@
         }
         <form method="post" @formname="invite-performer" @onsubmit="CreateAsync" hidden="@list.Suspended">
             <AntiforgeryToken />
-            <Field Name="Label" Prefix="Invite" Label="Performer reference, such as a name (only your company sees it)" Value="@(errors.Count > 0 ? Invite?.Label : null)" MaxLength="200" Errors="errors" />
+            <Field Name="Label" Prefix="Invite" Label="Performer reference, such as a name (only this production’s producers see it)" Value="@(errors.Count > 0 ? Invite?.Label : null)" MaxLength="200" Errors="errors" />
             <Field Name="Email" Prefix="Invite" Label="Performer email address, to email the link (optional)" Type="email" Value="@(errors.Count > 0 ? Invite?.Email : null)" MaxLength="254" Required="false" Errors="errors" />
             <p>The address is kept encrypted for reminders, and erased when they submit or you revoke the invitation.</p>
             <button type="submit">Create invitation link</button>

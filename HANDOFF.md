@@ -2,12 +2,16 @@
 
 ## Status
 
-- Updated: 2026-11-30T14:51:02Z
-- In flight: none. `feature/co-producers` holds only handoff updates.
-- Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
+- Updated: 2026-11-30T15:07:58Z
+- In flight: none. `feature/co-producers` is complete and not pushed.
+- Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 203 unit and 416 integration tests passed. No message has been sent
+  - Tests: 203 unit and 442 integration tests passed. No message has been sent
     through a real SMTP server.
+  - Chrome on a desktop, light mode: accepting a co-producer invitation, and the
+    co-producer page as a co-producer and as the primary owner. Inviting,
+    leaving, removing, and the read-only record pages are covered by automated
+    tests only.
   - Chrome on a desktop, dark mode: the email settings tab, the administration
     warning, and the refused email list. Saving a limit in the browser and the
     completion notice are covered by automated tests only.
@@ -55,8 +59,8 @@
 
 ## Resume here
 
-Start co-producers (H-4, REQ-PROD-3 and 4) on `feature/co-producers`, which
-starts from `main`.
+Start email consolidation (H-19, REQ-MSG-11 to 13) on a branch from `main` once
+`feature/co-producers` is merged.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -88,9 +92,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
-| H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
 | H-19 | Email consolidation: let account holders choose one combined performer email a day at their own time (REQ-MSG-11 to 13, D-55 to D-58); not built | Requested by the owner on 2026-11-30 | REQ-MSG-11 to 13 verified | Nothing | 2026-11-30T14:51:02Z |
-| H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-4 | 2026-11-27T18:16:19Z |
+| H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | Nothing | 2026-11-27T18:16:19Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
 
@@ -100,12 +103,15 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-29T22:28:37Z.
+Updated: 2026-11-30T15:07:58Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Failed member invitations, completion notices, and suspension notices are
   logged but no page lists them.
-- The message log is never pruned.
+- The message log is never pruned, and used or expired co-producer invitations
+  keep their address until the production is deleted.
+- A co-producer's downloaded copies stay with it after it is removed. Cover this
+  in the statement review and privacy policy.
 - Opt-out blocks and links depend on the master key.
 - Messages carry no `List-Unsubscribe` header, so mail programs show no
   unsubscribe button of their own.

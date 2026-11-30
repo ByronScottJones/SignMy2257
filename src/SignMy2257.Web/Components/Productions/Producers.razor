@@ -1,0 +1,226 @@
+@page "/productions/{ProductionId:guid}/producers"
+@attribute [Authorize]
+@inject CoProducerService CoProducers
+@inject UserManager<AppUser> Users
+@inject NavigationManager Navigation
+
+<PageTitle>Co-producers</PageTitle>
+@if (list is not null)
+{
+    <h1>Co-producers</h1>
+    <p><a href="/productions/@ProductionId">Back to @list.ProductionTitle</a></p>
+    <p>
+        <strong>@list.Primary</strong> is the producer. A co-producer company can view this production, its
+        performers, their identity images, and completed forms, and can change nothing.
+    </p>
+    @if (link is not null)
+    {
+        <div class="notice" role="status">
+            <label for="invitation-link">Co-producer invitation link</label>
+            <input id="invitation-link" value="@link" readonly />
+            <p>
+                @(emailed ? "The link was queued for email." : "Copy it now and send it to them.")
+                It is not shown again, works once, and expires in 14 days.
+            </p>
+        </div>
+    }
+    @if (emailRefusal is not null)
+    {
+        <div class="notice warning" role="status"><p>@emailRefusal</p></div>
+    }
+    @if (message is not null)
+    {
+        <div class="notice" role="status"><p>@message</p></div>
+    }
+    <Errors Items="errors" />
+    @if (list.CoProducers.Count == 0)
+    {
+        <p class="card">No co-producers.</p>
+    }
+    else
+    {
+        <form method="post" class="plain" @formname="co-producers" @onsubmit="RemoveAsync">
+            <AntiforgeryToken />
+            <div class="card table">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Company</th><th scope="col">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var company in list.CoProducers)
+                        {
+                            <tr>
+                                <td>@company.Name</td>
+                                <td>
+                                    @if (list is { CanManage: true, Closing: false })
+                                    {
+                                        <button type="submit" name="Change.Remove" value="@company.OrgId" class="secondary" aria-label="Remove @company.Name">Remove</button>
+                                    }
+                                    else if (company.CanLeave)
+                                    {
+                                        <button type="submit" name="Change.Remove" value="@company.OrgId" class="secondary" aria-label="Leave as @company.Name">Leave</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    }
+    @if (list.Pending.Count > 0)
+    {
+        <h2>Unused invitations</h2>
+        <form method="post" class="plain" @formname="co-producer-invitations" @onsubmit="WithdrawAsync">
+            <AntiforgeryToken />
+            <div class="card table">
+                <table>
+                    <caption>Dates are UTC</caption>
+                    <thead>
+                        <tr><th scope="col">Email address</th><th scope="col">Expires</th><th scope="col">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var invitation in list.Pending)
+                        {
+                            <tr>
+                                <td>@invitation.Email</td>
+                                <td>@invitation.ExpiresUtc.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    @if (!list.Closing)
+                                    {
+                                        <button type="submit" name="Pending.Withdraw" value="@invitation.Id" class="secondary" aria-label="Withdraw the invitation to @invitation.Email">Withdraw</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </form>
+    }
+    @if (list.CanManage)
+    {
+        <h2>Invite a co-producer</h2>
+        if (list.Closing || list.Suspended || list.Archived)
+        {
+            <p class="card">
+                @(list.Closing ? "The company is marked for closure, so nobody can be invited."
+                    : list.Suspended ? "The producer is suspended, so nobody can be invited."
+                    : "Restore the production before inviting a co-producer.")
+            </p>
+        }
+        else
+        {
+            <form method="post" @formname="invite-co-producer" @onsubmit="InviteAsync">
+                <AntiforgeryToken />
+                <p>An owner of the other company accepts with this address. They will see every performer's identity images.</p>
+                <Field Name="Email" Prefix="Invite" Label="Email address of an owner of the other company" Type="email" Value="@(errors.Count > 0 ? Invite?.Email : null)" MaxLength="254" Errors="errors" />
+                <button type="submit">Invite co-producer</button>
+            </form>
+        }
+    }
+}
+
+@code {
+    [Parameter] public Guid ProductionId { get; set; }
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "co-producers", Name = "Change")] private ChangeInput? Change { get; set; }
+    [SupplyParameterFromForm(FormName = "co-producer-invitations", Name = "Pending")] private PendingInput? Pending { get; set; }
+    [SupplyParameterFromForm(FormName = "invite-co-producer", Name = "Invite")] private InviteInput? Invite { get; set; }
+
+    private ProducerList? list;
+    private IReadOnlyList<ValidationError> errors = [];
+    private string? link;
+    private bool emailed;
+    private string? emailRefusal;
+    private string? message;
+
+    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        list = await CoProducers.ListAsync(UserId, ProductionId, HttpContext.RequestAborted);
+        if (list is null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task InviteAsync()
+    {
+        if (list is null)
+        {
+            return;
+        }
+
+        var result = await CoProducers.InviteAsync(UserId, ProductionId, Invite?.Email, HttpContext.RequestAborted);
+        link = result.Link;
+        emailed = result.Emailed;
+        emailRefusal = result.EmailRefusal;
+        await FinishAsync(result.Result, null);
+    }
+
+    private async Task WithdrawAsync()
+    {
+        if (list is not null)
+        {
+            await FinishAsync(
+                await CoProducers.WithdrawAsync(UserId, ProductionId, Pending?.Withdraw ?? default, HttpContext.RequestAborted),
+                "The invitation was withdrawn.");
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (list is null)
+        {
+            return;
+        }
+
+        var orgId = Change?.Remove ?? default;
+        var leaving = list.CoProducers.Any(c => c.OrgId == orgId && c.CanLeave);
+        var result = await CoProducers.RemoveAsync(UserId, ProductionId, orgId, HttpContext.RequestAborted);
+        if (result.Outcome == Outcome.Ok && leaving)
+        {
+            // The production may no longer be visible to this user.
+            Navigation.NavigateTo($"/companies/{orgId}/productions?left=true");
+            return;
+        }
+
+        await FinishAsync(result, "The company was removed.");
+    }
+
+    private async Task FinishAsync(Result result, string? done)
+    {
+        switch (result.Outcome)
+        {
+            case Outcome.Ok:
+                message = done;
+                await LoadAsync();
+                break;
+            case Outcome.Invalid:
+                errors = result.Errors;
+                break;
+            default:
+                Navigation.NotFound();
+                break;
+        }
+    }
+
+    private sealed class ChangeInput
+    {
+        public Guid? Remove { get; set; }
+    }
+
+    private sealed class PendingInput
+    {
+        public Guid? Withdraw { get; set; }
+    }
+
+    private sealed class InviteInput
+    {
+        public string? Email { get; set; }
+    }
+}

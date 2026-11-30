@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T14:51:02Z
+- Last reviewed against the code: 2026-11-30T15:07:58Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -77,9 +77,10 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-ORG-2 | A company MUST record the fields in section 4, including its custodian of records. |
 | REQ-PROD-1 | Any member of a company MUST be able to create, edit, archive, and restore its productions. An archived production cannot be edited until restored. |
 | REQ-PROD-2 | The company that creates a production is its primary producer. A production has exactly one primary producer. |
-| REQ-PROD-3 | The primary producer MUST be able to invite co-producer companies by email and remove them. |
+| REQ-PROD-3 | An owner of the primary producer MUST be able to invite co-producer companies by email and remove them. An owner of the invited company, signed in with that address, accepts for it. The invitation email is free, carries an opt-out link, and the link is also shown to the inviter. It works once, for 14 days, and an address receives at most 3 in 24 hours. |
 | REQ-PROD-4 | Co-producers have read-only access to that production's details, participations, images, and PDFs. They MUST NOT change data, invite anyone, or see other productions. |
 | REQ-PROD-5 | Each submission MUST show `Not yet reviewed` until a member of the primary producer marks it reviewed, recording the member and UTC time. The mark appears in the application, not in the PDF, and is not an approval. |
+| REQ-PROD-6 | An owner of a co-producer company MUST be able to withdraw it from a production, and the primary producer's owners are then emailed. |
 
 ### Performers
 
@@ -264,13 +265,14 @@ days; there is no producer branding.
 | `/invite/{token}`, `/invite/{token}/details`, `/invite/{token}/review`, `/invite/{token}/photos/{kind}` | Holder of a valid performer invitation |
 | `/invite/{token}/photos/{kind}/image` | The browser that uploaded the image, with a valid invitation |
 | `/join/{token}` | Signed-in user holding a member invitation |
+| `/co-producer/{token}` | Signed-in user holding a co-producer invitation |
 | `/receipt/{submissionId}`, `/receipt/{submissionId}/pdf` | The browser that just submitted, for 30 minutes |
 | `/record/{submissionId}` | Public summary reached from a PDF's QR code; sends producer members to the production |
 | `/me` | The signed-in account's own records |
 | `/profile`, `/profile/saved`, `/profile/email`, `/profile/security` | The signed-in account's contact details, saved photos and details, daily email limit, and security settings; `/account/security` redirects to the last |
 | `/me/images/{kind}`, `/me/records/{submissionId}/pdf` | The signed-in owner only; anyone else gets 404, or a sign-in redirect |
 | `/companies/{companyId}/*` | Company members; `/members`, `/close`, and `/closure.zip` for owners only |
-| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}` |
+| `/productions/{productionId}/*` | Primary and co-producers; changes by the primary only, and `delete` pages by its owners only. Includes `records.zip` and `submissions/{participationId}` with its `pdf` and `documents/{kind}`, each accepting `?version={n}`. `producers` lists the companies; its changes are for the primary's owners, and leaving for a co-producer's owners |
 | `/admin/*` | Administrators with a second factor. `/admin/companies`, and each company beneath it, search, suspend, and restore companies and manage their payments and limit overrides; `/admin/plans` edits the plan limits; `/admin/opt-outs` removes a message block; `/admin/email-limits` lists emails refused by a daily limit. `/admin/productions`, and each production beneath it, list and delete records without performer data; `/admin/warnings` lists undelivered deletion warnings |
 | `/theme` | Form post that stores the theme choice |
 | `/opt-out/{token}`, `/opt-out/done` | Public: the opt-out confirmation page reached from a message, and its result |
@@ -350,6 +352,7 @@ Identifiers are random UUIDs in lowercase hyphenated form.
 | `Production` | Production fields, archive state, last update time |
 | `ProductionUrl` | URLs for a production |
 | `ProductionProducer` | Production, company, `Primary` or `CoProducer` |
+| `CoProducerInvitation` | Production, invited address, token hash, created, expiry, used and withdrawn times, and its email |
 | `ProfileEntry` | Account, kind (`Email`, `Phone`, `StageName`, `SocialLink`), encrypted value, creation time |
 | `CompanyClosure` | Company identifier, requester, requested, ready, downloaded, confirmed, and file deletion times, record digest |
 | `DeletionWarning` | Production, owner, first or final, deletion date, latest email, queued, accepted, and failed times, failure count |
@@ -484,7 +487,8 @@ applies is marked withheld.
 Account confirmation, password reset, existing-account, account deletion, and
 security messages, member invitations, and deletion warnings are always sent.
 Every other kind (the suspension notice, performer invitations and reminders,
-and completion notices) ends with an opt-out link. A blocked address is checked when the message is about to be sent, and the message
+completion notices, co-producer invitations, and the notice that a co-producer
+left) ends with an opt-out link. A blocked address is checked when the message is about to be sent, and the message
 is then marked withheld.
 
 Addresses are compared after trimming, Unicode NFC normalization, and
@@ -601,13 +605,43 @@ Any signed-in account can act as a performer. Nothing here is required to submit
    an account. Deleting an account clears the link from its records and deletes
    its saved images, details, and profile entry rows.
 
+### Co-producers
+
+`/productions/{productionId}/producers` names the primary producer and the
+co-producers to every producer. Owners of the primary also see unused
+invitations, and can invite, withdraw, and remove.
+
+1. An invitation takes an email address. It is refused while the production is
+   archived or the primary producer is suspended or closing, past 3 to that
+   address in 24 hours, or past 10 unused invitations on the production. A new
+   one to the same address replaces the earlier one.
+2. The email names the primary producer and the production title, and no
+   performer. It is free and carries an opt-out link; to a blocked address it is
+   not sent: `That address has opted out of messages, so nothing was emailed.`
+   The link is shown once either way.
+3. `/co-producer/{token}` offers the companies the signed-in user owns that are
+   not already on the production, suspended, or closing. With none it says that
+   only a company owner can accept. A link that is used, withdrawn, expired, for
+   another address, or whose production is archived or whose primary producer is
+   suspended or closing shows `This invitation is not valid for your account.`
+4. Owners of the primary remove a co-producer; owners of a co-producer leave,
+   which emails each owner of the primary `{company} is no longer a co-producer
+   of {title}.` Both work while archived or suspended, and are refused while the
+   primary producer is closing.
+5. Accepting, removing, and leaving restart the retention period (REQ-DATA-2).
+
+Co-producers read the production, performer references, records, images, PDFs,
+and the ZIP, and receive deletion warnings. Performers signing afterwards see
+each co-producer named. Earlier records are not changed or flagged.
+
 ### Account deletion
 
 At the foot of `/profile/security`, the person re-enters their password. A wrong
 one counts toward the sign-in lockout (REQ-AUTH-4). It is refused, naming the
 companies, while they are the only owner of any. Otherwise one transaction removes
 the account with its sign-in methods, memberships, profile entries, saved details,
-saved image rows, and company invitations to its address, and unlinks its
+saved image rows, and company and co-producer invitations to its address, and
+unlinks its
 submissions; saved image files are deleted afterwards. A message to the address
 confirms it, the browser is signed out, and `/account/deleted` is shown. Other
 sessions of the account end within 5 minutes. Audit entries remain.
@@ -690,8 +724,8 @@ with `This record has changed. Reload the page and check it again.`
 Marking and rejecting count as production updates (REQ-DATA-2).
 
 For the newest version of each `Submitted` record, the performers page and the
-record page compare the signed production and producer details with the current
-ones, and test the performer's age and ID expiry against the current date of
+record page compare the signed production and primary producer details with the
+current ones, ignoring co-producers, and test the performer's age and ID expiry against the current date of
 original production. Differences and failures are flagged; the record itself is
 never changed.
 
@@ -973,3 +1007,9 @@ be used.
 | D-56 | Combined email is optional, off by default, and needs an account | Owner decision | Combining by default; combining for every address | People without an account get every message separately |
 | D-57 | The daily send follows the person's time zone | Owner decision; it follows daylight saving | An hour in UTC | Time zone data is needed |
 | D-58 | Items in a combined email count against limits; the email itself does not | Owner decision | Free combined mail | A company's usage is the same either way |
+| D-59 | Only owners of the primary producer invite and remove co-producers | Owner decision; it shares identity documents | Any member | Members ask an owner |
+| D-60 | Only an owner of the invited company accepts, for a company they choose | Owner decision | Any member | The address must belong to an owner |
+| D-61 | The co-producer invitation is free, can be opted out of, and is shown for copying | Owner decision | Counting it against the limit; always sending it | It is bounded by 3 per address a day and 10 unused per production |
+| D-62 | A co-producer company can leave, and the primary's owners are told | Owner decision | Removal by the primary only | Another message kind |
+| D-63 | A suspended or closing company cannot accept, and removal works while archived or suspended | Suspension stops taking on work; removal only takes access away | Blocking removal | An archived production's retention restarts on removal |
+| D-64 | Co-producer changes do not mark records as changed | Signing covers co-producers added later | Flagging every record | A renamed co-producer is not flagged |

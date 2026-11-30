@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/co-producers: co-producer companies
+
+- Written: 2026-11-30T15:07:58Z
+- Branch and base: `feature/co-producers` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let owners of the primary producer invite, withdraw, and remove co-producer companies
+  - Let an owner of the invited company accept, and later leave
+  - Showed co-producers their role, and linked them back to their own company
+  - Stopped co-producer changes marking signed records as changed
+  - Recorded the requirements for email consolidation and updated `HANDOFF.md`
+- Spec and docs: requirements REQ-PROD-3, REQ-PROD-6, and REQ-MSG-11 to 13, co-producer, message, review, and account deletion behavior, routes, entities, and decisions D-55 to D-64; `README.md` status; `HANDOFF.md` H-4 removed and H-19 added
+- Verification: 203 unit and 442 integration tests, whitespace format, and Markdown lint passed; accepting and the co-producer page checked in Chrome
+- Follow-up: email consolidation (H-19)
+
 ## feature/email-limit-settings: recipient email limits
 
 - Written: 2026-11-29T22:28:37Z

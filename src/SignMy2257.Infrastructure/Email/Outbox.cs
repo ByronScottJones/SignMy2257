@@ -140,11 +140,12 @@ public sealed class OutboxProcessor(
 
     /// <summary>
     /// A producer's message is dropped if the company has since been suspended or marked for closure, and a
-    /// performer's if the link it carries has been replaced, used, revoked, deleted, or archived away.
+    /// message with a link if that link has been replaced, used, revoked, deleted, or archived away.
     /// </summary>
     private async Task<bool> StillAppliesAsync(OutboxMessage row, CancellationToken cancellationToken)
     {
-        if (!MessagePolicy.ProducerInitiated.Contains(row.Kind))
+        var coProducer = row.Kind == MessagePolicy.CoProducerInvitation;
+        if (!coProducer && !MessagePolicy.ProducerInitiated.Contains(row.Kind))
         {
             return true;
         }
@@ -154,6 +155,14 @@ public sealed class OutboxProcessor(
                 .ConfigureAwait(false))
         {
             return false;
+        }
+
+        if (coProducer)
+        {
+            return await db.CoProducerInvitations.AnyAsync(i => i.MessageId == row.Id
+                && i.UsedUtc == null && i.RevokedUtc == null
+                && db.Productions.Any(x => x.Id == i.ProductionId && x.ArchivedUtc == null), cancellationToken)
+                .ConfigureAwait(false);
         }
 
         return row.Kind == MessagePolicy.Completion || await db.Participations.AnyAsync(p => p.MessageId == row.Id
