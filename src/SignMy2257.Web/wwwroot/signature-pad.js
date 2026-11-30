@@ -21,7 +21,10 @@ for (const pad of document.querySelectorAll("[data-signature]")) {
     // The canvas keeps its own size; positions are scaled from the size shown on screen.
     const point = (event) => {
         const box = canvas.getBoundingClientRect();
-        return [(event.clientX - box.left) * canvas.width / box.width, (event.clientY - box.top) * canvas.height / box.height];
+        return [
+            ((event.clientX - box.left) * canvas.width) / box.width,
+            ((event.clientY - box.top) * canvas.height) / box.height,
+        ];
     };
 
     canvas.addEventListener("pointerdown", (event) => {
@@ -46,7 +49,9 @@ for (const pad of document.querySelectorAll("[data-signature]")) {
         signed = true;
     });
     for (const type of ["pointerup", "pointercancel"]) {
-        canvas.addEventListener(type, () => { drawing = false; });
+        canvas.addEventListener(type, () => {
+            drawing = false;
+        });
     }
     pad.querySelector("button").addEventListener("click", () => clear("Signature cleared."));
     pad.closest("form").addEventListener("input", () => {

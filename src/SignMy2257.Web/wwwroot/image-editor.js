@@ -7,7 +7,12 @@ for (const editor of document.querySelectorAll("[data-editor]")) {
     const zoom = editor.querySelector("[data-zoom]");
     const labels = ["Top left", "Top right", "Bottom right", "Bottom left"];
     // In a rectangle, the corners that share a side with each corner: [same x, same y].
-    const partners = [[3, 1], [2, 0], [1, 3], [0, 2]];
+    const partners = [
+        [3, 1],
+        [2, 0],
+        [1, 3],
+        [0, 2],
+    ];
     const clamp = (value) => Math.min(100, Math.max(0, value));
     const read = (i) => ({ x: Number(input(`X${i}`).value), y: Number(input(`Y${i}`).value) });
     const write = (i, point) => {
@@ -71,13 +76,15 @@ for (const editor of document.querySelectorAll("[data-editor]")) {
             }
             const box = stage.getBoundingClientRect();
             move(i, {
-                x: clamp((event.clientX - box.left) / box.width * 100),
-                y: clamp((event.clientY - box.top) / box.height * 100),
+                x: clamp(((event.clientX - box.left) / box.width) * 100),
+                y: clamp(((event.clientY - box.top) / box.height) * 100),
             });
         });
         handle.addEventListener("keydown", (event) => {
             const step = event.shiftKey ? 5 : 0.5;
-            const change = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+            const change = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[
+                event.key
+            ];
             if (change) {
                 event.preventDefault();
                 const point = read(i);
@@ -93,7 +100,12 @@ for (const editor of document.querySelectorAll("[data-editor]")) {
             const xs = points.map((p) => p.x);
             const ys = points.map((p) => p.y);
             const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-            [[left, top], [right, top], [right, bottom], [left, bottom]].forEach(([x, y], i) => write(i, { x, y }));
+            [
+                [left, top],
+                [right, top],
+                [right, bottom],
+                [left, bottom],
+            ].forEach(([x, y], i) => write(i, { x, y }));
         }
         draw();
     });

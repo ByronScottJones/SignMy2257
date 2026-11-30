@@ -19,7 +19,11 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
     const field = (name) => form.elements[`Input.${name}`];
     const text = (name) => field(name).value.trim();
     const ticked = (name) => field(name).checked;
-    const lines = (name) => text(name).split("\n").map((line) => line.trim()).filter(Boolean);
+    const lines = (name) =>
+        text(name)
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
     // Lengths count characters, not the two code units some of them need.
     const longer = (value, limit) => [...value].length > limit;
 
@@ -47,91 +51,119 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
         }
     };
 
-    const required = (label) => (value) => value ? null : `Enter ${label}.`;
+    const required = (label) => (value) => (value ? null : `Enter ${label}.`);
     const country = (label) => (value) =>
         countries.has(value.toUpperCase()) ? null : `Enter ${label} as a two-letter country code, such as US.`;
     const inNorthAmerica = () => ["US", "CA"].includes(text("Address.Country").toUpperCase());
 
     // Each rule names a field and returns what is wrong with it, or nothing.
     const rules = [
-        ["FirstName", () => {
-            if (ticked("NoFirstName")) {
-                return text("FirstName") ? "Leave the first name empty, or clear \"I have no first name\"." : null;
-            }
-            return text("FirstName") ? null : "Enter your legal first name, or tick \"I have no first name\".";
-        }],
+        [
+            "FirstName",
+            () => {
+                if (ticked("NoFirstName")) {
+                    return text("FirstName") ? 'Leave the first name empty, or clear "I have no first name".' : null;
+                }
+                return text("FirstName") ? null : 'Enter your legal first name, or tick "I have no first name".';
+            },
+        ],
         ["LastName", () => required("your legal last name")(text("LastName"))],
         ["StageName", () => required("your stage name")(text("StageName"))],
-        ["OtherNames", () => {
-            const names = lines("OtherNames");
-            if (names.length === 0) {
-                return ticked("NoOtherNames") ? null : "List every other name you have used, or tick \"I have used no other name\".";
-            }
-            if (ticked("NoOtherNames")) {
-                return "Remove the other names, or clear \"I have used no other name\".";
-            }
-            if (names.length > 50) {
-                return "List at most 50 other names.";
-            }
-            return names.some((name) => longer(name, 200)) ? "Each other name must be at most 200 characters." : null;
-        }],
-        ["DateOfBirth", () => {
-            const born = text("DateOfBirth");
-            const today = new Date().toISOString().slice(0, 10);
-            if (!isDate(born)) {
-                return "Enter your date of birth as YYYY-MM-DD.";
-            }
-            if (born <= "1900-01-01" || born > today) {
-                return "Enter a date of birth after 1900-01-01 that is not in the future.";
-            }
-            return adultOn(born) > today || adultOn(born) > productionDate
-                ? "You must be at least 18 today and on the date of original production." : null;
-        }],
+        [
+            "OtherNames",
+            () => {
+                const names = lines("OtherNames");
+                if (names.length === 0) {
+                    return ticked("NoOtherNames")
+                        ? null
+                        : 'List every other name you have used, or tick "I have used no other name".';
+                }
+                if (ticked("NoOtherNames")) {
+                    return 'Remove the other names, or clear "I have used no other name".';
+                }
+                if (names.length > 50) {
+                    return "List at most 50 other names.";
+                }
+                return names.some((name) => longer(name, 200))
+                    ? "Each other name must be at most 200 characters."
+                    : null;
+            },
+        ],
+        [
+            "DateOfBirth",
+            () => {
+                const born = text("DateOfBirth");
+                const today = new Date().toISOString().slice(0, 10);
+                if (!isDate(born)) {
+                    return "Enter your date of birth as YYYY-MM-DD.";
+                }
+                if (born <= "1900-01-01" || born > today) {
+                    return "Enter a date of birth after 1900-01-01 that is not in the future.";
+                }
+                return adultOn(born) > today || adultOn(born) > productionDate
+                    ? "You must be at least 18 today and on the date of original production."
+                    : null;
+            },
+        ],
         ["Address.Line1", () => required("your street address")(text("Address.Line1"))],
         ["Address.City", () => required("your city")(text("Address.City"))],
-        ["Address.Region", () =>
-            inNorthAmerica() && !text("Address.Region") ? "Enter your state or region." : null],
-        ["Address.PostalCode", () =>
-            inNorthAmerica() && !text("Address.PostalCode") ? "Enter your postal code." : null],
+        ["Address.Region", () => (inNorthAmerica() && !text("Address.Region") ? "Enter your state or region." : null)],
+        [
+            "Address.PostalCode",
+            () => (inNorthAmerica() && !text("Address.PostalCode") ? "Enter your postal code." : null),
+        ],
         ["Address.Country", () => country("your address country")(text("Address.Country"))],
-        ["IdType", () => field("IdType").value ? null : "Choose the type of ID."],
-        ["IdNumber", () => {
-            const number = text("IdNumber");
-            if (!number) {
-                return "Enter your ID number.";
-            }
-            return /^[\p{L}\p{Nd} -]+$/u.test(number) ? null : "ID number may hold only letters, digits, spaces, and hyphens.";
-        }],
+        ["IdType", () => (field("IdType").value ? null : "Choose the type of ID.")],
+        [
+            "IdNumber",
+            () => {
+                const number = text("IdNumber");
+                if (!number) {
+                    return "Enter your ID number.";
+                }
+                return /^[\p{L}\p{Nd} -]+$/u.test(number)
+                    ? null
+                    : "ID number may hold only letters, digits, spaces, and hyphens.";
+            },
+        ],
         ["IdCountry", () => country("the ID issuing country")(text("IdCountry"))],
-        ["IdExpiry", () => {
-            const expiry = text("IdExpiry");
-            if (!isDate(expiry)) {
-                return "Enter the ID expiry date as YYYY-MM-DD.";
-            }
-            return expiry < productionDate ? "The ID must not expire before the date of original production." : null;
-        }],
-        ["SocialAccounts", () => {
-            const accounts = lines("SocialAccounts");
-            if (accounts.length > 20) {
-                return "List at most 20 social media accounts.";
-            }
-            for (const line of accounts) {
-                const [platform = "", account = "", ...rest] = line.split(",").map((part) => part.trim());
-                // A web address may itself contain commas, so only the first two separate.
-                const url = rest.join(",");
-                if (!platform || !account || longer(platform, 50) || longer(account, 100)) {
-                    return "Write each social media account as: platform, account name, and optionally a web address.";
+        [
+            "IdExpiry",
+            () => {
+                const expiry = text("IdExpiry");
+                if (!isDate(expiry)) {
+                    return "Enter the ID expiry date as YYYY-MM-DD.";
                 }
-                if (url && !(/^https?:\/\/[^\s/]+/i.test(url) && parses(url) && !longer(url, 2000))) {
-                    return "A social media web address must start with http:// or https://.";
+                return expiry < productionDate
+                    ? "The ID must not expire before the date of original production."
+                    : null;
+            },
+        ],
+        [
+            "SocialAccounts",
+            () => {
+                const accounts = lines("SocialAccounts");
+                if (accounts.length > 20) {
+                    return "List at most 20 social media accounts.";
                 }
-            }
-            return null;
-        }],
-        ["AcceptDataHandling", () => ticked("AcceptDataHandling") ? null : "Accept the data handling statement."],
-        ["Attest", () => ticked("Attest") ? null : "Certify the attestation."],
+                for (const line of accounts) {
+                    const [platform = "", account = "", ...rest] = line.split(",").map((part) => part.trim());
+                    // A web address may itself contain commas, so only the first two separate.
+                    const url = rest.join(",");
+                    if (!platform || !account || longer(platform, 50) || longer(account, 100)) {
+                        return "Write each social media account as: platform, account name, and optionally a web address.";
+                    }
+                    if (url && !(/^https?:\/\/[^\s/]+/i.test(url) && parses(url) && !longer(url, 2000))) {
+                        return "A social media web address must start with http:// or https://.";
+                    }
+                }
+                return null;
+            },
+        ],
+        ["AcceptDataHandling", () => (ticked("AcceptDataHandling") ? null : "Accept the data handling statement.")],
+        ["Attest", () => (ticked("Attest") ? null : "Certify the attestation.")],
         // Line breaks arrive as one character each, as the browser counts them here.
-        ["Addendum", () => longer(text("Addendum"), 2000) ? "The addendum must be at most 2,000 characters." : null],
+        ["Addendum", () => (longer(text("Addendum"), 2000) ? "The addendum must be at most 2,000 characters." : null)],
         // Each form has only some of the fields.
     ].filter(([name]) => field(name));
 
@@ -145,7 +177,8 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
             ["IdFront", "Add a photo of the front of your ID.", true],
             ["IdBack", "Add a photo of the back of your ID.", idType !== "" && idType !== "Passport"],
             ["Face", "Add a photo showing your face with the front of your ID.", true],
-        ].filter(([kind, , needed]) => needed && !photos.has(kind))
+        ]
+            .filter(([kind, , needed]) => needed && !photos.has(kind))
             .map(([kind, message]) => ({ message, href: `${form.dataset.photoPage}/${kind}` }));
     };
 
@@ -200,25 +233,29 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
             return;
         }
         shown = current;
-        summary.textContent = items.length === 0 ? `Everything is complete. You can ${goal} now.`
-            : `Finish ${items.length === 1 ? "this item" : `these ${items.length} items`} before you can ${goal}:`;
+        summary.textContent =
+            items.length === 0
+                ? `Everything is complete. You can ${goal} now.`
+                : `Finish ${items.length === 1 ? "this item" : `these ${items.length} items`} before you can ${goal}:`;
         panel.classList.toggle("warning", items.length > 0);
-        list.replaceChildren(...items.map((item) => {
-            const link = document.createElement("a");
-            link.textContent = item.message;
-            // The page's base address would otherwise send a bare "#field" link to the home page.
-            link.href = item.href ?? `${location.pathname}#${item.target.id}`;
-            if (item.target) {
-                link.addEventListener("click", (event) => {
-                    event.preventDefault();
-                    item.target.focus();
-                    item.target.scrollIntoView({ block: "center" });
-                });
-            }
-            const entry = document.createElement("li");
-            entry.append(link);
-            return entry;
-        }));
+        list.replaceChildren(
+            ...items.map((item) => {
+                const link = document.createElement("a");
+                link.textContent = item.message;
+                // The page's base address would otherwise send a bare "#field" link to the home page.
+                link.href = item.href ?? `${location.pathname}#${item.target.id}`;
+                if (item.target) {
+                    link.addEventListener("click", (event) => {
+                        event.preventDefault();
+                        item.target.focus();
+                        item.target.scrollIntoView({ block: "center" });
+                    });
+                }
+                const entry = document.createElement("li");
+                entry.append(link);
+                return entry;
+            }),
+        );
     };
 
     // A change to one field can settle another, such as a tick box beside it or the address country.
@@ -241,7 +278,10 @@ for (const form of document.querySelectorAll("form[data-readiness]")) {
     };
     // A problem is first shown when a field is left or changed, then follows every key press.
     for (const type of ["change", "focusout"]) {
-        form.addEventListener(type, (event) => { visit(event); check(); });
+        form.addEventListener(type, (event) => {
+            visit(event);
+            check();
+        });
     }
     form.addEventListener("input", check);
     window.addEventListener("pageshow", check);
