@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-30T17:39:26Z
+- Updated: 2026-11-30T17:47:50Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -61,7 +61,8 @@
     signature, and submission. No PDF holding an addendum was inspected visually.
 - CI runs only when started by hand (D-65). It was started for the tooling
   checks on 2026-11-30 and passed: .NET tests, script checks, Markdown lint, and
-  image build.
+  image build. The workflow's actions have since been updated, and it has not
+  run with the new versions. The notice fix is covered by automated tests only.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
@@ -109,7 +110,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T17:39:26Z.
+Updated: 2026-11-30T17:47:50Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
@@ -155,10 +156,6 @@ Updated: 2026-11-30T17:39:26Z.
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The performer form checks run in the browser repeat some server rules, so a
   rule changed in `Performers.cs` must also be changed in `readiness.js`.
-- On the email settings tab, `Saved.` stays visible above the errors when a form
-  is refused after an earlier save.
-- CI warns that the versions of its GitHub actions target Node.js 20, which is
-  deprecated; they are forced to run on Node.js 24.
 - The script tests run in a simulated page: layout, touch, canvas drawing, and
   real passkeys are not covered.
 - The check for null-forgiving operators reads text rather than parsing code, so

@@ -10,11 +10,11 @@
 {
     <h1>Productions</h1>
     <p><a href="/companies/@CompanyId">Company details</a></p>
-    @if (Deleted == true)
+    @if (Deleted == true && Arriving)
     {
         <div class="notice" role="status"><p>Deleted.</p></div>
     }
-    @if (Left == true)
+    @if (Left == true && Arriving)
     {
         <div class="notice" role="status"><p>The company is no longer a co-producer of that production.</p></div>
     }
