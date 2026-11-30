@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-30T14:41:42Z
-- In flight: none. `feature/email-limit-settings` is complete and not pushed.
+- Updated: 2026-11-30T14:42:56Z
+- In flight: none. `feature/co-producers` holds only handoff updates.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 203 unit and 416 integration tests passed. No message has been sent
@@ -55,8 +55,8 @@
 
 ## Resume here
 
-Start co-producers (H-4, REQ-PROD-3 and 4) on a branch from `main` once
-`feature/email-limit-settings` is merged.
+Start co-producers (H-4, REQ-PROD-3 and 4) on `feature/co-producers`, which
+starts from `main`.
 
 ```bash
 dotnet test SignMy2257.slnx
