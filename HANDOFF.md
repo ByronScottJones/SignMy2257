@@ -2,14 +2,18 @@
 
 ## Status
 
-- Updated: 2026-11-30T17:09:35Z
+- Updated: 2026-11-30T17:31:20Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 217 unit, 493 integration, and 51 script tests passed. No message has
     been sent through a real SMTP server.
-  - The page and script changes made with the tooling checks have not been tried
-    in a browser.
+  - Chrome on a desktop, light mode, after the tooling changes: sign-in, a
+    refused passkey, registration, password reset, authenticator sign-in,
+    company and production saves, an invitation, both photo uploads, cropping and
+    its warnings, the form checks, signing, marking reviewed, a profile contact,
+    email settings, and a refused company limit. Other producer, profile, and
+    administrator pages were only loaded. Real passkeys and touch were not tried.
   - Chrome on a desktop, light mode: choosing combined email, a time, and a time
     zone. The combined email itself is covered by automated tests only.
   - Chrome on a desktop, light mode: accepting a co-producer invitation, and the
@@ -107,7 +111,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T17:09:35Z.
+Updated: 2026-11-30T17:31:20Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
@@ -153,6 +157,8 @@ Updated: 2026-11-30T17:09:35Z.
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The performer form checks run in the browser repeat some server rules, so a
   rule changed in `Performers.cs` must also be changed in `readiness.js`.
+- On the email settings tab, `Saved.` stays visible above the errors when a form
+  is refused after an earlier save.
 - The script tests run in a simulated page: layout, touch, canvas drawing, and
   real passkeys are not covered.
 - The check for null-forgiving operators reads text rather than parsing code, so
