@@ -2,9 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-30T15:22:50Z
-- In flight: none. `feature/manual-ci` and `feature/email-consolidation`, which
-  contains it, are complete and not pushed.
+- Updated: 2026-11-30T16:55:05Z
+- In flight: none. Manual CI and combined email are merged into `main`.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 217 unit and 457 integration tests passed. No message has been sent
@@ -56,15 +55,15 @@
     signature, and submission. No PDF holding an addendum was inspected visually.
 - CI runs only when started by hand (D-65). It last passed on `main` on
   2026-11-30 after the co-producers merge: tests, Markdown lint, and image build, and
-  code scanning completed.
+  code scanning completed. It has not run since manual CI and combined email
+  were merged; code scanning passed on `main` after those merges.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-Merge `feature/manual-ci`, then `feature/email-consolidation`. Then take the next
-item under Outstanding work with the owner.
+Take the next item under Outstanding work with the owner.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -106,7 +105,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T15:22:50Z.
+Updated: 2026-11-30T16:55:05Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
