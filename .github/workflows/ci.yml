@@ -21,6 +21,19 @@ jobs:
       - run: dotnet test SignMy2257.slnx -c Release --no-build --blame-hang-timeout 2m
       - run: dotnet format SignMy2257.slnx --verify-no-changes --no-restore --exclude src/SignMy2257.Infrastructure/Persistence/Migrations
 
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high
+
   markdown:
     runs-on: ubuntu-latest
     steps:

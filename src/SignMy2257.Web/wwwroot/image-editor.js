@@ -28,7 +28,7 @@ for (const editor of document.querySelectorAll("[data-editor]")) {
     svg.append(outline);
     stage.append(svg);
 
-    const handles = labels.map((label, i) => {
+    const handles = labels.map((label) => {
         const handle = document.createElement("button");
         handle.type = "button";
         handle.className = "corner";
