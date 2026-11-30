@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-30T15:07:58Z
-- In flight: none. `feature/co-producers` is complete and not pushed.
+- Updated: 2026-11-30T15:13:40Z
+- In flight: none. `feature/email-consolidation` holds only handoff updates.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 203 unit and 442 integration tests passed. No message has been sent
@@ -59,8 +59,8 @@
 
 ## Resume here
 
-Start email consolidation (H-19, REQ-MSG-11 to 13) on a branch from `main` once
-`feature/co-producers` is merged.
+Start email consolidation (H-19, REQ-MSG-11 to 13) on
+`feature/email-consolidation`, which starts from `main`.
 
 ```bash
 dotnet test SignMy2257.slnx
