@@ -2,12 +2,15 @@
 
 ## Status
 
-- Updated: 2026-11-29T22:18:52Z
-- In flight: none. `feature/emailed-invitations` is complete and not pushed.
+- Updated: 2026-11-29T22:28:37Z
+- In flight: none. `feature/email-limit-settings` is complete and not pushed.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 197 unit and 404 integration tests passed. No message has been sent
+  - Tests: 203 unit and 416 integration tests passed. No message has been sent
     through a real SMTP server.
+  - Chrome on a desktop, dark mode: the email settings tab, the administration
+    warning, and the refused email list. Saving a limit in the browser and the
+    completion notice are covered by automated tests only.
   - Chrome on a desktop, light mode: inviting by email, the delivery tag,
     reminders up to the daily limit and its refusal, and the month's count on the
     company page. Resubmission by email, completion notices, and the monthly
@@ -53,7 +56,7 @@
 ## Resume here
 
 Start co-producers (H-4, REQ-PROD-3 and 4) on a branch from `main` once
-`feature/emailed-invitations` is merged.
+`feature/email-limit-settings` is merged.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -92,18 +95,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-Owner: Byron Scott Jones. The agent chose these; confirm or change them.
-
-- The limit of 3 invitations or reminders in 24 hours counts all companies
-  together (D-51).
-- The completion notice goes to whoever issued the link used, even if they copied
-  it (D-52).
-- A reminder replaces the link even when it cannot be emailed, which discards the
-  performer's unsubmitted uploads (D-53).
+None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-29T22:18:52Z.
+Updated: 2026-11-29T22:28:37Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Failed member invitations, completion notices, and suspension notices are
@@ -175,7 +171,10 @@ Updated: 2026-11-29T22:18:52Z.
   does not email its owners.
 - Storage use is measured by reading the size of every record file of a company
   each time it is needed; this is unmeasured for large companies.
-- A completion notice skipped at the monthly limit leaves no trace.
+- A completion notice skipped at the monthly limit leaves no trace, and none is
+  sent if the form is submitted before the invitation email is marked sent.
+- The refused email list shows which account holders companies invited; cover it
+  in the privacy policy.
 - Saved performer images will be held with no expiry; cover this in the privacy
   policy.
 

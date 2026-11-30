@@ -1,11 +1,30 @@
 @page "/admin"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inject EmailLimitService EmailLimits
 
 <PageTitle>Administration</PageTitle>
 <h1>Administration</h1>
 <p>You are signed in as an administrator.</p>
+@if (refused > 0)
+{
+    <div class="notice warning" role="status">
+        <p>
+            Emails refused by a recipient's daily limit in the last 30 days: <strong>@refused</strong>.
+            <a href="admin/email-limits">See who was refused</a>
+        </p>
+    </div>
+}
 <p><a href="admin/companies">All companies</a></p>
 <p><a href="admin/plans">Plan limits</a></p>
 <p><a href="admin/opt-outs">Message opt-outs</a></p>
+<p><a href="admin/email-limits">Refused emails</a></p>
 <p><a href="admin/productions">All productions</a></p>
 <p><a href="admin/warnings">Undelivered deletion warnings</a></p>
+
+@code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    private int refused;
+
+    protected override async Task OnInitializedAsync() =>
+        refused = await EmailLimits.RefusalCountAsync(HttpContext.RequestAborted);
+}

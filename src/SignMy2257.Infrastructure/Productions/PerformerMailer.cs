@@ -14,7 +14,7 @@ namespace SignMy2257.Infrastructure.Productions;
 /// </summary>
 public sealed class PerformerMailer(
     AppDbContext db, EnvelopeCipher cipher, Outbox outbox, SuppressionService suppressions, PlanService plans,
-    TimeProvider time)
+    EmailLimitService limits, TimeProvider time)
 {
     private const string StillCopy = "You can still copy the invitation link.";
 
@@ -23,7 +23,8 @@ public sealed class PerformerMailer(
     /// either way (REQ-MSG-2).
     /// </summary>
     internal async Task<string?> SendLinkAsync(
-        Participation participation, string kind, string link, DateTime expiresUtc, CancellationToken cancellationToken)
+        Participation participation, Guid memberId, string kind, string link, DateTime expiresUtc,
+        CancellationToken cancellationToken)
     {
         var address = Address(participation)
             ?? throw new InvalidOperationException("The participation has no address.");
@@ -38,9 +39,12 @@ public sealed class PerformerMailer(
         // Counted across all companies: the limit protects the recipient.
         var recent = await db.Outbox.CountAsync(m => m.RecipientHash == recipient && m.CreatedUtc > since
             && (m.SentUtc != null || m.WithheldUtc == null), cancellationToken).ConfigureAwait(false);
-        if (recent >= MessagePolicy.RecipientLimit)
+        var (recipientUserId, limit) = await limits.ForAddressAsync(address, cancellationToken).ConfigureAwait(false);
+        if (recent >= limit)
         {
-            return $"That address has had {MessagePolicy.RecipientLimit} invitations or reminders in 24 hours, "
+            limits.Refused(company.Id, memberId, recipientUserId);
+            // The number is the recipient's own choice, so it is not given away.
+            return "That address has reached its limit of invitations and reminders for 24 hours, "
                 + $"so nothing was emailed. {StillCopy}";
         }
 
@@ -60,11 +64,19 @@ public sealed class PerformerMailer(
     }
 
     /// <summary>
-    /// Tells the member who issued a link that a form was submitted, and nothing more (REQ-MSG-10). Nothing is
-    /// sent if they have left the company or its monthly limit is reached.
+    /// Tells the member who emailed a link that a form was submitted, and nothing more (REQ-MSG-10). Nothing is
+    /// sent for a link the application did not deliver, if the member has left the company, or if its monthly
+    /// limit is reached.
     /// </summary>
-    internal async Task NotifySubmittedAsync(Guid productionId, Guid memberId, CancellationToken cancellationToken)
+    internal async Task NotifySubmittedAsync(
+        Guid productionId, Guid memberId, Guid linkMessageId, CancellationToken cancellationToken)
     {
+        if (!await db.Outbox.AnyAsync(m => m.Id == linkMessageId && m.SentUtc != null, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            return;
+        }
+
         var company = await PrimaryAsync(productionId, cancellationToken).ConfigureAwait(false);
         var address = await db.OrgMembers.Where(m => m.OrgId == company.Id && m.UserId == memberId)
             .Join(db.Users, m => m.UserId, u => u.Id, (m, u) => u.Email)

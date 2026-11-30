@@ -159,7 +159,7 @@ public sealed class InvitationService(
         var (link, expires) = AddInvitation(id, userId);
         var refusal = address is null
             ? null
-            : await EmailAsync(participation, address, MessagePolicy.Invitation, link, expires, cancellationToken)
+            : await EmailAsync(participation, userId, address, MessagePolicy.Invitation, link, expires, cancellationToken)
                 .ConfigureAwait(false);
         audit.Add(userId, "invitation.created", nameof(Participation), id);
         await SaveAsync(production, transaction, cancellationToken).ConfigureAwait(false);
@@ -168,11 +168,11 @@ public sealed class InvitationService(
 
     /// <summary>Stores the address and queues the link. Returns why nothing was queued, or null.</summary>
     internal Task<string?> EmailAsync(
-        Participation participation, string address, string kind, string link, DateTime expiresUtc,
+        Participation participation, Guid memberId, string address, string kind, string link, DateTime expiresUtc,
         CancellationToken cancellationToken)
     {
         mailer.SetAddress(participation, address);
-        return mailer.SendLinkAsync(participation, kind, link, expiresUtc, cancellationToken);
+        return mailer.SendLinkAsync(participation, memberId, kind, link, expiresUtc, cancellationToken);
     }
 
     /// <summary>An optional performer address: trimmed, or null when none was entered.</summary>
@@ -331,7 +331,7 @@ public sealed class InvitationService(
             if (change == LinkChange.Remind)
             {
                 refusal = await mailer.SendLinkAsync(
-                    participation, MessagePolicy.Reminder, issued.Link, issued.ExpiresUtc, cancellationToken)
+                    participation, userId, MessagePolicy.Reminder, issued.Link, issued.ExpiresUtc, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

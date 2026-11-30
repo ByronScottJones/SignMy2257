@@ -86,6 +86,9 @@ public sealed class OutboxProcessor(
         await db.Outbox.Where(m => m.RecipientHash != null && m.CreatedUtc <= old)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.RecipientHash, (string?)null), cancellationToken)
             .ConfigureAwait(false);
+        var forgotten = now - MessagePolicy.RefusalKept;
+        await db.EmailRefusals.Where(r => r.Utc <= forgotten).ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
         var due = await db.Outbox
             .Where(m => m.SentUtc == null && m.FailedUtc == null && m.WithheldUtc == null && m.NextAttemptUtc <= now)
             .OrderBy(m => m.NextAttemptUtc)
