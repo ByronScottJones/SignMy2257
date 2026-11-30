@@ -78,6 +78,7 @@ public static class AppSetup
         services.AddScoped<OutboxProcessor>();
         services.AddScoped<PerformerMailer>();
         services.AddScoped<EmailLimitService>();
+        services.AddScoped<DigestService>();
         services.AddScoped<CompanyService>();
         services.AddScoped<ClosureService>();
         services.AddScoped<AdminCompanyService>();

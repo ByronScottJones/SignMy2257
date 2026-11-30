@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/email-consolidation: combined daily email
+
+- Written: 2026-11-30T15:22:50Z
+- Branch and base: `feature/email-consolidation` from `feature/manual-ci`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Let account holders get performer emails separately or in one email a day at their own time and zone
+  - Combined waiting invitations, reminders, and completion notices, with one opt-out link
+- Spec and docs: combined email behavior, routes, entities, and decisions D-66 and D-67, for REQ-MSG-11 to 13; `README.md` status; `HANDOFF.md` H-19 removed
+- Verification: 217 unit and 457 integration tests, whitespace format, and Markdown lint passed; the setting checked in Chrome
+- Follow-up: none
+
 ## feature/manual-ci: manual CI
 
 - Written: 2026-11-30T15:18:03Z

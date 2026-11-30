@@ -55,11 +55,13 @@ public sealed class PerformerMailer(
 
         var expires = expiresUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         var reminder = kind == MessagePolicy.Reminder;
+        var expiry = $"The link works once and expires on {expires} UTC.";
         participation.MessageId = outbox.Add(kind, new EmailMessage(
             address,
             reminder ? $"Reminder: {company.Name} asks you to complete a form" : $"{company.Name} invites you to complete a form",
-            $"{company.Name} asks you to complete a form on SignMy2257:\n{link}\n\n"
-            + $"The link works once and expires on {expires} UTC."), company.Id);
+            $"{company.Name} asks you to complete a form on SignMy2257:\n{link}\n\n{expiry}",
+            // A combined email holds only the company, the link, and its expiry (REQ-MSG-12).
+            $"{company.Name}:\n{link}\n{expiry}"), company.Id);
         return null;
     }
 
@@ -87,8 +89,9 @@ public sealed class PerformerMailer(
             return;
         }
 
+        const string notice = "A performer form was submitted.";
         outbox.Add(MessagePolicy.Completion, new EmailMessage(
-            address, "A form was submitted on SignMy2257", "A performer form was submitted."), company.Id);
+            address, "A form was submitted on SignMy2257", notice, notice), company.Id);
     }
 
     internal string? Address(Participation participation) => participation.EmailProtected is { } stored
