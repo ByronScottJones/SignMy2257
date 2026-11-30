@@ -233,9 +233,11 @@ public sealed class InvitationService(
     internal async Task<OpenInvitation> CurrentAsync(Production found, CancellationToken cancellationToken)
     {
         var details = await productions.DetailsAsync(found, cancellationToken).ConfigureAwait(false);
+        // The primary comes first; the order of the rest must not change between a preview and its signature.
         var orgs = await db.ProductionProducers.Where(p => p.ProductionId == found.Id)
-            .OrderBy(p => p.Role)
-            .Join(db.ProducerOrgs, p => p.OrgId, o => o.Id, (p, o) => o)
+            .Join(db.ProducerOrgs, p => p.OrgId, o => o.Id, (p, o) => new { p.Role, Org = o })
+            .OrderBy(x => x.Role).ThenBy(x => x.Org.LegalName).ThenBy(x => x.Org.Id)
+            .Select(x => x.Org)
             .AsNoTracking()
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new OpenInvitation(details, orgs.Select(companies.Details).ToList());

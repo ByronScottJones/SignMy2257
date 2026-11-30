@@ -17,6 +17,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Production> Productions => Set<Production>();
     public DbSet<ProductionUrl> ProductionUrls => Set<ProductionUrl>();
     public DbSet<ProductionProducer> ProductionProducers => Set<ProductionProducer>();
+    public DbSet<CoProducerInvitation> CoProducerInvitations => Set<CoProducerInvitation>();
     public DbSet<Participation> Participations => Set<Participation>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<StagedImage> StagedImages => Set<StagedImage>();
@@ -75,6 +76,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             invitation.HasIndex(i => i.TokenHash).IsUnique();
             invitation.HasOne<ProducerOrg>().WithMany().HasForeignKey(i => i.OrgId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<CoProducerInvitation>(invitation =>
+        {
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+            invitation.HasIndex(i => i.NormalizedEmail);
+            invitation.HasOne<Production>().WithMany().HasForeignKey(i => i.ProductionId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<ProductionUrl>(url =>
         {

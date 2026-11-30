@@ -8,7 +8,8 @@ using SignMy2257.Infrastructure.Security;
 
 namespace SignMy2257.Infrastructure.Productions;
 
-public sealed record ProductionSummary(Guid Id, string Title, DateOnly OriginalDate, bool Archived, DateTime DeletionDueUtc);
+public sealed record ProductionSummary(
+    Guid Id, string Title, DateOnly OriginalDate, bool Archived, DateTime DeletionDueUtc, bool CoProducer);
 
 public sealed record ProductionView(
     Guid Id,
@@ -23,6 +24,9 @@ public sealed record ProductionView(
 
     /// <summary>The primary producer is suspended (REQ-ADM-4).</summary>
     public bool Suspended { get; init; }
+
+    /// <summary>The user's company on this production.</summary>
+    public Guid ViewerOrgId { get; init; }
 
     /// <summary>The user owns the primary producer, so may delete the production and its records.</summary>
     public bool CanDelete { get; init; }
@@ -41,11 +45,13 @@ public sealed class ProductionService(
         }
 
         var rows = await db.ProductionProducers.Where(p => p.OrgId == orgId)
-            .Join(db.Productions, p => p.ProductionId, x => x.Id, (p, x) => x)
+            .Join(db.Productions, p => p.ProductionId, x => x.Id, (p, x) => new { p.Role, Production = x })
             .AsNoTracking()
-            .OrderByDescending(x => x.OriginalDate).ThenBy(x => x.Title)
+            .OrderByDescending(x => x.Production.OriginalDate).ThenBy(x => x.Production.Title)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return rows.Select(x => new ProductionSummary(x.Id, x.Title, x.OriginalDate, x.ArchivedUtc is not null, Due(x))).ToList();
+        return rows.Select(x => new ProductionSummary(
+            x.Production.Id, x.Production.Title, x.Production.OriginalDate, x.Production.ArchivedUtc is not null,
+            Due(x.Production), x.Role == ProducerRole.CoProducer)).ToList();
     }
 
     /// <summary>Visible to members of any producer company; editable by members of the primary one.</summary>
@@ -64,6 +70,11 @@ public sealed class ProductionService(
             .Select(p => p.OrgId)
             .SingleAsync(cancellationToken).ConfigureAwait(false);
         var closing = await db.IsClosingAsync(primary, cancellationToken).ConfigureAwait(false);
+        // The company the user sees it through, which is the primary one when they belong to it.
+        var viewer = await db.ProductionProducers.Where(p => p.ProductionId == productionId)
+            .Join(db.OrgMembers.Where(m => m.UserId == userId), p => p.OrgId, m => m.OrgId, (p, m) => p)
+            .OrderBy(p => p.Role).Select(p => p.OrgId)
+            .FirstAsync(cancellationToken).ConfigureAwait(false);
         return new ProductionView(
             production.Id,
             primary,
@@ -73,6 +84,7 @@ public sealed class ProductionService(
             await DetailsAsync(production, cancellationToken).ConfigureAwait(false))
         {
             Closing = closing,
+            ViewerOrgId = viewer,
             Suspended = await db.IsSuspendedAsync(primary, cancellationToken).ConfigureAwait(false),
             CanDelete = !closing && await db.OrgMembers
                 .AnyAsync(m => m.OrgId == primary && m.UserId == userId && m.Role == OrgRole.Owner, cancellationToken)

@@ -48,6 +48,9 @@ public sealed class AccountDeletionService(AppDbContext db, EncryptedFileStore f
             db.OrgInvitations.RemoveRange(await db.OrgInvitations
                 .Where(i => i.NormalizedEmail == user.NormalizedEmail)
                 .ToListAsync(cancellationToken).ConfigureAwait(false));
+            db.CoProducerInvitations.RemoveRange(await db.CoProducerInvitations
+                .Where(i => i.NormalizedEmail == user.NormalizedEmail)
+                .ToListAsync(cancellationToken).ConfigureAwait(false));
             // The database removes what belongs to the account and unlinks the submissions.
             db.Users.Remove(user);
             audit.Add(userId, "account.deleted", nameof(AppUser), userId);

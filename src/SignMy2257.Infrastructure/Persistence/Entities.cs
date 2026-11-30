@@ -123,6 +123,22 @@ public sealed class ProductionProducer
     public ProducerRole Role { get; set; }
 }
 
+/// <summary>An invitation for a company to become a co-producer, sent to one address (REQ-PROD-3).</summary>
+public sealed class CoProducerInvitation
+{
+    public Guid Id { get; set; }
+    public Guid ProductionId { get; set; }
+    public required string NormalizedEmail { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedUtc { get; set; }
+    public DateTime ExpiresUtc { get; set; }
+    public DateTime? UsedUtc { get; set; }
+    public DateTime? RevokedUtc { get; set; }
+
+    /// <summary>The queued email carrying the link, when one was sent.</summary>
+    public Guid? MessageId { get; set; }
+}
+
 public sealed class Participation
 {
     public Guid Id { get; set; }

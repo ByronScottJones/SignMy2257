@@ -149,7 +149,8 @@ public sealed class ReviewService(
             differences.Add("The production details changed.");
         }
 
-        if (!Same(signed.Producers, current.Producers))
+        // Co-producers come and go without changing the record: signing covers those added later.
+        if (!Same(signed.Producers[0], current.Producers[0]))
         {
             differences.Add("The producer or custodian details changed.");
         }
