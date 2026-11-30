@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/manual-ci: manual CI
+
+- Written: 2026-11-30T15:18:03Z
+- Branch and base: `feature/manual-ci` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Limited the CI workflow to manual runs
+  - Brought `HANDOFF.md` up to date after the previous merge
+- Spec and docs: build and release section, decision D-65; `HANDOFF.md`
+- Verification: Markdown lint passed; the workflow has not been run since the change
+- Follow-up: CodeQL default setup still runs automatically
+
 ## feature/co-producers: co-producer companies
 
 - Written: 2026-11-30T15:07:58Z

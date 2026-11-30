@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T15:07:58Z
+- Last reviewed against the code: 2026-11-30T15:18:03Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -920,8 +920,10 @@ proxy such as Caddy that provides HTTPS. Compose mounts the data directory and
 supplies the key and SMTP password as secrets.
 
 CI runs build, tests, formatting, Markdown lint, a dependency vulnerability
-check that fails on high severity, and an image build for both architectures.
-Deployment is manual. Warnings are treated as errors.
+check that fails on high severity, and an image build for both architectures. It
+runs only when started by hand, so start it for a branch before merging:
+`gh workflow run CI --ref <branch>`. Deployment is manual. Warnings are treated
+as errors.
 
 ## 11. Verification plan
 
@@ -1013,3 +1015,4 @@ be used.
 | D-62 | A co-producer company can leave, and the primary's owners are told | Owner decision | Removal by the primary only | Another message kind |
 | D-63 | A suspended or closing company cannot accept, and removal works while archived or suspended | Suspension stops taking on work; removal only takes access away | Blocking removal | An archived production's retention restarts on removal |
 | D-64 | Co-producer changes do not mark records as changed | Signing covers co-producers added later | Flagging every record | A renamed co-producer is not flagged |
+| D-65 | CI runs only when started by hand | Owner decision | Running on every push to `main` and pull request | A change can be merged without being tested in CI |

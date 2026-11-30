@@ -2,8 +2,8 @@
 
 ## Status
 
-- Updated: 2026-11-30T15:13:40Z
-- In flight: none. `feature/email-consolidation` holds only handoff updates.
+- Updated: 2026-11-30T15:18:03Z
+- In flight: none. `feature/manual-ci` makes CI manual and is not pushed.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
   - Tests: 203 unit and 442 integration tests passed. No message has been sent
@@ -51,7 +51,8 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI passed on `main` on 2026-11-30: tests, Markdown lint, and image build, and
+- CI runs only when started by hand (D-65). It last passed on `main` on
+  2026-11-30 after the co-producers merge: tests, Markdown lint, and image build, and
   code scanning completed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -103,9 +104,12 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T15:07:58Z.
+Updated: 2026-11-30T15:18:03Z.
 
 - Do not use real data yet: the statements are unreviewed.
+- CI does not run on its own, so a pull request shows no test result unless it
+  is started for the branch. CodeQL default setup is configured separately in
+  the repository settings and still runs automatically.
 - Failed member invitations, completion notices, and suspension notices are
   logged but no page lists them.
 - The message log is never pruned, and used or expired co-producer invitations
