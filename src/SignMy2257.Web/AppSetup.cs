@@ -288,6 +288,7 @@ public static class AppSetup
             && !(HttpMethods.IsGet(request.Method) && request.Path.Value?.EndsWith("/image", StringComparison.Ordinal) == true))
         || (HttpMethods.IsPost(request.Method)
             && request.Path.StartsWithSegments("/productions")
+            // A path that starts with these segments has a value.
             && (request.Path.Value!.EndsWith("/performers", StringComparison.OrdinalIgnoreCase)
                 || request.Path.Value.EndsWith("/producers", StringComparison.OrdinalIgnoreCase)
                 || request.Path.Value.Contains("/submissions/", StringComparison.OrdinalIgnoreCase)))

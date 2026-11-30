@@ -55,7 +55,7 @@ public sealed partial class SubmissionTests : IDisposable
             ["Input.Location"] = "Springfield Studio",
             ["Input.Urls"] = "https://example.com/" + new string('a', 300),
         });
-        var production = created.Headers.Location!.OriginalString.Split('?')[0].Split('/')[^1];
+        var production = created.Location().OriginalString.Split('?')[0].Split('/')[^1];
         var performers = $"/productions/{production}/performers";
         var response = await owner.SubmitAsync(performers, "invite-performer", new() { ["Invite.Label"] = "Performer One" });
         var link = Regex.Match(await response.Content.ReadAsStringAsync(), "value=\"https://signmy.example.com(/invite/[^\"]+)\"")
@@ -150,12 +150,13 @@ public sealed partial class SubmissionTests : IDisposable
     {
         var setup = await PrepareAsync();
         var response = await SubmitAsync(setup, await FieldsAsync(setup));
-        var receipt = new Uri(new Uri("https://localhost/"), response.Headers.Location!).AbsolutePath;
+        var receipt = new Uri(new Uri("https://localhost/"), response.Location()).AbsolutePath;
 
         var download = await setup.Performer.GetAsync($"{receipt}/pdf");
 
         download.StatusCode.Should().Be(HttpStatusCode.OK);
-        download.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        download.MediaType().Should().Be("application/pdf");
+        // A download names its file; the test fails if not.
         download.Content.Headers.ContentDisposition!.FileName.Should().MatchRegex(@"^[0-9a-f-]{36}_\d{8}T\d{9}Z\.pdf$");
         var bytes = await download.Content.ReadAsByteArrayAsync();
         var (pages, text) = Read(bytes);
@@ -260,6 +261,7 @@ public sealed partial class SubmissionTests : IDisposable
             await scope.ServiceProvider.GetRequiredService<DraftService>()
                 .SaveAsync(token, key, TwiceDetails, CancellationToken.None);
             reviewed = (await scope.ServiceProvider.GetRequiredService<SubmissionService>()
+                // The page exists for a link that works.
                 .ReviewAsync(token, key, CancellationToken.None))!.Version;
         }
 
@@ -307,10 +309,10 @@ public sealed partial class SubmissionTests : IDisposable
         var html = await (await setup.Owner.GetAsync(path)).Content.ReadAsStringAsync();
 
         html.Should().Contain("Not yet reviewed").And.Contain("X1234567").And.Contain("documents/Signature");
-        (await setup.Owner.GetAsync($"{path}/documents/IdFront")).Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
-        (await setup.Owner.GetAsync($"{path}/documents/Signature")).Content.Headers.ContentType!.MediaType.Should().Be("image/png");
+        (await setup.Owner.GetAsync($"{path}/documents/IdFront")).MediaType().Should().Be("image/jpeg");
+        (await setup.Owner.GetAsync($"{path}/documents/Signature")).MediaType().Should().Be("image/png");
         (await setup.Owner.GetAsync($"{path}/documents/IdBack")).StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await setup.Owner.GetAsync($"{path}/pdf")).Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        (await setup.Owner.GetAsync($"{path}/pdf")).MediaType().Should().Be("application/pdf");
         (await DatabaseAsync(db => db.AuditEvents.Select(e => e.Action).ToListAsync()))
             .Should().Contain(["submission.created", "submission.viewed", "document.viewed", "pdf.downloaded"]);
     }
@@ -424,7 +426,7 @@ public sealed partial class SubmissionTests : IDisposable
         var response = await setup.Owner.GetAsync($"/record/{id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().EndWith($"productions/{setup.Production}");
+        response.Location().OriginalString.Should().EndWith($"productions/{setup.Production}");
     }
 
     [Fact]

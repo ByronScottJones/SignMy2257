@@ -1,9 +1,9 @@
 @page "/companies/new"
 @page "/companies/{CompanyId:guid}"
 @attribute [Authorize]
+@inherits RequestPage
 @inject CompanyService Companies
 @inject PlanService PlanLimits
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Company</PageTitle>
@@ -43,12 +43,12 @@
         <AntiforgeryToken />
         <fieldset disabled="@(!Editable)">
             <legend>Producer</legend>
-            <Field Name="LegalName" Label="Company legal name" Value="@Input!.LegalName" MaxLength="200" Errors="errors" />
-            <Field Name="ContactLegalName" Label="Producer contact legal name" Value="@Input.ContactLegalName" MaxLength="200" Errors="errors" />
-            <AddressFields Name="Address" Legend="Company street address" Value="Input.Address" Errors="errors" />
-            <Field Name="CustodianName" Label="Custodian of records name" Value="@Input.CustodianName" MaxLength="200" Errors="errors" />
-            <Field Name="CustodianTitle" Label="Custodian title" Value="@Input.CustodianTitle" MaxLength="100" Errors="errors" />
-            <AddressFields Name="CustodianAddress" Legend="Custodian street address" Value="Input.CustodianAddress" Errors="errors" />
+            <Field Name="LegalName" Label="Company legal name" Value="@Entered.LegalName" MaxLength="200" Errors="errors" />
+            <Field Name="ContactLegalName" Label="Producer contact legal name" Value="@Entered.ContactLegalName" MaxLength="200" Errors="errors" />
+            <AddressFields Name="Address" Legend="Company street address" Value="Entered.Address" Errors="errors" />
+            <Field Name="CustodianName" Label="Custodian of records name" Value="@Entered.CustodianName" MaxLength="200" Errors="errors" />
+            <Field Name="CustodianTitle" Label="Custodian title" Value="@Entered.CustodianTitle" MaxLength="100" Errors="errors" />
+            <AddressFields Name="CustodianAddress" Legend="Custodian street address" Value="Entered.CustodianAddress" Errors="errors" />
             @if (Editable)
             {
                 <button type="submit">Save</button>
@@ -68,8 +68,8 @@
 
 @code {
     [Parameter] public Guid? CompanyId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "company")] private CompanyForm.Input? Input { get; set; }
+    private CompanyForm.Input Entered => Input ??= new();
     [SupplyParameterFromQuery] private bool? Saved { get; set; }
 
     private IReadOnlyList<ValidationError> errors = [];
@@ -82,8 +82,6 @@
     private bool saved;
 
     private bool Editable => canManage && !closing;
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override async Task OnInitializedAsync()
     {
@@ -122,8 +120,8 @@
         }
 
         var result = CompanyId is { } id
-            ? await Companies.UpdateAsync(UserId, id, Input!.ToDetails(), HttpContext.RequestAborted)
-            : await Companies.CreateAsync(UserId, Input!.ToDetails(), HttpContext.RequestAborted);
+            ? await Companies.UpdateAsync(UserId, id, Entered.ToDetails(), HttpContext.RequestAborted)
+            : await Companies.CreateAsync(UserId, Entered.ToDetails(), HttpContext.RequestAborted);
         switch (result.Outcome)
         {
             case Outcome.Ok:

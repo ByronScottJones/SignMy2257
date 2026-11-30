@@ -233,6 +233,7 @@ public sealed class CoProducerService(
             foreach (var owner in owners)
             {
                 outbox.Add(MessagePolicy.CoProducerLeft, new EmailMessage(
+                    // Every account has an email address.
                     owner!,
                     "A co-producer left a production",
                     $"{company} is no longer a co-producer of {view.Details.Title}."));

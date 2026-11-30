@@ -177,6 +177,7 @@ public sealed class RetentionService(
             }
 
             warning.MessageId = outbox.Add(
+                // Every account has an email address.
                 "deletion-warning", Message(owner.Email!, production, kind, due, now), primaryOrgId);
             warning.QueuedUtc = now;
             warning.FailedUtc = null;

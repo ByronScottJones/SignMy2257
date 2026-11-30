@@ -205,6 +205,6 @@ public sealed class ProfileTests : IDisposable
         var response = await (await SignedInAsync()).GetAsync("/account/security");
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().Be("/profile/security");
+        response.Location().OriginalString.Should().Be("/profile/security");
     }
 }

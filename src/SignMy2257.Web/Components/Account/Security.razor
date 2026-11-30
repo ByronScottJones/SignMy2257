@@ -1,5 +1,6 @@
 @page "/profile/security"
 @attribute [Authorize]
+@inherits RequestPage
 @using System.Buffers.Text
 @inject SignInManager<AppUser> SignIn
 @inject UserManager<AppUser> Users
@@ -105,7 +106,6 @@ else
 </form>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "passkeys", Name = "Existing")] private ExistingInput? Existing { get; set; }
     [SupplyParameterFromForm(FormName = "add-passkey", Name = "NewPasskey")] private NewPasskeyInput? NewPasskey { get; set; }
     [SupplyParameterFromForm(FormName = "enable-2fa", Name = "Enable")] private CodeInput? Enable { get; set; }
@@ -165,7 +165,9 @@ else
 
     private async Task LoadAsync()
     {
+        // Callers return first when there is no account.
         passkeys = await Users.GetPasskeysAsync(user!);
+        // Callers return first when there is no account.
         if (!user!.TwoFactorEnabled)
         {
             authenticatorKey = await Users.GetAuthenticatorKeyAsync(user);
@@ -203,8 +205,8 @@ else
 
     private async Task ChangePasskeyAsync()
     {
-        var id = Existing?.Remove ?? Existing?.Rename;
-        if (user is null || id is null || !Base64Url.IsValid(id))
+        if (user is null || Existing is not { } existing || (existing.Remove ?? existing.Rename) is not { } id
+            || !Base64Url.IsValid(id))
         {
             return;
         }
@@ -216,7 +218,7 @@ else
             return;
         }
 
-        if (Existing!.Remove is not null)
+        if (existing.Remove is not null)
         {
             await Users.RemovePasskeyAsync(user, credentialId);
             await Emails.SecurityChangeAsync(user, "account.passkey-removed", "A passkey was removed.");
@@ -224,7 +226,7 @@ else
         }
         else
         {
-            passkey.Name = PasskeyName(Existing.Names.GetValueOrDefault(id));
+            passkey.Name = PasskeyName(existing.Names.GetValueOrDefault(id));
             await Users.AddOrUpdatePasskeyAsync(user, passkey);
             message = "Passkey renamed.";
         }

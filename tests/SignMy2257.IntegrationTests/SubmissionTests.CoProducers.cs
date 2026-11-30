@@ -98,7 +98,7 @@ public sealed partial class SubmissionTests
 
         before.StatusCode.Should().Be(HttpStatusCode.NotFound);
         offer.Should().Contain("Example Studios").And.Contain(PartnerCompany);
-        accepted.Headers.Location!.OriginalString.Should().EndWith($"/productions/{setup.Production}");
+        accepted.Location().OriginalString.Should().EndWith($"/productions/{setup.Production}");
         again.Should().Contain("not valid for your account");
         (await DatabaseAsync(db => db.Productions.Select(p => p.LastUpdateUtc).SingleAsync()))
             .Should().BeAfter(DateTime.UtcNow.AddMinutes(-5));
@@ -193,7 +193,7 @@ public sealed partial class SubmissionTests
             ["Input.Location"] = "Elsewhere",
         });
 
-        var page = await co.Partner.GetAsync(other.Headers.Location!.OriginalString.Split('?')[0]);
+        var page = await co.Partner.GetAsync(other.Location().OriginalString.Split('?')[0]);
         var list = await co.Partner.GetAsync($"/companies/{primary}/productions");
 
         page.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -293,6 +293,7 @@ public sealed partial class SubmissionTests
                 await PostAsync(setup.Owner, $"/productions/{setup.Production}", "archive");
                 break;
             default:
+                // This case creates the administrator first.
                 await SuspendAsync(admin!, primary);
                 break;
         }
@@ -358,7 +359,7 @@ public sealed partial class SubmissionTests
         var response = await co.Partner.SubmitAsync(co.Producers, "co-producers", new() { ["Change.Remove"] = co.Company });
         await DeliverAsync();
 
-        response.Headers.Location!.OriginalString.Should().EndWith($"/companies/{co.Company}/productions?left=true");
+        response.Location().OriginalString.Should().EndWith($"/companies/{co.Company}/productions?left=true");
         SentTo(Owner).Should().ContainSingle(m => m.Subject.Contains("co-producer left"))
             .Which.Body.Should().StartWith($"{PartnerCompany} is no longer a co-producer of Signed Title.");
         (await CoProducerCountAsync()).Should().Be(0);

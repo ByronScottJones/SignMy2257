@@ -1,4 +1,5 @@
 @page "/storage"
+@inherits RequestPage
 
 <PageTitle>Cookies and storage</PageTitle>
 <h1>Cookies and storage</h1>
@@ -9,5 +10,4 @@
 <StorageRequest />
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 }

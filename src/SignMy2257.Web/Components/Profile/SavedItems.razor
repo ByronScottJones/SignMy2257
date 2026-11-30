@@ -1,5 +1,6 @@
 @page "/profile/saved"
 @attribute [Authorize]
+@inherits RequestPage
 @inject PerformerAccountService Accounts
 
 <PageTitle>Saved photos and details</PageTitle>
@@ -66,8 +67,6 @@
 </section>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
-
     private Guid userId;
     private IReadOnlyList<SavedImageInfo> images = [];
     private SavedDetails? saved;

@@ -69,7 +69,7 @@ public sealed partial class SubmissionTests
         var response = await ConfirmAsync(setup.Owner, ProductionDeletion(setup));
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().Contain("/productions?deleted=true");
+        response.Location().OriginalString.Should().Contain("/productions?deleted=true");
         (await RowsAsync()).Should().OnlyContain(count => count == 0);
         StoredFiles().Should().BeEmpty();
         (await DatabaseAsync(db => db.ProducerOrgs.CountAsync())).Should().Be(1);
@@ -204,7 +204,7 @@ public sealed partial class SubmissionTests
 
         pages.Should().Contain("Signed Title").And.Contain("Example Studios").And.Contain(participation.ToString())
             .And.NotContain("Performer One").And.NotContain("Łukasz").And.NotContain("records.zip");
-        refused.Headers.Location!.OriginalString.Should().Contain("/account/denied");
+        refused.Location().OriginalString.Should().Contain("/account/denied");
         response.StatusCode.Should().Be(HttpStatusCode.Found);
         whole.StatusCode.Should().Be(HttpStatusCode.Found);
         (await RowsAsync()).Should().OnlyContain(count => count == 0);

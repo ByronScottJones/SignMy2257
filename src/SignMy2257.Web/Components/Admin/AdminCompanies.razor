@@ -1,5 +1,6 @@
 @page "/admin/companies"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject AdminCompanyService Companies
 
 <PageTitle>Companies</PageTitle>
@@ -62,7 +63,6 @@
 </form>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "company-search", Name = "Find")] private FindInput? Find { get; set; }
     private IReadOnlyList<ValidationError> errors = [];
     private Paged<AdminCompany>? found;

@@ -1,8 +1,8 @@
 @page "/productions/{ProductionId:guid}/submissions/{ParticipationId:guid}"
 @attribute [Authorize]
+@inherits RequestPage
 @inject SubmissionService Submissions
 @inject ReviewService Reviews
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Performer record</PageTitle>
@@ -126,7 +126,6 @@
 @code {
     [Parameter] public Guid ProductionId { get; set; }
     [Parameter] public Guid ParticipationId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromQuery] private int? Version { get; set; }
     [SupplyParameterFromForm(FormName = "review", Name = "Review")] private ActionInput? Review { get; set; }
@@ -137,8 +136,6 @@
     private string? link;
     private bool emailed;
     private string? emailRefusal;
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

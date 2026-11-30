@@ -1,7 +1,7 @@
 @page "/companies"
 @attribute [Authorize]
+@inherits RequestPage
 @inject CompanyService Companies
-@inject UserManager<AppUser> Users
 
 <PageTitle>Companies</PageTitle>
 <h1>Your producer companies</h1>
@@ -25,10 +25,9 @@ else
 <p><a class="button" href="/companies/new">Create a company</a></p>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] private bool? Closed { get; set; }
     private IReadOnlyList<CompanySummary> companies = [];
 
     protected override async Task OnInitializedAsync() =>
-        companies = await Companies.ListAsync(Guid.Parse(Users.GetUserId(HttpContext.User)!), HttpContext.RequestAborted);
+        companies = await Companies.ListAsync(UserId, HttpContext.RequestAborted);
 }

@@ -1,8 +1,8 @@
 @page "/productions/{ProductionId:guid}/performers"
 @attribute [Authorize]
+@inherits RequestPage
 @inject InvitationService Invitations
 @inject ReviewService Reviews
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Performers</PageTitle>
@@ -125,7 +125,6 @@
 @code {
     [Parameter] public Guid ProductionId { get; set; }
     [SupplyParameterFromQuery] private bool? Deleted { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "participations", Name = "Change")] private ChangeInput? Change { get; set; }
     [SupplyParameterFromForm(FormName = "invite-performer", Name = "Invite")] private InviteInput? Invite { get; set; }
 
@@ -136,8 +135,6 @@
     private bool emailed;
     private string? emailRefusal;
     private string? message;
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

@@ -1,4 +1,5 @@
 @page "/record/{SubmissionId:guid}"
+@inherits RequestPage
 @inject SubmissionService Submissions
 @inject ProductionService Productions
 @inject UserManager<AppUser> Users
@@ -26,7 +27,6 @@
 
 @code {
     [Parameter] public Guid SubmissionId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
 
     private RecordSummary? summary;
 

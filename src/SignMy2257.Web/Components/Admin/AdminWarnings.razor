@@ -1,5 +1,6 @@
 @page "/admin/warnings"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject RetentionService Retention
 
 <PageTitle>Undelivered warnings</PageTitle>
@@ -40,7 +41,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<UndeliveredWarning> warnings = [];
 
     protected override async Task OnInitializedAsync() =>

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T15:22:50Z
+- Last reviewed against the code: 2026-11-30T17:09:35Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -838,7 +838,9 @@ services directly. The signature area is a small script on a drawing canvas.
 | `src/SignMy2257.Core/` | Domain types, validation, authorization rules, plan limits |
 | `src/SignMy2257.Infrastructure/` | Database, encrypted files, images, PDF, email, backups |
 | `tests/SignMy2257.UnitTests/` | Rules without external resources |
-| `tests/SignMy2257.IntegrationTests/` | HTTP, database, files, and email |
+| `tests/SignMy2257.IntegrationTests/` | HTTP, database, files, email, and checks of the documents |
+| `tests/scripts/` | The browser scripts, in a simulated page |
+| `tools/` | Commands for maintaining the project |
 
 Data flow: browser, HTTPS reverse proxy, web application, authorization, service,
 database and encrypted files. Email is queued in the database and sent by a
@@ -966,7 +968,12 @@ Tests read this file and fail when its versions, build commands, default limits,
 configuration, web routes, quoted messages, or worked examples drift from the
 code. They also fail when `CHANGELOG.md` or `HANDOFF.md` holds a pull request
 number, commit id, or merge state. `tools/changelog-status.sh` prints those
-facts for each changelog entry from git.
+facts for each changelog entry from git. Another test fails when C# or Razor
+code uses the null-forgiving operator without a comment on its line or the line
+above.
+
+`npm run changelog:status` runs the same command. Node.js 22.13 or later is
+needed for the script checks only.
 
 ## 11. Verification plan
 
@@ -1063,3 +1070,4 @@ be used.
 | D-67 | Completion notices in a combined email are counted in one line | They say only that forms were submitted | One line each; naming companies | The member cannot tell which production |
 | D-68 | Browser scripts are checked with Node.js tools, and tested in jsdom | The project guidance names Prettier, ESLint, and Vitest | No checks; a real browser in CI | Layout, touch, and canvas drawing are not tested automatically |
 | D-69 | Document checks are integration tests that read the files | They run with the other tests, with no extra tool | A separate script | Quoted messages are matched by their fixed parts only |
+| D-70 | Repeated null-forgiving operators are replaced by shared helpers, and each remaining one is commented and checked by a test | The project's .NET rule, with the owner's choice of method | Comments alone; relaxing the rule | The check reads text, so an exclamation in a string can need a comment |

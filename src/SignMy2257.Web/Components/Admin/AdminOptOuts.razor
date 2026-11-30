@@ -1,7 +1,7 @@
 @page "/admin/opt-outs"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject SuppressionService Suppressions
-@inject UserManager<AppUser> Users
 
 <PageTitle>Message opt-outs</PageTitle>
 <h1>Message opt-outs</h1>
@@ -22,7 +22,6 @@
 </form>
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "remove-opt-out", Name = "Block")] private BlockInput? Block { get; set; }
 
     private IReadOnlyList<ValidationError> errors = [];
@@ -38,7 +37,7 @@
         }
 
         var removed = await Suppressions.RemoveAsync(
-            Guid.Parse(Users.GetUserId(HttpContext.User)!), address, HttpContext.RequestAborted);
+            UserId, address, HttpContext.RequestAborted);
         message = removed ? "Block removed." : "That address is not blocked.";
     }
 

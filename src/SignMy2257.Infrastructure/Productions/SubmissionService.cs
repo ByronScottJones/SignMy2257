@@ -122,6 +122,7 @@ public sealed class SubmissionService(
         ArgumentNullException.ThrowIfNull(performer);
         var normalized = performer.Normalized();
         var errors = normalized
+            // An invitation opens only for a production with a date.
             .Validate(page.Invitation.Production.OriginalDate!.Value, DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime))
             .ToList();
         PrintableDetails.Check(errors, normalized);
@@ -187,6 +188,7 @@ public sealed class SubmissionService(
         var (signature, problem) = SignatureProcessor.Process(request.Signature);
         if (signature is null)
         {
+            // The processor names a problem whenever it returns no signature.
             errors.Add(new(SignatureField, problem!));
         }
 
@@ -195,6 +197,7 @@ public sealed class SubmissionService(
             return Result.Invalid(errors);
         }
 
+        // A missing signature added an error, and errors returned above.
         return await StoreAsync(token, open.ParticipationId, review, addendum, signature!, request, cancellationToken)
             .ConfigureAwait(false);
     }
@@ -559,6 +562,7 @@ public sealed class SubmissionService(
 
     internal static SubmissionSnapshot Snapshot(EnvelopeCipher cipher, Submission submission) =>
         JsonSerializer.Deserialize<SubmissionSnapshot>(
+            // Stored snapshots are never JSON null.
             cipher.Unprotect(submission.SnapshotProtected, SnapshotContext(submission.Id)))!;
 
     private void AddDocument(Guid submissionId, DocumentKind kind, Guid fileId, long size, string sha256) =>

@@ -98,7 +98,9 @@ internal sealed class SoftwareAuthenticator : IDisposable
 
     public string Create(JsonElement options, string origin)
     {
+        // The server always sends this option.
         _relyingParty = options.GetProperty("rp").GetProperty("id").GetString()!;
+        // The server always sends this option.
         _userHandle = options.GetProperty("user").GetProperty("id").GetString()!;
         var point = _key.ExportParameters(false).Q;
 

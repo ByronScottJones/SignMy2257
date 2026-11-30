@@ -15,6 +15,7 @@
 </dl>
 
 @code {
+    // The framework sets it, and callers must supply it.
     [Parameter, EditorRequired] public CompanyPlan Plan { get; set; } = default!;
 
     private string Show(LimitKind kind) => Plan.Limits[kind]?.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) ?? "unlimited";

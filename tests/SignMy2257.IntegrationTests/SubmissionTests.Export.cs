@@ -12,9 +12,11 @@ public sealed partial class SubmissionTests
     {
         var response = await setup.Owner.GetAsync($"/productions/{setup.Production}/records.zip");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/zip");
+        response.MediaType().Should().Be("application/zip");
+        // A download names its file; the test fails if not.
         response.Content.Headers.ContentDisposition!.FileName.Should()
             .MatchRegex($"^{setup.Production}_[0-9]{{8}}T[0-9]{{9}}Z\\.zip$");
+        // The test fails if the header is missing.
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         using var archive = new ZipArchive(await response.Content.ReadAsStreamAsync(), ZipArchiveMode.Read);
         return archive.Entries.ToDictionary(entry => entry.FullName, entry =>
@@ -124,7 +126,7 @@ public sealed partial class SubmissionTests
         var signedOut = await _app.NewBrowser().GetAsync(path);
 
         signedOut.StatusCode.Should().Be(HttpStatusCode.Found);
-        signedOut.Headers.Location!.OriginalString.Should().Contain("/account/login");
+        signedOut.Location().OriginalString.Should().Contain("/account/login");
         (await stranger.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

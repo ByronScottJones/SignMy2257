@@ -298,7 +298,7 @@ public sealed partial class SubmissionTests
         var refused = await CreateProductionAsync(setup, company);
         var plan = await PlanAsync(company);
 
-        saved.Headers.Location!.OriginalString.Should().Contain("saved=true");
+        saved.Location().OriginalString.Should().Contain("saved=true");
         page.Should().MatchRegex("name=\"Limits\\[Free_ActiveProductions\\]\" type=\"text\" value=\"1\"");
         refused.Should().Contain("Active production limit reached (1 of 1).");
         plan.Limits[LimitKind.StorageMiB].Should().BeNull();
@@ -326,7 +326,7 @@ public sealed partial class SubmissionTests
         var saved = await admin.SubmitAsync("/admin/plans", "plan-limits",
             TierFields().ToDictionary(f => f.Key, _ => ""));
 
-        saved.Headers.Location!.OriginalString.Should().Contain("saved=true");
+        saved.Location().OriginalString.Should().Contain("saved=true");
         var limits = await PlansAsync(p => p.TierLimitsAsync(CancellationToken.None));
         limits.Values.Should().HaveCount(10).And.OnlyContain(value => value == null);
     }
@@ -433,7 +433,7 @@ public sealed partial class SubmissionTests
         var outsider = _app.NewBrowser();
         await outsider.SignUpAsync(_app, "outsider@example.com");
 
-        (await setup.Owner.GetAsync("/admin/plans")).Headers.Location!.OriginalString.Should().Contain("/account/denied");
+        (await setup.Owner.GetAsync("/admin/plans")).Location().OriginalString.Should().Contain("/account/denied");
         (await outsider.GetAsync($"/companies/{company}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 

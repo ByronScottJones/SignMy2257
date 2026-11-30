@@ -14,13 +14,12 @@
 @code {
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
     [SupplyParameterFromForm(FormName = "second-factor")] private FormInput? Input { get; set; }
+    private FormInput Entered => Input ??= new();
     private List<ValidationError> errors = [];
-
-    protected override void OnInitialized() => Input ??= new();
 
     private async Task SubmitAsync()
     {
-        var code = (Input!.Code ?? "").Replace(" ", "");
+        var code = (Entered.Code ?? "").Replace(" ", "");
         // Authenticator codes are six digits; anything else is tried as a recovery code.
         var result = code.Length == 6 && code.All(char.IsAsciiDigit)
             ? await SignIn.TwoFactorAuthenticatorSignInAsync(code, isPersistent: false, rememberClient: false)

@@ -1,8 +1,8 @@
 @page "/admin/companies/{CompanyId:guid}"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject AdminCompanyService Companies
 @inject PlanService PlanLimits
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Company administration</PageTitle>
@@ -108,7 +108,6 @@
 
 @code {
     [Parameter] public Guid CompanyId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "suspend-company", Name = "Suspension")] private SuspensionInput? Suspension { get; set; }
 
     [SupplyParameterFromForm(FormName = "mark-paid", Name = "Payment")] private PaymentInput? Payment { get; set; }
@@ -118,8 +117,6 @@
     private CompanyPlan? plan;
     private IReadOnlyList<PaymentEntry> history = [];
     private IReadOnlyList<ValidationError> errors = [];
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override async Task OnInitializedAsync()
     {
@@ -136,9 +133,11 @@
 
     // After a refused save the form shows what was entered.
     private bool IsOverridden(LimitKind kind) =>
+        // Only the shown form asks, after the plan is loaded.
         Own is null ? plan!.Overrides.ContainsKey(kind) : Own.ContainsKey($"Override_{kind}");
 
     private string? OverrideValue(LimitKind kind) => Own is null
+        // Only the shown form asks, after the plan is loaded.
         ? plan!.Overrides.GetValueOrDefault(kind)?.ToString(System.Globalization.CultureInfo.InvariantCulture)
         : Own.GetValueOrDefault($"Value_{kind}");
 

@@ -214,6 +214,6 @@ public sealed partial class SubmissionTests
     {
         var setup = await SubmittedAsync();
 
-        (await setup.Owner.GetAsync("/admin/warnings")).Headers.Location!.OriginalString.Should().Contain("/account/denied");
+        (await setup.Owner.GetAsync("/admin/warnings")).Location().OriginalString.Should().Contain("/account/denied");
     }
 }

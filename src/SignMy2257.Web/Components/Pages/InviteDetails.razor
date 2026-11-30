@@ -1,4 +1,5 @@
 @page "/invite/{Token}/details"
+@inherits RequestPage
 @inject SubmissionService Submissions
 @inject DraftService Drafts
 @inject PerformerAccountService Accounts
@@ -35,19 +36,19 @@ else
         <AntiforgeryToken />
         <fieldset>
             <legend>Your names</legend>
-            <Field Name="FirstName" Label="Legal first name" Value="@Input!.FirstName" Autocomplete="given-name" MaxLength="100" Required="false" Errors="errors" />
-            <CheckBox Name="NoFirstName" Label="I have no first name" Checked="Input.NoFirstName" />
-            <Field Name="MiddleName" Label="Middle name (optional)" Value="@Input.MiddleName" Autocomplete="additional-name" MaxLength="100" Required="false" Errors="errors" />
-            <Field Name="LastName" Label="Legal last name" Value="@Input.LastName" Autocomplete="family-name" MaxLength="100" Errors="errors" />
-            <Field Name="StageName" Label="Stage name" Value="@Input.StageName" MaxLength="100" Errors="errors" />
-            <TextArea Name="OtherNames" Label="Every other name you have used, one per line (maiden names, aliases, nicknames)" Value="@Input.OtherNames" Errors="errors" />
-            <CheckBox Name="NoOtherNames" Label="I have used no other name" Checked="Input.NoOtherNames" />
+            <Field Name="FirstName" Label="Legal first name" Value="@Entered.FirstName" Autocomplete="given-name" MaxLength="100" Required="false" Errors="errors" />
+            <CheckBox Name="NoFirstName" Label="I have no first name" Checked="Entered.NoFirstName" />
+            <Field Name="MiddleName" Label="Middle name (optional)" Value="@Entered.MiddleName" Autocomplete="additional-name" MaxLength="100" Required="false" Errors="errors" />
+            <Field Name="LastName" Label="Legal last name" Value="@Entered.LastName" Autocomplete="family-name" MaxLength="100" Errors="errors" />
+            <Field Name="StageName" Label="Stage name" Value="@Entered.StageName" MaxLength="100" Errors="errors" />
+            <TextArea Name="OtherNames" Label="Every other name you have used, one per line (maiden names, aliases, nicknames)" Value="@Entered.OtherNames" Errors="errors" />
+            <CheckBox Name="NoOtherNames" Label="I have used no other name" Checked="Entered.NoOtherNames" />
         </fieldset>
         <fieldset>
             <legend>About you</legend>
-            <Field Name="DateOfBirth" Label="Date of birth (YYYY-MM-DD)" Value="@Input.DateOfBirth" Autocomplete="bday"
+            <Field Name="DateOfBirth" Label="Date of birth (YYYY-MM-DD)" Value="@Entered.DateOfBirth" Autocomplete="bday"
                    Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
-            <AddressFields Name="Address" Legend="Home address" Value="Input.Address" Errors="errors" />
+            <AddressFields Name="Address" Legend="Home address" Value="Entered.Address" Errors="errors" />
         </fieldset>
         <fieldset>
             <legend>Identity document</legend>
@@ -58,17 +59,17 @@ else
                 <option value="">Choose one</option>
                 @foreach (var (value, label) in IdTypes)
                 {
-                    <option value="@value" selected="@(Input.IdType == value)">@label</option>
+                    <option value="@value" selected="@(Entered.IdType == value)">@label</option>
                 }
             </select>
-            <Field Name="IdNumber" Label="ID number" Value="@Input.IdNumber" MaxLength="50" Errors="errors" />
-            <Field Name="IdCountry" Label="Issuing country code (two letters, such as US)" Value="@Input.IdCountry" MaxLength="2" Errors="errors" />
-            <Field Name="IdExpiry" Label="Expiry date (YYYY-MM-DD)" Value="@Input.IdExpiry"
+            <Field Name="IdNumber" Label="ID number" Value="@Entered.IdNumber" MaxLength="50" Errors="errors" />
+            <Field Name="IdCountry" Label="Issuing country code (two letters, such as US)" Value="@Entered.IdCountry" MaxLength="2" Errors="errors" />
+            <Field Name="IdExpiry" Label="Expiry date (YYYY-MM-DD)" Value="@Entered.IdExpiry"
                    Pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" Placeholder="YYYY-MM-DD" MaxLength="10" Errors="errors" />
         </fieldset>
         <fieldset>
             <legend>Social media (optional)</legend>
-            <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Input.SocialAccounts" Errors="errors" />
+            <TextArea Name="SocialAccounts" Label="One account per line: platform, account name, URL (the URL is optional)" Value="@Entered.SocialAccounts" Errors="errors" />
         </fieldset>
         <div class="notice warning" data-blockers data-goal="continue" hidden>
             <p role="status" data-blockers-summary></p>
@@ -88,8 +89,8 @@ else
     ];
 
     [Parameter] public string Token { get; set; } = "";
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "performer")] private PerformerForm.Input? Input { get; set; }
+    private PerformerForm.Input Entered => Input ??= new();
     [SupplyParameterFromQuery(Name = "saved")] private bool UseSaved { get; set; }
 
     private SigningPage? signing;
@@ -133,7 +134,7 @@ else
             return;
         }
 
-        var performer = Input!.ToDetails().Normalized();
+        var performer = Entered.ToDetails().Normalized();
         browserKey = UploadEndpoints.EnsureBrowserKey(HttpContext);
         // Kept even when something is wrong, so that leaving to add a photo loses nothing.
         if (!await Drafts.SaveAsync(Token, browserKey, performer, HttpContext.RequestAborted))

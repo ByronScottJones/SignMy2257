@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/tooling-gaps: script, document, and null-safety checks
+
+- Written: 2026-11-30T17:09:35Z
+- Branch and base: `feature/tooling-gaps` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, decisions); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Formatted the browser scripts with Prettier, as a separate commit, and added ESLint, 51 Vitest tests in jsdom, and a CI job for them
+  - Added tests that fail when the specification drifts from the code, and when the changelog or handoff holds git facts; added `tools/changelog-status.sh` to print those facts
+  - Replaced repeated null-forgiving operators with a page base class, a signed-in user method, form accessors, and test helpers; commented the rest, with a test that rejects an uncommented one
+  - Documented the `/companies` routes and moved REQ-IMG-10 into the requirements
+  - Brought `HANDOFF.md` up to date after the previous merge
+- Spec and docs: sections 2, 3, 6, 9, 10, and 11, decisions D-68 to D-70; `README.md` and `AGENTS.md` commands; `HANDOFF.md` H-16 removed
+- Verification: 217 unit, 493 integration, and 51 script tests, whitespace format, Prettier, ESLint, ShellCheck, npm audit, and Markdown lint passed. Altered specification text and an altered script rule made tests fail. The CI workflow was not run, and the pages were not checked in a browser
+- Follow-up: run the CI workflow for the branch
+
 ## feature/email-consolidation: combined daily email
 
 - Written: 2026-11-30T15:22:50Z

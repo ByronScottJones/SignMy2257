@@ -1,5 +1,6 @@
 @page "/admin/email-limits"
 @attribute [Authorize(Policy = AccountPolicy.AdminPolicy)]
+@inherits RequestPage
 @inject EmailLimitService Limits
 
 <PageTitle>Refused emails</PageTitle>
@@ -37,7 +38,6 @@ else
 }
 
 @code {
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     private IReadOnlyList<RefusedEmail> refusals = [];
 
     protected override async Task OnInitializedAsync() =>

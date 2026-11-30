@@ -43,6 +43,7 @@
 </article>
 
 @code {
+    // The framework sets it, and callers must supply it.
     [Parameter, EditorRequired] public SubmissionSnapshot Document { get; set; } = default!;
     [Parameter, EditorRequired] public IReadOnlyList<ImageKind> Photos { get; set; } = [];
     [Parameter, EditorRequired] public string Token { get; set; } = "";

@@ -20,7 +20,7 @@ public sealed partial class SubmissionTests
         var setup = await PrepareAsync();
         var response = await setup.Performer.SubmitAsync($"{setup.Link}/details", "performer", await FieldsAsync(setup));
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        response.Headers.Location!.OriginalString.Should().EndWith("/review");
+        response.Location().OriginalString.Should().EndWith("/review");
         return setup;
     }
 
@@ -72,7 +72,7 @@ public sealed partial class SubmissionTests
         var response = await setup.Performer.SubmitAsync($"{setup.Link}/review", "sign", fields);
 
         response.StatusCode.Should().Be(HttpStatusCode.Found);
-        var receipt = new Uri(new Uri("https://localhost/"), response.Headers.Location!).AbsolutePath;
+        var receipt = new Uri(new Uri("https://localhost/"), response.Location()).AbsolutePath;
         var (_, text) = Read(await (await setup.Performer.GetAsync($"{receipt}/pdf")).Content.ReadAsByteArrayAsync());
         static string Flat(string value) => Regex.Replace(value, @"\s+", "");
         // Every heading, label, value, and statement in the preview is in the PDF, in the same order.
@@ -148,7 +148,7 @@ public sealed partial class SubmissionTests
             ["Input.GoTo"] = "details",
             ["Input.Addendum"] = "Held while editing.",
         });
-        response.Headers.Location!.OriginalString.Should().EndWith("/details");
+        response.Location().OriginalString.Should().EndWith("/details");
 
         var form = await PageAsync(setup.Performer, $"{setup.Link}/details");
 
@@ -185,7 +185,7 @@ public sealed partial class SubmissionTests
         var review = await other.GetAsync($"{setup.Link}/review");
 
         review.StatusCode.Should().Be(HttpStatusCode.Found);
-        review.Headers.Location!.OriginalString.Should().EndWith("/details");
+        review.Location().OriginalString.Should().EndWith("/details");
         (await PageAsync(other, $"{setup.Link}/details")).Should().NotContain("X1234567");
     }
 

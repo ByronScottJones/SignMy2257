@@ -28,7 +28,7 @@ public sealed partial class UploadTests : IDisposable
             ["Input.OriginalDate"] = DateTime.UtcNow.ToString("yyyy-MM-dd"),
             ["Input.Location"] = "Springfield",
         });
-        var page = created.Headers.Location!.OriginalString.Split('?')[0] + "/performers";
+        var page = created.Location().OriginalString.Split('?')[0] + "/performers";
         var response = await owner.SubmitAsync(page, "invite-performer", new() { ["Invite.Label"] = "Performer One" });
         var link = Regex.Match(await response.Content.ReadAsStringAsync(), "value=\"https://signmy.example.com(/invite/[^\"]+)\"");
         return new(owner, page, link.Groups[1].Value);
@@ -100,7 +100,7 @@ public sealed partial class UploadTests : IDisposable
     {
         var response = await browser.GetAsync($"{setup.Link}/photos/IdFront/image{query}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("image/jpeg");
+        response.MediaType().Should().Be("image/jpeg");
         return await response.Content.ReadAsByteArrayAsync();
     }
 

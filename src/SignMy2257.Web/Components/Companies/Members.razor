@@ -1,7 +1,7 @@
 @page "/companies/{CompanyId:guid}/members"
 @attribute [Authorize]
+@inherits RequestPage
 @inject CompanyService Companies
-@inject UserManager<AppUser> Users
 @inject NavigationManager Navigation
 
 <PageTitle>Members</PageTitle>
@@ -62,7 +62,6 @@
 
 @code {
     [Parameter] public Guid CompanyId { get; set; }
-    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromForm(FormName = "members", Name = "Change")] private ChangeInput? Change { get; set; }
     [SupplyParameterFromForm(FormName = "invite", Name = "Invite")] private InviteInput? Invite { get; set; }
 
@@ -70,8 +69,6 @@
     private IReadOnlyList<ValidationError> errors = [];
     private string? message;
     private bool suspended;
-
-    private Guid UserId => Guid.Parse(Users.GetUserId(HttpContext.User)!);
 
     protected override Task OnInitializedAsync() => LoadAsync();
 

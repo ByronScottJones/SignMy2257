@@ -40,6 +40,7 @@ public sealed class ReviewService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return submissions.GroupBy(s => s.ParticipationId).ToDictionary(g => g.Key, g =>
         {
+            // A group holds at least one submission.
             var latest = g.MaxBy(s => s.Version)!;
             if (latest.RejectedUtc is not null)
             {
@@ -65,6 +66,7 @@ public sealed class ReviewService(
             .ConfigureAwait(false);
         if (found is not var (production, _, submission))
         {
+            // There is a refusal whenever nothing was found.
             return refused!;
         }
 
@@ -99,6 +101,7 @@ public sealed class ReviewService(
             .ConfigureAwait(false);
         if (found is not var (production, participation, submission))
         {
+            // There is a refusal whenever nothing was found.
             return new(refused!);
         }
 

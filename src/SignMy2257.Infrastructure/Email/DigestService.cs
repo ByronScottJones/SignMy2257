@@ -98,6 +98,7 @@ public sealed class DigestService(AppDbContext db, AuditLog audit, TimeProvider 
         var zone = TimeZoneInfo.TryFindSystemTimeZoneById(user.DigestTimeZone ?? DefaultZone, out var found)
             ? found
             : TimeZoneInfo.Utc;
+        // The query returns accounts with a time only.
         var at = TimeOnly.MinValue.AddMinutes(user.DigestMinutes!.Value);
         return (user.Id, DigestSchedule.NextUtc(time.GetUtcNow().UtcDateTime, at, zone));
     }
