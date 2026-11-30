@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-29T22:28:37Z
+- Last reviewed against the code: 2026-11-30T14:51:02Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -161,6 +161,9 @@ Engineers and coding agents building or maintaining the service, and the owner.
 | REQ-MSG-8 | A performer's address is optional when inviting, stored encrypted, and erased once they submit or are revoked. A producer MAY enter it again when requesting resubmission. |
 | REQ-MSG-9 | Reminders are sent only when a producer asks. Because links are not stored, a reminder creates a new link and the old one stops working. |
 | REQ-MSG-10 | When a form is submitted through a link the application delivered by email, the member who sent it is told only that a form was submitted. A link the producer copied and sent causes no notice. The message counts against the limit and is skipped when the limit is reached. |
+| REQ-MSG-11 | A person with an account MUST be able to choose separate performer emails, the default, or one combined email a day, sent at a time and time zone they select. People without an account get separate emails. |
+| REQ-MSG-12 | A combined email holds the performer invitations, reminders, and completion notices waiting for that address, from any number of companies, and one opt-out link. For each invitation or reminder it holds only the company name, the link, and its expiry. Every other message is sent immediately. |
+| REQ-MSG-13 | Each invitation, reminder, and completion notice in a combined email counts against its company's monthly limit, and each invitation and reminder against the recipient's daily limit. The combined email itself is not counted again. |
 | REQ-ADM-1 | Administrators MUST be able to search companies, view plan, expiry, and usage, mark paid, extend, revoke, override limits, and suspend or restore a company. |
 | REQ-ADM-3 | Companies are found by part of the legal name or of an owner's email address, ignoring case. Administrator company and production lists show 25 rows per page. Search text MUST NOT be put in a web address. |
 | REQ-ADM-4 | Suspending requires a reason, shown on the company page to its owners and emailed to them unless they have opted out (REQ-MSG-7). While suspended, a company cannot create productions, invite performers or members, issue or reissue links, request resubmission, or send producer messages; its unused performer links and member invitations do not work. Editing, reviewing, revoking, viewing, downloading, deleting, and closing still work, retention continues, and deletion warnings are sent. Restoring ends this, and unexpired links work again. |
@@ -966,3 +969,7 @@ be used.
 | D-52 | Only a link delivered by email causes a completion notice | Owner decision | Notifying whoever issued any link | Members who send links themselves are not told |
 | D-53 | A reminder replaces the link even when it cannot be emailed | Owner decision; links are not stored, and the producer can copy the new one | Keeping the old link | The performer's old link and uploads are lost |
 | D-54 | Administrators see refused emails, naming recipients who have accounts | Owner decision | Naming only the sender; keeping every address | An administrator learns that an account holder was invited by a company |
+| D-55 | Only performer invitations, reminders, and completion notices can be combined | Owner decision; access, security, deletion, and suspension messages cannot wait | Combining them too | Those still arrive separately |
+| D-56 | Combined email is optional, off by default, and needs an account | Owner decision | Combining by default; combining for every address | People without an account get every message separately |
+| D-57 | The daily send follows the person's time zone | Owner decision; it follows daylight saving | An hour in UTC | Time zone data is needed |
+| D-58 | Items in a combined email count against limits; the email itself does not | Owner decision | Free combined mail | A company's usage is the same either way |

@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-11-30T14:42:56Z
+- Updated: 2026-11-30T14:51:02Z
 - In flight: none. `feature/co-producers` holds only handoff updates.
 - Verified 2026-11-29 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -47,7 +47,7 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI passed on `main` on 2026-11-29: tests, Markdown lint, and image build, and
+- CI passed on `main` on 2026-11-30: tests, Markdown lint, and image build, and
   code scanning completed.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
@@ -89,7 +89,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-4 | Co-producers | Shared productions | REQ-PROD-3, REQ-PROD-4 verified | Nothing | 2026-11-28T18:52:06Z |
-| H-19 | Email consolidation: queue emails by recipient and send one combined email a day; let each person choose combined or separate emails. Settle first: which messages can be combined, what people without an account get, the sending time, and how the monthly and daily limits count | Requested by the owner on 2026-11-30 | Requirements recorded in `ENGINEERING.md` and verified | Nothing | 2026-11-30T14:41:42Z |
+| H-19 | Email consolidation: let account holders choose one combined performer email a day at their own time (REQ-MSG-11 to 13, D-55 to D-58); not built | Requested by the owner on 2026-11-30 | REQ-MSG-11 to 13 verified | Nothing | 2026-11-30T14:51:02Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | H-4 | 2026-11-27T18:16:19Z |
 | H-16 | Close gaps with the project guidance: run Prettier and ESLint on the scripts and add tests for them; add tests that fail when text quoted in `ENGINEERING.md` drifts and when `CHANGELOG.md` holds git facts, with a command that prints those facts; comment or remove null-forgiving operators. The owner approved Prettier reformatting as a separate change | `agents/` rules not met | Each check runs in CI and passes | Nothing | 2026-11-27T22:55:34Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
