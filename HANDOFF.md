@@ -2,11 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-30T17:57:06Z
+- Updated: 2026-12-03T14:26:36Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 217 unit, 496 integration, and 51 script tests passed. No message has
+  - Tests: 217 unit, 528 integration, and 51 script tests passed. No message has
     been sent through a real SMTP server.
   - Chrome on a desktop, light mode, after the tooling changes: sign-in, a
     refused passkey, registration, password reset, authenticator sign-in,
@@ -104,8 +104,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-20 | Add instant notification API calls: push a call to a configured endpoint (for example a webhook or a phone push service) as soon as an event happens, such as a submission, a resubmission, a completed record, or a honeypot hit, instead of waiting for the daily email | Producers and the administrator only learn of events by email | A configured endpoint receives a call within seconds of each chosen event, failures are retried and logged, and the endpoint address and secret are kept as configuration and never in the repository | Owner decision on which events and which service | 2026-12-01T00:00:00Z |
-| H-21 | Add honeypot APIs and URLs: decoy routes that no real page links to, such as `/wp-login.php`, `/.env`, `/phpmyadmin`, `/admin.php`, and fake `/api/` paths, which always refuse the request and never reveal anything real | Scanners and bots probe for common weak points | Each decoy refuses with a fixed response, is excluded from `robots.txt`, is covered by tests, and is listed in `ENGINEERING.md` | Nothing | 2026-12-01T00:00:00Z |
-| H-22 | Capture the address of every honeypot hit for fail2ban: write one line per hit, with the real client address from the trusted proxy setting, to a log file in a volume that fail2ban on the host can read, and add a fail2ban filter and jail that ban the address at the firewall | Repeated probes should be blocked before they reach real pages | A hit appears in the log with the real client address, not the proxy address, and fail2ban bans it in a test; the filter, jail, and log path are in `DEPLOYMENT.md` | H-21 | 2026-12-01T00:00:00Z |
+| H-22 | Capture the address of every honeypot hit for fail2ban. The decoys are in `src/SignMy2257.Web/Honeypots.cs` and log nothing yet: write one line per hit, with the real client address from the trusted proxy setting, to a log file in a volume that fail2ban on the host can read, and add a fail2ban filter and jail that ban the address at the firewall | Repeated probes should be blocked before they reach real pages | A hit appears in the log with the real client address, not the proxy address, and fail2ban bans it in a test; the filter, jail, and log path are in `DEPLOYMENT.md` | Nothing | 2026-12-03T14:28:51Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | Nothing | 2026-11-27T18:16:19Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
@@ -116,7 +115,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T17:57:06Z.
+Updated: 2026-12-03T14:26:36Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to

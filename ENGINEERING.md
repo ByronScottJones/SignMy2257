@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T17:47:50Z
+- Last reviewed against the code: 2026-12-03T14:26:24Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -227,6 +227,7 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
 | REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
 | REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. The one exception is confirming a message opt-out, which stores nothing in the browser. |
+| REQ-SEC-9 | Decoy paths that scanners probe for MUST refuse every request, by any method, with 404 and the body `Not found.`, before any other work, so that no cookie is set and nothing real is revealed. No page links to them, `robots.txt` MUST NOT list them, and none may be the path of a real route. |
 
 ### Compatibility, accessibility, and performance
 
@@ -282,6 +283,33 @@ days; there is no producer branding.
 | `/storage`, `/storage/declined` | Public: the storage request, and the page shown after declining |
 | `/storage/answer` | Public form post of `answer` (`accept` or `decline`) and `returnUrl` |
 | `/health/live`, `/health/ready` | Public, no detail beyond status |
+
+### Decoy paths
+
+Requests to these paths, and to anything beneath them, in any letter case, are
+refused as REQ-SEC-9 states. A real route MUST NOT start with one of them.
+Mentioning one here is not a link: no page of the site links to them.
+
+| Path |
+| --- |
+| `/.aws` |
+| `/.env` |
+| `/.git` |
+| `/.ssh` |
+| `/actuator` |
+| `/admin.php` |
+| `/api` |
+| `/backup.sql` |
+| `/cgi-bin` |
+| `/config.php` |
+| `/phpmyadmin` |
+| `/server-status` |
+| `/vendor` |
+| `/wp-admin` |
+| `/wp-content` |
+| `/wp-includes` |
+| `/wp-login.php` |
+| `/xmlrpc.php` |
 
 ### Command line
 
@@ -995,6 +1023,7 @@ needed for the script checks only.
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
+| REQ-SEC-9 | Every decoy and method is refused the same way with no cookie; near misses reach the ordinary page; no real route or page mentions a decoy |
 | REQ-COMP-* | Replace the container and verify data; run on both architectures |
 | REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
 | REQ-UI-* | Date format tests; manual review of every page in both variants on a phone and a desktop, with contrast checks |
@@ -1078,3 +1107,4 @@ be used.
 | D-68 | Browser scripts are checked with Node.js tools, and tested in jsdom | The project guidance names Prettier, ESLint, and Vitest | No checks; a real browser in CI | Layout, touch, and canvas drawing are not tested automatically |
 | D-69 | Document checks are integration tests that read the files | They run with the other tests, with no extra tool | A separate script | Quoted messages are matched by their fixed parts only |
 | D-70 | Repeated null-forgiving operators are replaced by shared helpers, and each remaining one is commented and checked by a test | The project's .NET rule, with the owner's choice of method | Comments alone; relaxing the rule | The check reads text, so an exclamation in a string can need a comment |
+| D-71 | Decoy paths are refused by a middleware ahead of routing, with a plain 404 for any method | No cookie, redirect, or page work happens for a probe; a plain body keeps the not-found page from replacing it | Registering decoy routes; 403 | A scanner can tell a decoy from a real missing page by its body |
