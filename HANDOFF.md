@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-12-03T14:26:36Z
+- Updated: 2026-12-03T15:20:00Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -103,8 +103,9 @@ In priority order. Owner of every item: Byron Scott Jones.
 | --- | --- | --- | --- | --- | --- |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
-| H-20 | Add instant notification API calls: push a call to a configured endpoint (for example a webhook or a phone push service) as soon as an event happens, such as a submission, a resubmission, a completed record, or a honeypot hit, instead of waiting for the daily email | Producers and the administrator only learn of events by email | A configured endpoint receives a call within seconds of each chosen event, failures are retried and logged, and the endpoint address and secret are kept as configuration and never in the repository | Owner decision on which events and which service | 2026-12-01T00:00:00Z |
-| H-22 | Capture the address of every honeypot hit for fail2ban. The decoys are in `src/SignMy2257.Web/Honeypots.cs` and log nothing yet: write one line per hit, with the real client address from the trusted proxy setting, to a log file in a volume that fail2ban on the host can read, and add a fail2ban filter and jail that ban the address at the firewall | Repeated probes should be blocked before they reach real pages | A hit appears in the log with the real client address, not the proxy address, and fail2ban bans it in a test; the filter, jail, and log path are in `DEPLOYMENT.md` | Nothing | 2026-12-03T14:28:51Z |
+| H-20 | Send administrators an instant notification through [Pushover](https://pushover.net/api) as soon as an event happens: honeypot hits above an adjustable threshold, and problems with producer and company account creation, deletion, and payment. Producers keep email until SMS is enabled | Administrators only learn of events by email | Each of those events posts to `https://api.pushover.net/1/messages.json` within seconds, to a configured group key; failures, including a 429 at the monthly limit, are retried and logged; a daily cap keeps the free quota of 10,000 messages a month from being used up; messages hold no personal data (REQ-SEC-5) and fit 1,024 characters; the app token and group key are kept as configuration or secret files and never in the repository; the honeypot threshold is two settings, by default 10 hits from one address in 10 minutes, with one message per address per window | The honeypot threshold needs hits counted per address (H-22) | 2026-12-03T15:20:00Z |
+| H-22 | Log every honeypot hit for fail2ban. The decoys are in `src/SignMy2257.Web/Honeypots.cs` and log nothing yet: write one line per hit, with the real client address from the trusted proxy setting, to `/data/logs/honeypot.log` in the data volume, so that the host can read it | Repeated probes should be blocked before they reach real pages | A hit appears in the log with the real client address, not the proxy address, and the log path and line format are in `ENGINEERING.md` | The owner confirming that the proxy (likely Cloudflare) passes the original address, and that its address ranges are in the trusted proxy setting | 2026-12-03T15:20:00Z |
+| H-23 | Add the fail2ban filter and jail that ban an address from the honeypot log at the firewall, and describe them in `DEPLOYMENT.md` | Repeated probes should be blocked before they reach real pages | A hit from a test address is banned by fail2ban on the host; the filter, jail, and log path are in `DEPLOYMENT.md` | H-22 and a host running fail2ban | 2026-12-03T15:20:00Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | Nothing | 2026-11-27T18:16:19Z |
 | H-6 | Replace outdated documents | Documents describe features that do not work | Only accurate documents remain | Nothing | 2026-11-28T18:52:06Z |
@@ -115,9 +116,13 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-12-03T14:26:36Z.
+Updated: 2026-12-03T15:20:00Z.
 
 - Do not use real data yet: the statements are unreviewed.
+- Behind Cloudflare or another proxy, the application sees the proxy's address
+  unless the proxy's ranges are in the trusted proxy setting and it forwards the
+  visitor's address. This is unconfirmed (H-22); rate limits and honeypot logs
+  depend on it.
 - Combined email needs time zone data. The container image has not been run to
   confirm that it lists the zones.
 - CI does not run on its own, so a pull request shows no test result unless it
