@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure;
+using SignMy2257.Web;
 
 namespace SignMy2257.IntegrationTests.Documents;
 
@@ -173,6 +174,16 @@ public class SpecificationTests
 
         documented.Where(pattern => !pattern.EndsWith("/*", StringComparison.Ordinal)).Should()
             .BeSubsetOf(routes, "each documented route should exist");
+    }
+
+    [Fact]
+    public void Decoy_paths_match_the_application()
+    {
+        var documented = Repository.Table(Repository.Section(Spec, "### Decoy paths"))
+            .SelectMany(row => Repository.CodeSpans(row[0])).ToList();
+
+        documented.Should().BeEquivalentTo(Honeypots.Paths);
+        Spec.Should().Contain($"`{Honeypots.Refusal}`", "the refusal body is quoted in REQ-SEC-9");
     }
 
     [Fact]

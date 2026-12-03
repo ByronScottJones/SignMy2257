@@ -165,6 +165,7 @@ public static class AppSetup
         }
 
         app.UseExceptionHandler("/error", createScopeForErrors: true);
+        app.UseHoneypots();
         app.Use(async (context, next) =>
         {
             var headers = context.Response.Headers;

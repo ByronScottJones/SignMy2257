@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/honeypots: decoy paths
+
+- Written: 2026-12-03T14:26:36Z
+- Branch and base: `feature/honeypots` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added 18 decoy paths, such as `/wp-login.php`, `/.env`, and `/api`, that any method refuses with 404 and `Not found.` before routing, cookies, or any other work
+  - Added tests for each decoy and method, near misses, no real route being shadowed, and no page or `robots.txt` mentioning a decoy
+- Spec and docs: REQ-SEC-9, the decoy paths list, D-71, and the verification row in `ENGINEERING.md`; H-21 removed and H-22 updated in `HANDOFF.md`
+- Verification: 217 unit, 528 integration, and 51 script tests, whitespace format, and Markdown lint passed. Removing the middleware, and making a real route a decoy, each made tests fail. The pages were not checked in a browser, and the CI workflow was not run
+- Follow-up: H-22 logs each hit for fail2ban
+
 ## fix/saved-notice-and-actions: notices and CI action versions
 
 - Written: 2026-11-30T17:57:06Z
