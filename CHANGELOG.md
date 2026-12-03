@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## docs/replace-outdated-documents: replace the outdated documents
+
+- Written: 2026-12-03T21:02:29Z
+- Branch and base: `docs/replace-outdated-documents` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Deleted `ARCHITECTURE.md`, `PROJECT_STRUCTURE.md`, `PROJECT_SUMMARY.md`, `DELIVERY_SUMMARY.md`, `COMPLETION_CHECKLIST.md`, `QUICKSTART.md`, `INSTALLATION.md`, and `Code_Citations.md`. They described an earlier application, with files, settings, and ways of running it that do not exist, and none of the lines in `Code_Citations.md` is in the current code
+  - Rewrote `DEPLOYMENT.md`, `SECURITY.md` (reporting through GitHub's private vulnerability reporting, which is on for the repository), and `CONTRIBUTING.md` to match the application
+  - Added the three to the Markdown lint commands in the README, `ENGINEERING.md`, and the CI workflow, and to the document list in the README
+- Spec and docs: the lint command in section 10 of `ENGINEERING.md`; H-6 removed from `HANDOFF.md`
+- Verification: 217 unit and 571 integration tests and Markdown lint passed. The CI workflow was not run
+- Follow-up: none
+
 ## fix/caddy-health-interval: a restarted application takes traffic sooner
 
 - Written: 2026-12-03T20:01:42Z

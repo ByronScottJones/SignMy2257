@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGELOG.md "agents/*.md"
+      - run: npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGELOG.md DEPLOYMENT.md SECURITY.md CONTRIBUTING.md "agents/*.md"
 
   image:
     runs-on: ubuntu-latest

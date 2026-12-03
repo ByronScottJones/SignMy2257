@@ -40,7 +40,7 @@ icon `favicon.png` beside it.
 dotnet test SignMy2257.slnx
 dotnet format SignMy2257.slnx --verify-no-changes --exclude src/SignMy2257.Infrastructure/Persistence/Migrations
 npm ci && npm run format:check && npm run lint && npm test   # browser scripts; needs Node.js
-npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGELOG.md "agents/*.md"
+npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md AGENTS.md CHANGELOG.md DEPLOYMENT.md SECURITY.md CONTRIBUTING.md "agents/*.md"
 ```
 
 ## Deploy with Docker Compose
@@ -111,6 +111,9 @@ volume.
 ## Project documents
 
 - [Engineering specification](ENGINEERING.md)
+- [Deployment](DEPLOYMENT.md)
+- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
 - [Handoff](HANDOFF.md)
 - [Changelog](CHANGELOG.md)
 - [Agent guidance](AGENTS.md)
