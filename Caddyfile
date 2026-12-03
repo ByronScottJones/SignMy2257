@@ -10,6 +10,9 @@
 {$SIGNMY_DOMAIN} {
 	reverse_proxy app:8080 {
 		health_uri /health/ready
+		# Probe often, so that a restarted application takes traffic within seconds rather than after the default 30.
+		health_interval 2s
+		health_timeout 2s
 		# Send one address, the visitor's, so that the application needs to trust only this server.
 		header_up X-Forwarded-For {client_ip}
 	}

@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T18:10:50Z
+- Last reviewed against the code: 2026-12-03T20:01:42Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -1040,6 +1040,11 @@ excluding data, logs, keys, and local settings, and is deployed behind a reverse
 proxy such as Caddy that provides HTTPS. Compose mounts the data directory and
 supplies the key and SMTP password as secrets.
 
+Caddy checks `/health/ready` every 2 seconds, with a 2-second timeout, so a
+restarted application takes traffic within seconds of becoming ready. With
+Caddy's default of 30 seconds, requests after a restart got a 503 for about
+that long.
+
 Behind Cloudflare, the `Caddyfile` trusts the address ranges in
 `cloudflare-ips.caddy`, and no others, to name the visitor in `CF-Connecting-IP`.
 `tools/cloudflare-ranges.sh` rewrites that file from the lists Cloudflare
@@ -1171,3 +1176,4 @@ be used.
 | D-72 | Decoy hits are written to a text file in the data volume, opened for each line, and rotated by the host | A tool on the host can read it without access to the database; a moved file is replaced by a new one without a restart | A database table; the application's JSON log | The file grows until the host rotates it; a flood of hits writes a line for each |
 | D-73 | Caddy names the visitor from `CF-Connecting-IP`, trusted only from Cloudflare's ranges, and sends one `X-Forwarded-For` address | The application keeps trusting only Caddy, and a forged header from anyone else is ignored | The application trusting Cloudflare's ranges with a forward limit of two; reading `CF-Connecting-IP` in the application | The ranges are a copy that must be refreshed; untested against a real Cloudflare |
 | D-74 | Notices go to Pushover through an in-memory queue and a background worker, and company and account events are taken from the audit log once saved | No request waits for or fails because of Pushover, and one place lists the events | Sending inside each request; a database outbox | Notices are lost on a restart, and a rolled-back save after a flush could announce an event that did not happen |
+| D-75 | Caddy checks the application's readiness every 2 seconds | A restarted application took traffic after 31 seconds with the default interval, and after 3 seconds with this one | Leaving the default; retrying requests in Caddy for a while | A probe every 2 seconds is a small request to the database each time |

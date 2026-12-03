@@ -24,6 +24,15 @@ public class DeploymentFileTests
     }
 
     [Fact]
+    public void Caddyfile_ChecksTheApplicationOftenEnoughToTakeTrafficSoonAfterARestart()
+    {
+        Caddyfile.Should().MatchRegex(@"(?m)^\s*health_uri /health/ready\s*$");
+        var interval = Regex.Match(Caddyfile, @"(?m)^\s*health_interval (\d+)s\s*$");
+        interval.Success.Should().BeTrue("Caddy's default of 30 seconds left a restarted application unreachable for that long");
+        int.Parse(interval.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture).Should().BeInRange(1, 5);
+    }
+
+    [Fact]
     public void Compose_MountsTheRangesWhereTheCaddyfileImportsThem()
     {
         Repository.Read("compose.yaml").Should().Contain($"./cloudflare-ips.caddy:{RangesPath}:ro");

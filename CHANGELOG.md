@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## fix/caddy-health-interval: a restarted application takes traffic sooner
+
+- Written: 2026-12-03T20:01:42Z
+- Branch and base: `fix/caddy-health-interval` from `docs/handoff-container-checks`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Made Caddy check `/health/ready` every 2 seconds, with a 2-second timeout, in the `Caddyfile`
+  - Added a test that reads the `Caddyfile` for the interval
+- Spec and docs: the paragraph before the Cloudflare one in section 10 and D-75 in `ENGINEERING.md`; the 503 known issue removed from `HANDOFF.md`
+- Verification: with the real `compose.yaml` on Podman, the time from start until `/health/ready` answered 200 through Caddy was 31 seconds twice before the change and 3 seconds three times after it; `caddy validate` passed; the faster probe added nothing to the application's log; 217 unit and 571 integration tests, whitespace format, and Markdown lint passed. Removing the interval made the new test fail. The CI workflow was not run
+- Follow-up: none
+
 ## feature/pushover-notifications: instant notices for administrators
 
 - Written: 2026-12-03T18:10:50Z
