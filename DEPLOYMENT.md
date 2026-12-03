@@ -1,518 +1,129 @@
-# Deployment Guide
+# Deployment
 
-This guide provides comprehensive deployment procedures for the FBI Form 2257 System in various environments.
+How to run SignMy2257 on a host with Docker Compose. The first deployment steps
+are in the [README](README.md#deploy-with-docker-compose); this guide covers what
+comes after them. [ENGINEERING.md](ENGINEERING.md) is the source of truth for
+behavior and settings.
 
-## Table of Contents
+The application is under development and must not be used with real data yet
+(see [HANDOFF.md](HANDOFF.md)).
 
-1. [Development Environment](#development-environment)
-2. [Staging Environment](#staging-environment)
-3. [Production Environment](#production-environment)
-4. [Continuous Deployment](#continuous-deployment)
-5. [Monitoring and Maintenance](#monitoring-and-maintenance)
+## What you need
 
-## Development Environment
+- A host with Docker and Docker Compose, and a domain whose address records point
+  at it. Caddy gets a certificate for that domain, so ports 80 and 443 must be
+  reachable, unless Cloudflare is in front (see below).
+- An SMTP server. Production refuses to start without one, because new accounts
+  are confirmed by email.
+- About 1 GiB of free memory for image processing.
+- A copy of `secrets/master.key` kept somewhere separate from the host. Without it
+  the stored records cannot be read.
 
-### Local Setup
+## What runs
 
-See [INSTALLATION.md](INSTALLATION.md#local-development) for detailed setup instructions.
+`compose.yaml` starts two services on a private network:
 
-### Configuration
+- `app`: the application, from the `Dockerfile`. It runs as user 1654 with a
+  read-only file system, no added capabilities, and no new privileges. It writes
+  only to the `data` volume and a temporary directory.
+- `proxy`: Caddy. It ends HTTPS for `SIGNMY_DOMAIN`, redirects HTTP to HTTPS, and
+  passes requests to `app`. It sends the application one `X-Forwarded-For`
+  address, and the application trusts only the Compose network
+  (`SignMy2257__TrustedProxies`).
 
-Development settings in `appsettings.Development.json`:
-- Logging level: Debug
-- Rate limiting: Disabled or very high limits
-- Storage path: Local `./Data` directory
-- HTTPS: Disabled
+All state is in the `data` volume, laid out as described in the directory layout
+of ENGINEERING.md: the database, encrypted files, keys, backups, closed company
+files, and `logs/honeypot.log`. Caddy's certificates are in the `caddy-data`
+volume.
 
-### Running
+## Settings
 
-```bash
-dotnet run
-```
+Every setting, its default, and its rule are in the Configuration table of
+ENGINEERING.md. `compose.yaml` sets the ones a deployment normally needs from
+`SIGNMY_*` environment variables, which can go in a `.env` file beside it.
+Secrets are read from files and are never passed as arguments.
 
-Application starts on http://localhost:5000 with hot-reload enabled.
+To change a setting, edit the environment or `.env` and run
+`docker compose up -d`, which recreates the container.
 
-## Staging Environment
+## Health checks
 
-### Deployment Steps
+`/health/live` answers while the process runs. `/health/ready` also checks the
+database, the data directory, and the key. Both are public and show no detail
+beyond the status. Caddy checks `/health/ready` every 2 seconds and sends no
+traffic to an application that is not ready, so after a restart the site answers
+again within a few seconds of the application becoming ready.
 
-#### 1. Prepare Staging Server
-
-```bash
-# Install prerequisites
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose curl
-
-# Create deployment directory
-sudo mkdir -p /opt/form2257
-sudo chown $USER:$USER /opt/form2257
-cd /opt/form2257
-```
-
-#### 2. Clone Repository
-
-```bash
-git clone https://github.com/yourusername/SignMy2257.git .
-```
-
-#### 3. Create Staging Configuration
-
-Create `.env.staging`:
-
-```env
-ASPNETCORE_ENVIRONMENT=Staging
-ASPNETCORE_URLS=http://+:5000
-Storage__BasePath=/app/data
-RateLimiting__Enabled=true
-RateLimiting__RequestsPerWindow=500
-RateLimiting__WindowSizeInSeconds=60
-```
-
-#### 4. Deploy with Docker Compose
+## Upgrading
 
 ```bash
-docker-compose -f docker-compose.yml \
-  --env-file .env.staging \
-  up -d
+git pull
+docker compose up -d --build
 ```
 
-#### 5. Verify Deployment
-
-```bash
-# Check container status
-docker-compose ps
-
-# Check health
-curl http://localhost:5000/health
-
-# View logs
-docker-compose logs -f
-```
-
-### Staging Environment Configuration
-
-`appsettings.Staging.json`:
-
-```json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information"
-    }
-  },
-  "Storage": {
-    "BasePath": "/app/data"
-  },
-  "RateLimiting": {
-    "Enabled": true,
-    "RequestsPerWindow": 500,
-    "WindowSizeInSeconds": 60
-  }
-}
-```
-
-## Production Environment
-
-### Pre-Deployment Checklist
-
-```markdown
-□ All tests passing locally and in CI/CD
-□ Code reviewed and approved
-□ Security scan completed without critical issues
-□ Performance testing completed
-□ Backup and recovery procedures documented
-□ Monitoring and alerting configured
-□ SSL/TLS certificates obtained and valid
-□ Database migrations reviewed (if applicable)
-□ Rate limiting settings appropriate for expected load
-□ Storage path provisioned with adequate space
-□ Disaster recovery plan in place
-□ Documentation updated
-□ Runbook created for common issues
-```
-
-### Production Deployment Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Users/Performers/Producers                                   │
-└────────────────────────┬────────────────────────────────────┘
-                         │
-        ┌────────────────┴────────────────┐
-        │ CloudFlare/AWS CloudFront       │
-        │ (CDN & DDoS Protection)         │
-        └────────────────┬────────────────┘
-                         │
-        ┌────────────────┴────────────────┐
-        │ AWS Route 53 / Azure DNS        │
-        │ (Load Balancing)                │
-        └────────────────┬────────────────┘
-                         │
-    ┌────────────────────┼────────────────────┐
-    │                    │                    │
-┌───▼──────┐        ┌────▼─────┐        ┌───▼──────┐
-│ Nginx #1 │        │ Nginx #2 │        │ Nginx #3 │
-│ (SSL)    │        │ (SSL)    │        │ (SSL)    │
-└───┬──────┘        └────┬─────┘        └───┬──────┘
-    │                    │                   │
-    └────────────────────┼───────────────────┘
-                         │
-    ┌────────────────────┼───────────────────┐
-    │                    │                   │
-┌───▼──────┐        ┌────▼─────┐        ┌───▼──────┐
-│ App #1   │        │ App #2   │        │ App #3   │
-│ Container│        │ Container│        │ Container│
-└───┬──────┘        └────┬─────┘        └───┬──────┘
-    │                    │                   │
-    └────────────────────┼───────────────────┘
-                         │
-         ┌───────────────┴───────────────┐
-         │                               │
-    ┌────▼──────┐               ┌────────▼──┐
-    │ NFS Share │               │ EBS Volume│
-    │ /data     │               │ /logs     │
-    └───────────┘               └───────────┘
-```
-
-### Production Deployment Steps
-
-#### 1. Infrastructure Setup
-
-**Using AWS:**
-
-```bash
-# Create EC2 instances
-aws ec2 run-instances \
-  --image-id ami-0c55b159cbfafe1f0 \
-  --instance-type t3.large \
-  --key-name production \
-  --security-groups form2257-sg \
-  --count 3
-
-# Create EBS volume for data
-aws ec2 create-volume \
-  --size 100 \
-  --availability-zone us-east-1a \
-  --volume-type gp3
-
-# Create NFS share
-aws efs create-file-system \
-  --performance-mode generalPurpose \
-  --throughput-mode bursting
-```
-
-#### 2. Configure Load Balancer
-
-**AWS Application Load Balancer:**
-
-```bash
-aws elbv2 create-load-balancer \
-  --name form2257-alb \
-  --subnets subnet-12345678 subnet-87654321 \
-  --security-groups sg-12345678 \
-  --scheme internet-facing \
-  --type application
-
-aws elbv2 create-target-group \
-  --name form2257-targets \
-  --protocol HTTP \
-  --port 5000 \
-  --vpc-id vpc-12345678
-
-# Register instances
-aws elbv2 register-targets \
-  --target-group-arn arn:aws:elasticloadbalancing:... \
-  --targets Id=i-1234567890abcdef0 Id=i-0987654321abcdef0
-```
-
-#### 3. Deploy Application
-
-```bash
-# SSH into instance
-ssh -i production.pem ubuntu@instance-ip
-
-# Clone repository
-git clone https://github.com/yourusername/SignMy2257.git
-cd SignMy2257
-
-# Create environment file
-cat > .env.production << EOF
-ASPNETCORE_ENVIRONMENT=Production
-Storage__BasePath=/mnt/nfs/data
-Storage__BackupPath=/mnt/backup/data
-RateLimiting__Enabled=true
-RateLimiting__RequestsPerWindow=100
-RateLimiting__WindowSizeInSeconds=60
-EOF
-
-# Deploy
-docker-compose -f docker-compose.yml \
-  --env-file .env.production \
-  up -d
-```
-
-#### 4. Configure SSL/TLS
-
-**Using Let's Encrypt with Certbot:**
-
-```bash
-sudo apt-get install -y certbot python3-certbot-nginx
-
-sudo certbot certonly --standalone \
-  -d yourdomain.com \
-  -d www.yourdomain.com \
-  --email admin@yourdomain.com \
-  --agree-tos \
-  --non-interactive
-```
-
-**Update Nginx:**
-
-```nginx
-server {
-    listen 443 ssl http2;
-    server_name yourdomain.com www.yourdomain.com;
-
-    ssl_certificate /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers HIGH:!aNULL:!MD5;
-    ssl_prefer_server_ciphers on;
-
-    location / {
-        proxy_pass http://localhost:5000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-# Redirect HTTP to HTTPS
-server {
-    listen 80;
-    server_name yourdomain.com www.yourdomain.com;
-    return 301 https://$server_name$request_uri;
-}
-```
-
-#### 5. Setup Monitoring
-
-**CloudWatch Metrics:**
-
-```bash
-# Monitor CPU, Memory, Disk
-aws cloudwatch put-metric-alarm \
-  --alarm-name form2257-high-cpu \
-  --alarm-description "Alert when CPU usage > 80%" \
-  --metric-name CPUUtilization \
-  --namespace AWS/EC2 \
-  --statistic Average \
-  --period 300 \
-  --threshold 80 \
-  --comparison-operator GreaterThanThreshold
-
-# Monitor Disk Space
-aws cloudwatch put-metric-alarm \
-  --alarm-name form2257-low-disk \
-  --alarm-description "Alert when disk < 20% free" \
-  --metric-name DiskUsedPercent \
-  --namespace System/Linux \
-  --statistic Average \
-  --period 300 \
-  --threshold 80 \
-  --comparison-operator GreaterThanThreshold
-```
-
-## Continuous Deployment
-
-### GitHub Actions CI/CD Pipeline
-
-Create `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy to Production
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '9.0.x'
-      
-      - name: Restore
-        run: dotnet restore
-      
-      - name: Build
-        run: dotnet build -c Release
-      
-      - name: Test
-        run: dotnet test
-      
-      - name: Build Docker Image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          docker build -t ${{ secrets.DOCKER_REGISTRY }}/form2257:${{ github.sha }} .
-          docker tag ${{ secrets.DOCKER_REGISTRY }}/form2257:${{ github.sha }} \
-                     ${{ secrets.DOCKER_REGISTRY }}/form2257:latest
-      
-      - name: Push Docker Image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          echo ${{ secrets.DOCKER_PASSWORD }} | docker login -u ${{ secrets.DOCKER_USERNAME }} --password-stdin
-          docker push ${{ secrets.DOCKER_REGISTRY }}/form2257:${{ github.sha }}
-          docker push ${{ secrets.DOCKER_REGISTRY }}/form2257:latest
-      
-      - name: Deploy to Production
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          echo ${{ secrets.DEPLOY_KEY }} > /tmp/deploy_key
-          chmod 600 /tmp/deploy_key
-          ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no \
-            ubuntu@${{ secrets.PROD_SERVER }} \
-            './scripts/deploy.sh'
-
-```
-
-### Manual Deployment Script
-
-Create `scripts/deploy.sh`:
-
-```bash
-#!/bin/bash
-set -e
-
-echo "Starting deployment..."
-
-cd /opt/form2257
-
-# Pull latest changes
-git pull origin main
-
-# Pull latest image
-docker pull form2257:latest
-
-# Stop old containers
-docker-compose down
-
-# Start new containers
-docker-compose up -d
-
-# Wait for health check
-sleep 10
-curl -f http://localhost:5000/health || exit 1
-
-echo "Deployment complete!"
-```
-
-## Monitoring and Maintenance
-
-### Health Monitoring
-
-```bash
-#!/bin/bash
-# Monitor health every 5 minutes
-
-while true; do
-    response=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/health)
-    if [ $response -ne 200 ]; then
-        echo "Health check failed! Status: $response"
-        # Send alert
-        curl -X POST https://hooks.slack.com/services/YOUR/WEBHOOK/URL \
-          -d '{"text":"Form 2257 health check failed!"}'
-    fi
-    sleep 300
-done
-```
-
-### Log Management
-
-**Rotate and Archive Logs:**
-
-```bash
-#!/bin/bash
-# Daily log archival
-
-LOGS_DIR="/opt/form2257/logs"
-ARCHIVE_DIR="/opt/form2257/logs/archive"
-
-mkdir -p $ARCHIVE_DIR
-
-# Compress logs older than 1 day
-find $LOGS_DIR -name "app-*.txt" -mtime +1 -exec \
-  gzip -9 {} \; -exec mv {}.gz $ARCHIVE_DIR \;
-
-# Delete archives older than 30 days
-find $ARCHIVE_DIR -name "*.txt.gz" -mtime +30 -delete
-
-echo "Log rotation complete"
-```
-
-Add to crontab:
-```
-0 1 * * * /opt/form2257/scripts/rotate-logs.sh
-```
-
-### Backup Procedures
-
-```bash
-#!/bin/bash
-# Daily backup
-
-BACKUP_DIR="/opt/form2257/backups"
-DATA_DIR="/opt/form2257/data"
-DATE=$(date +%Y%m%d_%H%M%S)
-
-mkdir -p $BACKUP_DIR
-
-# Create backup
-tar -czf "$BACKUP_DIR/form2257_$DATE.tar.gz" $DATA_DIR
-
-# Upload to S3
-aws s3 cp "$BACKUP_DIR/form2257_$DATE.tar.gz" \
-  s3://form2257-backups/
-
-# Cleanup local backups older than 7 days
-find $BACKUP_DIR -name "*.tar.gz" -mtime +7 -delete
-
-echo "Backup complete"
-```
-
-### Disaster Recovery
-
-**Recovery Procedure:**
-
-```bash
-# 1. Stop current application
-docker-compose down
-
-# 2. Restore from backup
-cd /tmp
-aws s3 cp s3://form2257-backups/form2257_YYYYMMDD_HHMMSS.tar.gz .
-tar -xzf form2257_YYYYMMDD_HHMMSS.tar.gz
-
-# 3. Copy restored data
-sudo cp -r data/* /opt/form2257/data/
-
-# 4. Restart application
-cd /opt/form2257
-docker-compose up -d
-
-# 5. Verify
-curl http://localhost:5000/health
-```
-
----
-
-**Last Updated**: April 24, 2026  
-**Version**: 1.0.0
+The application applies database migrations when it starts, and first copies the
+database to `/data/backups/` as `pre-migration-*.db`. To undo a failed
+upgrade, see "Backups and restore" in the README.
+
+## Backups
+
+The application writes a daily copy of the database, files, keys, and closed
+company files to `/data/backups/daily/` and keeps 14. These are on the same
+volume as the data, so copy them off the host. The master key is not in them.
+Restore steps are in the README. Nothing here has been exercised as a full
+restore drill yet.
+
+## Logs
+
+Logs are JSON lines on standard output: `docker compose logs app`. They hold no
+names, email addresses, tokens, or passwords. Requests to the decoy paths are
+also written, one line each, to `logs/honeypot.log` in the data volume. The
+application never prunes that file and the host does not rotate it yet, so it
+grows with every probe (H-23 in the handoff).
+
+## Behind Cloudflare
+
+If Cloudflare proxies the domain, Caddy must trust Cloudflare's address ranges,
+and no others, to name the visitor, or the application sees Cloudflare's
+address for every visitor and the per-address rate limit counts them together.
+The `Caddyfile` does this with the ranges in `cloudflare-ips.caddy`.
+
+- Keep the ranges current. `tools/cloudflare-ranges.sh --check` says whether the
+  file is out of date; `tools/cloudflare-ranges.sh` rewrites it. Restart the
+  proxy afterwards.
+- Do not set Cloudflare's "Pseudo IPv4" to overwrite headers, which replaces the
+  visitor's address.
+- Banning a visitor has to happen at Cloudflare. The host firewall sees only
+  Cloudflare's addresses.
+
+Without Cloudflare nothing needs changing: Caddy ignores forwarded addresses from
+any sender it does not trust.
+
+What has been checked: a Cloudflare tunnel to Caddy showed the visitor's real
+address in the honeypot log, and `caddy validate` passes. Cloudflare's published
+ranges reaching a Caddy with a public address over HTTPS has not been tried
+(H-24 in the handoff).
+
+## Instant notices through Pushover
+
+Administrators can get a Pushover notice for decoy-path hits above a threshold,
+and for producer registration, company creation and closing, revoked paid
+status, and account deletion. They are off until both of these settings name
+files:
+
+- `SignMy2257__Pushover__TokenFile`: the application token.
+- `SignMy2257__Pushover__GroupKeyFile`: the group key of the administrators.
+
+`compose.yaml` does not set them. To add them, put each value in a file in
+`secrets/` (owned by user 1654, mode 400), declare both in the `secrets` section
+of `compose.yaml` as `master_key` is, list them under the `app` service, and set
+the two settings to `/run/secrets/<name>`. The threshold and limits
+(`HoneypotHits`, `HoneypotWindowMinutes`, `DailyLimit`) are in the Configuration
+table. Notices hold no personal data and are lost if the application stops
+before they are sent.
+
+## Before real data
+
+Launch needs more than a running deployment: a restore drill, a privacy policy,
+terms, legal review, and accessibility and load checks. They are listed in the
+handoff.

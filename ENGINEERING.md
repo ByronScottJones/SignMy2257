@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T20:01:42Z
+- Last reviewed against the code: 2026-12-03T21:02:29Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -1030,7 +1030,7 @@ npm run lint
 npm test
 npm audit --audit-level=high
 npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md \
-  AGENTS.md CHANGELOG.md "agents/*.md"
+  AGENTS.md CHANGELOG.md DEPLOYMENT.md SECURITY.md CONTRIBUTING.md "agents/*.md"
 ```
 
 Development run: `dotnet run --project src/SignMy2257.Web`.

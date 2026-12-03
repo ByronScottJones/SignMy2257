@@ -1,189 +1,49 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you discover a security vulnerability in the FBI Form 2257 System, please report it responsibly to:
+Report it privately through GitHub:
+<https://github.com/ByronScottJones/SignMy2257/security/advisories/new>
 
-**Email**: security@yourdomain.com
+Do not open a public issue or pull request for a vulnerability, and do not post
+it anywhere public until it is fixed.
 
 Please include:
-1. Description of the vulnerability
-2. Steps to reproduce the issue
-3. Potential impact
-4. Suggested fix (if available)
 
-**Do NOT** open a public GitHub issue for security vulnerabilities.
+1. What the problem is and which part of the application or deployment files it
+   affects.
+2. Steps to reproduce it.
+3. What an attacker could do with it.
+4. A suggested fix, if you have one.
 
-## Security Considerations
+Never include real identity documents or other real personal data in a report.
+Use made-up data, and test only against an installation of your own, never
+against someone else's.
 
-### For Operators
+## Supported versions
 
-This application processes sensitive personal information including:
-- Full legal names
-- Dates of birth
-- Address information
-- Identity document images
+The application is under development and has no releases. Only the current
+`main` branch is looked after, and it must not be used with real data yet.
 
-**Your responsibilities:**
+## What this project does about security
 
-1. **Data Protection**
-   - Ensure TLS/SSL encryption in transit
-   - Restrict access to storage directories
-   - Implement proper file permissions
-   - Regular backups with access controls
+[ENGINEERING.md](ENGINEERING.md) section 7 lists the threats considered and how
+each is met, and the security requirements (REQ-SEC) are in section 2. In short:
+files and sensitive fields are encrypted with a master key kept outside the data
+volume, access is checked per company, the container runs without privileges, and
+logs hold no personal data.
 
-2. **Access Control**
-   - Use strong authentication for administrative access
-   - Limit network access to the application
-   - Use firewall rules to restrict connections
-   - Monitor access logs regularly
+## For operators
 
-3. **Compliance**
-   - Comply with all applicable data protection laws (GDPR, CCPA, etc.)
-   - Maintain audit logs
-   - Implement incident response procedures
-   - Have data breach notification plan
+You are responsible for the host and its data. In particular:
 
-4. **Maintenance**
-   - Keep .NET runtime updated
-   - Apply security patches promptly
-   - Monitor dependencies for vulnerabilities
-   - Regular security audits
+- Keep `secrets/master.key` private, and back it up somewhere separate from the
+  data. Anyone holding it and the data can read everything, and losing it makes
+  the data unreadable.
+- Serve the site only over HTTPS, which the Compose setup does through Caddy.
+- Copy the daily backups off the host.
+- Keep the host, Docker, and the images up to date, and rebuild the image to pick
+  up fixes.
+- If Cloudflare is in front, keep `cloudflare-ips.caddy` current.
 
-### For Users
-
-1. **Producer Verification**
-   - Verify performer identity using additional means beyond this form
-   - Keep all records in a secure location
-   - Follow all federal and local regulations
-
-2. **Privacy**
-   - Only share form URLs with authorized performers
-   - Do not reuse UUIDs
-   - Secure all copies of completed forms
-
-3. **Compliance**
-   - Ensure all information is accurate and truthful
-   - Maintain records per 18 U.S.C. § 2257 requirements
-   - Retain records for appropriate periods
-   - Be prepared for Department of Justice inspections
-
-## Security Features
-
-The application includes:
-
-- **Rate Limiting**: Prevents abuse and DDoS attacks
-- **Input Validation**: All inputs validated before processing
-- **File Validation**: File type and size checking
-- **Age Verification**: Enforces 18+ requirement
-- **Secure UUIDs**: Cryptographically secure random identifiers
-- **Logging**: Comprehensive audit trail
-- **Error Handling**: Secure error messages (no sensitive data exposure)
-- **Container Security**: Non-root user execution in Docker
-
-## Known Limitations
-
-- **File Storage**: Uses local filesystem; consider S3 for distributed systems
-- **Database**: Not included; add if additional persistence needed
-- **Authentication**: Public by design; add authentication layer if needed
-- **Encryption**: Data at rest not encrypted; implement if required
-- **API Keys**: No API key management; add if needed
-
-## Security Best Practices
-
-### Deployment
-
-```bash
-# Use environment variables for sensitive config
-export Storage__BasePath=/secure/storage/path
-
-# Run with least privileges
-docker run --user 1001 form2257:latest
-
-# Enable security scanning in CI/CD
-docker scan form2257:latest
-
-# Keep container base image updated
-docker pull mcr.microsoft.com/dotnet/aspnet:9.0
-```
-
-### Monitoring
-
-```bash
-# Monitor for suspicious activity
-tail -f logs/app-*.txt | grep ERROR
-
-# Check for rate limit violations
-grep "rate limit exceeded" logs/app-*.txt
-
-# Monitor disk usage
-df -h /app/data
-```
-
-### Updates
-
-1. Subscribe to security advisories
-2. Monitor NuGet package updates
-3. Test updates in staging first
-4. Apply patches promptly in production
-5. Maintain audit trail of updates
-
-## Vulnerability Disclosure Timeline
-
-- **Day 0**: Vulnerability reported
-- **Day 1**: Initial assessment and acknowledgment
-- **Day 7**: Patch or mitigation plan provided
-- **Day 30**: Public disclosure (if patch available)
-- **Day 90**: Public disclosure (if still unpatched)
-
-## Compliance
-
-This application helps with compliance but does not guarantee it. Users are responsible for:
-
-- 18 U.S.C. § 2257 - Record keeping requirements
-- State and local regulations
-- Age verification laws
-- Data protection regulations (GDPR, CCPA, etc.)
-- Record retention requirements
-
-## Third-Party Vulnerabilities
-
-### Dependencies
-
-The application uses:
-- **QuestPDF**: For PDF generation
-- **Serilog**: For logging
-- **.NET Runtime**: Core framework
-
-Monitor these for security updates using:
-
-```bash
-# Check for vulnerabilities
-dotnet package search --vulnerable
-
-# Update packages
-dotnet package update
-```
-
-## Security Scanning
-
-Enable in CI/CD:
-
-```yaml
-# GitHub Actions
-- name: Security Scanning
-  run: |
-    dotnet add package SecurityCodeScan
-    dotnet build /p:TreatWarningsAsErrors=true
-```
-
-## Questions?
-
-For security-related questions, email: security@yourdomain.com
-
-For general security questions, see: [CONTRIBUTING.md](CONTRIBUTING.md)
-
----
-
-**Last Updated**: April 24, 2026  
-**Version**: 1.0.0
+[DEPLOYMENT.md](DEPLOYMENT.md) describes each of these.
