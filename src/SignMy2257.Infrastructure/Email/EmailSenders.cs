@@ -29,7 +29,7 @@ public sealed class SmtpEmailSender(IOptions<SignMyOptions> options) : IEmailSen
         mime.Subject = message.Subject;
         mime.Body = new TextPart("plain") { Text = message.Body };
 
-        using var client = new SmtpClient { Timeout = 30_000 };
+        using var client = new SmtpClient { Timeout = 30_000, CheckCertificateRevocation = smtp.CheckCertificateRevocation };
         var security = smtp.Security == SmtpSecurity.Tls ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
         await client.ConnectAsync(host, smtp.Port, security, cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(smtp.Username) && smtp.PasswordFile is not null)

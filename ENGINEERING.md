@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T21:02:29Z
+- Last reviewed against the code: 2026-12-03T22:22:26Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -391,6 +391,7 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__Smtp__Username` | none | Optional |
 | `SignMy2257__Smtp__PasswordFile` | none | Required when a username is set |
 | `SignMy2257__Smtp__From` | none | Required in production; an email address |
+| `SignMy2257__Smtp__CheckCertificateRevocation` | `true` | `true` or `false`; whether the server's certificate is checked for revocation, which refuses one with no CRL or OCSP information |
 | `SignMy2257__Pushover__TokenFile` | none | File holding the Pushover application token; set with `GroupKeyFile`, or notices are off |
 | `SignMy2257__Pushover__GroupKeyFile` | none | File holding the Pushover group key of the administrators |
 | `SignMy2257__Pushover__HoneypotHits` | `10` | 1 to 10000; hits from one address within the window that raise a notice |
@@ -1177,3 +1178,4 @@ be used.
 | D-73 | Caddy names the visitor from `CF-Connecting-IP`, trusted only from Cloudflare's ranges, and sends one `X-Forwarded-For` address | The application keeps trusting only Caddy, and a forged header from anyone else is ignored | The application trusting Cloudflare's ranges with a forward limit of two; reading `CF-Connecting-IP` in the application | The ranges are a copy that must be refreshed; untested against a real Cloudflare |
 | D-74 | Notices go to Pushover through an in-memory queue and a background worker, and company and account events are taken from the audit log once saved | No request waits for or fails because of Pushover, and one place lists the events | Sending inside each request; a database outbox | Notices are lost on a restart, and a rolled-back save after a flush could announce an event that did not happen |
 | D-75 | Caddy checks the application's readiness every 2 seconds | A restarted application took traffic after 31 seconds with the default interval, and after 3 seconds with this one | Leaving the default; retrying requests in Caddy for a while | A probe every 2 seconds is a small request to the database each time |
+| D-76 | Checking the SMTP server's certificate for revocation is a setting, on by default | The mail library's check refuses a certificate with no CRL information, which stops all email, and a deployment with such a certificate needs a way out | Always off; always on | Turning it off lets a revoked certificate through |
