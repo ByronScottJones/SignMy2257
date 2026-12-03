@@ -46,6 +46,16 @@ Secrets are read from files and are never passed as arguments.
 To change a setting, edit the environment or `.env` and run
 `docker compose up -d`, which recreates the container.
 
+## Email
+
+The application always uses TLS to the SMTP server (STARTTLS by default, or
+`SIGNMY_SMTP_SECURITY=Tls`) and checks the server's certificate, including
+whether it has been revoked. A certificate that carries no revocation
+information (no CRL or OCSP address) is refused with "unable to get certificate
+CRL", and no email is delivered. If your server's certificate is like that, set
+`SIGNMY_SMTP_CHECK_REVOCATION=false`, which stops only the revocation check; the
+rest of the certificate is still checked. Leave it at `true` otherwise.
+
 ## Health checks
 
 `/health/live` answers while the process runs. `/health/ready` also checks the

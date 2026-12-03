@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/smtp-revocation-option: certificate revocation check as a setting
+
+- Written: 2026-12-03T22:27:34Z
+- Branch and base: `feature/smtp-revocation-option` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added the setting `SignMy2257__Smtp__CheckCertificateRevocation`, on by default, and made the SMTP sender use it
+  - Passed it through `compose.yaml` as `SIGNMY_SMTP_CHECK_REVOCATION`
+  - Made the configuration test write booleans in lower case
+- Spec and docs: the setting in the Configuration table and D-76 in `ENGINEERING.md`; an "Email" section in `DEPLOYMENT.md`; the decision removed from `HANDOFF.md` and the known issue reworded
+- Verification: 217 unit and 571 integration tests, whitespace format, and Markdown lint passed. Against a Mailpit server with STARTTLS, a login, and a certificate whose revocation list could not be fetched, mail failed with the check on and was delivered with it off. The CI workflow was not run
+- Follow-up: none
+
 ## docs/replace-outdated-documents: replace the outdated documents
 
 - Written: 2026-12-03T21:02:29Z

@@ -16,6 +16,7 @@ services:
       SignMy2257__Smtp__Security: ${SIGNMY_SMTP_SECURITY:-StartTls}
       SignMy2257__Smtp__Username: ${SIGNMY_SMTP_USERNAME:-}
       SignMy2257__Smtp__PasswordFile: /run/secrets/smtp_password
+      SignMy2257__Smtp__CheckCertificateRevocation: ${SIGNMY_SMTP_CHECK_REVOCATION:-true}
       SignMy2257__Smtp__From: ${SIGNMY_SMTP_FROM:?set SIGNMY_SMTP_FROM}
     secrets:
       - master_key

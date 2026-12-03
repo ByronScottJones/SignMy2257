@@ -144,7 +144,9 @@ public class SpecificationTests
 
             var property = target.GetType().GetProperty(path[^1]);
             property.Should().NotBeNull($"{row[0]} is documented");
-            var value = Convert.ToString(property?.GetValue(target), CultureInfo.InvariantCulture);
+            var current = property?.GetValue(target);
+            // Settings are written in lower case, as true and false.
+            var value = current is bool flag ? (flag ? "true" : "false") : Convert.ToString(current, CultureInfo.InvariantCulture);
             var expected = row[1].StartsWith('`') ? row[1].Split('`')[1] : "";
             (value ?? "").Should().Be(expected, row[0]);
         }

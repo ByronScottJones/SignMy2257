@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-12-03T21:44:11Z
+- Updated: 2026-12-03T22:22:26Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -111,16 +111,11 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-- Whether the application should keep checking the SMTP server's certificate for
-  revocation. It does, which is the default of the mail library, and it refuses a
-  certificate that has no CRL distribution point (see the known issues). Keeping
-  the check is stricter but can stop all email with a server whose certificate
-  lacks one; turning it off (`CheckCertificateRevocation`) lets a revoked
-  certificate through. Check the real provider's certificate first.
+None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-12-03T21:44:11Z.
+Updated: 2026-12-03T22:22:26Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The change that makes Caddy trust Cloudflare's ranges has run only through a
@@ -138,15 +133,13 @@ Updated: 2026-12-03T21:44:11Z.
   notice was sent; the account and company notices, a 429, and the daily limit
   have not been tried there. Notices are lost if the application stops before
   they are sent.
-- The application checks the SMTP server's certificate for revocation, and
-  refuses one with no CRL distribution point with "unable to get certificate CRL";
-  no email is then delivered. This was found against Mailpit with a test
-  certificate, and is avoided there by giving the certificate a CRL distribution
-  point. The owner expects production to have a properly configured SMTP server
-  (STARTTLS, DKIM, and the other usual settings), which makes this unlikely to
-  matter, but the real provider's certificate has not been checked (H-7). The log
-  names only `SslHandshakeException`, not the reason, so a failure
-  is hard to diagnose.
+- The application checks the SMTP server's certificate for revocation unless
+  `SignMy2257__Smtp__CheckCertificateRevocation` is `false`, and refuses a
+  certificate with no CRL or OCSP information with "unable to get certificate
+  CRL", so no email is delivered. The owner expects production to have a properly
+  configured SMTP server, which makes this unlikely to matter, but the real
+  provider's certificate has not been checked (H-7). The log names only
+  `SslHandshakeException`, not the reason, so a failure is hard to diagnose.
 - The container image and the real `compose.yaml` and `Caddyfile` were run on
   Podman with the domain `localhost`, host ports 8080 and 8443, and an unreachable
   SMTP host. They showed: the image runs as user 1654 with a read-only file
