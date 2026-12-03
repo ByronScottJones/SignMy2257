@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SignMy2257.Infrastructure.Email;
+using SignMy2257.Infrastructure.Notifications;
 using SignMy2257.Web;
 
 namespace SignMy2257.IntegrationTests;
@@ -65,6 +66,14 @@ public sealed class FakeEmailSender : IEmailSender
         Sent.Enqueue(message);
         return Task.CompletedTask;
     }
+}
+
+/// <summary>Collects the notices for administrators instead of sending them.</summary>
+public sealed class FakeNotifier : IAdminNotifier
+{
+    public ConcurrentQueue<AdminNotice> Sent { get; } = new();
+
+    public void Notify(string title, string message) => Sent.Enqueue(new AdminNotice(title, message));
 }
 
 /// <summary>The system clock until a test sets a time.</summary>
@@ -131,6 +140,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
 
     public TestVolume Volume => _volume;
     public FakeEmailSender Email { get; } = new();
+    public FakeNotifier Notices { get; } = new();
     public TestClock Clock { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
@@ -167,6 +177,8 @@ public sealed class TestApp : WebApplicationFactory<Program>
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Email);
+            services.RemoveAll<IAdminNotifier>();
+            services.AddSingleton<IAdminNotifier>(Notices);
             services.AddSingleton<ILoggerProvider>(Logs);
             services.AddSingleton<IStartupFilter>(new ConnectFrom(() => From));
         });

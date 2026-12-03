@@ -1,3 +1,5 @@
+using SignMy2257.Infrastructure.Notifications;
+
 namespace SignMy2257.Web;
 
 /// <summary>
@@ -45,8 +47,18 @@ public static class Honeypots
                 return;
             }
 
+            var client = context.Connection.RemoteIpAddress;
             await context.RequestServices.GetRequiredService<HoneypotLog>().RecordAsync(
-                context.Connection.RemoteIpAddress, context.Request.Method, context.Request.Path.Value ?? "/");
+                client, context.Request.Method, context.Request.Path.Value ?? "/");
+            var counter = context.RequestServices.GetRequiredService<HoneypotCounter>();
+            if (counter.Hit(client?.ToString() ?? "unknown"))
+            {
+                // The notice names no address; the log has it.
+                context.RequestServices.GetRequiredService<IAdminNotifier>().Notify(
+                    "Honeypot hits",
+                    $"{counter.Threshold} hits on decoy paths from one address within {counter.Window.TotalMinutes:0} minutes. See logs/honeypot.log.");
+            }
+
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/plain";
             // A body of its own keeps the not-found page handler from replacing the refusal.

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Mail;
 using SignMy2257.Core;
+using SignMy2257.Infrastructure.Notifications;
 
 namespace SignMy2257.Infrastructure;
 
@@ -31,6 +32,7 @@ public sealed class SignMyOptions
     public string? AdminEmail { get; set; }
     public string? TrustedProxies { get; set; }
     public SmtpOptions Smtp { get; set; } = new();
+    public PushoverOptions Pushover { get; set; } = new();
 
     /// <summary>Days after its last update that a production is deleted.</summary>
     public int RetentionDays { get; set; } = Retention.DefaultDays;
@@ -112,6 +114,7 @@ public sealed class SignMyOptions
             Fail("Smtp:PasswordFile", "must name a readable file when a username is set.");
         }
 
+        errors.AddRange(Pushover.Validate($"{Section}:{nameof(Pushover)}"));
         return errors;
     }
 
