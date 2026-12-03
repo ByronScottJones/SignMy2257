@@ -65,7 +65,12 @@ npx --yes markdownlint-cli2@0.24.0 README.md ENGINEERING.md HANDOFF.md AGENTS.md
    `SIGNMY_ORIGINAL_IMAGE_DAYS` (default 30), the days after submission that
    separate image files are deleted. The PDF keeps them. Image processing needs
    about 1 GiB of free memory.
-4. Run `docker compose up -d --build`.
+4. If Cloudflare proxies the domain, run `tools/cloudflare-ranges.sh --check`
+   now and then and, when it says the file is out of date, run
+   `tools/cloudflare-ranges.sh` and restart the proxy. Caddy trusts only those
+   ranges to name the visitor. Do not set Cloudflare's "Pseudo IPv4" to
+   overwrite headers.
+5. Run `docker compose up -d --build`.
 
 **Back up `secrets/master.key` somewhere separate. Without it the stored records
 cannot be read.**
