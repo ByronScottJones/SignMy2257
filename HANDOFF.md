@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-12-03T19:56:17Z
+- Updated: 2026-12-03T20:01:42Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -116,7 +116,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-12-03T19:56:17Z.
+Updated: 2026-12-03T20:01:42Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The change that makes Caddy trust Cloudflare's ranges has run only through a
@@ -144,9 +144,6 @@ Updated: 2026-12-03T19:56:17Z.
   closure commands in the README run. Not shown: HSTS (ASP.NET leaves it off for
   localhost), real certificates, ports 80 and 443, and signing up or in, which
   needs a working mail server.
-- After a restart, requests get a 503 for about 25 seconds, until Caddy's health
-  check marks the application ready. A shorter `health_interval` in the
-  `Caddyfile` would shorten that; it has not been changed.
 - CI does not run on its own, so a pull request shows no test result unless it
   is started for the branch. CodeQL default setup is configured separately in
   the repository settings and still runs automatically.
