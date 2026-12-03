@@ -15,6 +15,9 @@ public sealed class DataDirectory(string root)
     public string Keys => Path.Combine(Root, "keys");
     public string Backups => Path.Combine(Root, "backups");
 
+    /// <summary>Text logs written for tools on the host, such as fail2ban; the daily backup leaves them out.</summary>
+    public string Logs => Path.Combine(Root, "logs");
+
     /// <summary>One folder for each closed or closing company.</summary>
     public string Closures => Path.Combine(Root, "closures");
 
@@ -23,7 +26,7 @@ public sealed class DataDirectory(string root)
     {
         try
         {
-            foreach (var directory in new[] { Root, Files, Keys, Backups, Closures })
+            foreach (var directory in new[] { Root, Files, Keys, Backups, Closures, Logs })
             {
                 CreatePrivate(directory);
             }

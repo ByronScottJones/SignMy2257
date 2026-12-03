@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T14:26:24Z
+- Last reviewed against the code: 2026-12-03T15:15:14Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -227,7 +227,7 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-SEC-6 | Views and downloads of images and PDFs, and all changes, MUST be written to the audit log. |
 | REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
 | REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. The one exception is confirming a message opt-out, which stores nothing in the browser. |
-| REQ-SEC-9 | Decoy paths that scanners probe for MUST refuse every request, by any method, with 404 and the body `Not found.`, before any other work, so that no cookie is set and nothing real is revealed. No page links to them, `robots.txt` MUST NOT list them, and none may be the path of a real route. |
+| REQ-SEC-9 | Decoy paths that scanners probe for MUST refuse every request, by any method, with 404 and the body `Not found.`, before any other work, so that no cookie is set and nothing real is revealed, and MUST add one line to the honeypot log. The line holds the time, the client address, the method, and the path, and no name, query, header, or other data. No page links to them, `robots.txt` MUST NOT list them, and none may be the path of a real route. |
 
 ### Compatibility, accessibility, and performance
 
@@ -311,6 +311,30 @@ Mentioning one here is not a link: no page of the site links to them.
 | `/wp-login.php` |
 | `/xmlrpc.php` |
 
+### Honeypot log
+
+Each request to a decoy path adds one line to `logs/honeypot.log` in the data
+directory, so that a tool on the host, such as fail2ban, can read it. A line is
+the time in UTC, the word `honeypot`, the client address, the method, and the
+path, separated by single spaces. The client address is the one the trusted proxy
+setting yields, with an IPv4 address inside an IPv6 one written as IPv4, or
+`unknown` if there is none. The method is one of `GET`, `HEAD`, `POST`, `PUT`,
+`DELETE`, `PATCH`, and `OPTIONS`, or `OTHER`. The path has no query, is cut to
+100 characters, and shows any character other than a letter, a digit, or one of
+`.`, `_`, `~`, `/`, and `-` as `?`, so a visitor cannot add a line of their own.
+
+Worked example: a `GET` of `/wp-login.php?user=a` at noon on 2026-12-03 from
+203.0.113.5 adds
+
+```text
+2026-12-03T12:00:00Z honeypot 203.0.113.5 GET /wp-login.php
+```
+
+The application opens the file for each line and never prunes it. The host
+rotates it, and a new file is started when the old one is moved. If a line
+cannot be written, the request is still refused and a warning without the line
+is logged.
+
 ### Command line
 
 The executable accepts `-h`, `-H`, `--help`, `--HELP`, `-?`, `-V`, `--version`,
@@ -365,6 +389,7 @@ The container turns off configuration file reloading.
   keys/                    encrypted ASP.NET Core data protection keys
   backups/                 database copies made before migrations and on schedule
   closures/{orgId}/        encrypted ZIP and restore SQL of a closing or closed company
+  logs/honeypot.log        one text line for each request to a decoy path; not in the daily backup
 ```
 
 Identifiers are random UUIDs in lowercase hyphenated form.
@@ -1023,7 +1048,7 @@ needed for the script checks only.
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
-| REQ-SEC-9 | Every decoy and method is refused the same way with no cookie; near misses reach the ordinary page; no real route or page mentions a decoy |
+| REQ-SEC-9 | Every decoy and method is refused the same way with no cookie; near misses reach the ordinary page; no real route or page mentions a decoy; the log line, its worked example, a forwarded address from a trusted and an untrusted sender, and control characters in a path |
 | REQ-COMP-* | Replace the container and verify data; run on both architectures |
 | REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
 | REQ-UI-* | Date format tests; manual review of every page in both variants on a phone and a desktop, with contrast checks |
@@ -1108,3 +1133,4 @@ be used.
 | D-69 | Document checks are integration tests that read the files | They run with the other tests, with no extra tool | A separate script | Quoted messages are matched by their fixed parts only |
 | D-70 | Repeated null-forgiving operators are replaced by shared helpers, and each remaining one is commented and checked by a test | The project's .NET rule, with the owner's choice of method | Comments alone; relaxing the rule | The check reads text, so an exclamation in a string can need a comment |
 | D-71 | Decoy paths are refused by a middleware ahead of routing, with a plain 404 for any method | No cookie, redirect, or page work happens for a probe; a plain body keeps the not-found page from replacing it | Registering decoy routes; 403 | A scanner can tell a decoy from a real missing page by its body |
+| D-72 | Decoy hits are written to a text file in the data volume, opened for each line, and rotated by the host | A tool on the host can read it without access to the database; a moved file is replaced by a new one without a restart | A database table; the application's JSON log | The file grows until the host rotates it; a flood of hits writes a line for each |

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure;
+using SignMy2257.Infrastructure.Storage;
 using SignMy2257.Web;
 
 namespace SignMy2257.IntegrationTests.Documents;
@@ -184,6 +185,18 @@ public class SpecificationTests
 
         documented.Should().BeEquivalentTo(Honeypots.Paths);
         Spec.Should().Contain($"`{Honeypots.Refusal}`", "the refusal body is quoted in REQ-SEC-9");
+    }
+
+    [Fact]
+    public void Honeypot_log_line_and_location_match_the_application()
+    {
+        var section = Repository.Section(Spec, "### Honeypot log");
+        var line = HoneypotLog.Line(
+            new DateTimeOffset(2026, 12, 3, 12, 0, 0, TimeSpan.Zero), System.Net.IPAddress.Parse("203.0.113.5"), "GET", "/wp-login.php");
+
+        section.Should().Contain(line, "the worked example is the line the code writes");
+        Spec.Should().Contain("logs/honeypot.log");
+        new DataDirectory("/data").Logs.Should().Be("/data/logs", "the layout lists logs/ beneath the data directory");
     }
 
     [Fact]

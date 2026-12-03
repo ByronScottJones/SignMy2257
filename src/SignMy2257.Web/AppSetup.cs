@@ -98,6 +98,7 @@ public static class AppSetup
         services.AddScoped<AccountDeletionService>();
         services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();
+        services.AddSingleton<HoneypotLog>();
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
         services.AddSingleton<EncryptedFileStore>();

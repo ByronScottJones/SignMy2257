@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
@@ -89,6 +90,24 @@ public sealed class CapturedLogs : ILoggerProvider, ILogger
     }
 }
 
+/// <summary>Gives each request the client address a test has chosen.</summary>
+internal sealed class ConnectFrom(Func<IPAddress?> address) : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+        app.Use((context, step) =>
+        {
+            if (address() is { } from)
+            {
+                context.Connection.RemoteIpAddress = from;
+            }
+
+            return step(context);
+        });
+        next(app);
+    };
+}
+
 /// <summary>The real application, with email captured and background workers removed.</summary>
 public sealed class TestApp : WebApplicationFactory<Program>
 {
@@ -114,6 +133,9 @@ public sealed class TestApp : WebApplicationFactory<Program>
     public FakeEmailSender Email { get; } = new();
     public TestClock Clock { get; } = new();
     public CapturedLogs Logs { get; } = new();
+
+    /// <summary>The address requests appear to come from; the test server has none of its own.</summary>
+    public IPAddress? From { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -146,6 +168,7 @@ public sealed class TestApp : WebApplicationFactory<Program>
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IEmailSender>(Email);
             services.AddSingleton<ILoggerProvider>(Logs);
+            services.AddSingleton<IStartupFilter>(new ConnectFrom(() => From));
         });
     }
 

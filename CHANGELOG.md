@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/honeypot-log: honeypot hit log
+
+- Written: 2026-12-03T15:15:14Z
+- Branch and base: `feature/honeypot-log` from `feature/honeypots`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Wrote one line for each request to a decoy path to `logs/honeypot.log` in the data directory: time, client address, method, and path, cut to a fixed set of characters, with no query
+  - Made the address the one the trusted proxy setting yields, ignoring forwarded addresses from other senders
+  - Kept the refusal when the log cannot be written, and reported that without the line
+  - Added the `logs` folder to the data directory and left it out of the daily backup
+- Spec and docs: REQ-SEC-9, the honeypot log section with its worked example, the directory layout, D-72, and the verification row in `ENGINEERING.md`; H-22 removed and H-20 and H-23 updated in `HANDOFF.md`
+- Verification: 217 unit, 542 integration, and 51 script tests, whitespace format, and Markdown lint passed. Removing the recording, the path cleaning, or the query removal each made tests fail. The pages were not checked in a browser, the CI workflow was not run, and no fail2ban was used
+- Follow-up: H-23 adds fail2ban and rotation, after the proxy setup is confirmed
+
 ## feature/honeypots: decoy paths
 
 - Written: 2026-12-03T14:26:36Z
