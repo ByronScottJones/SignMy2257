@@ -2,7 +2,8 @@
 
 ## Status
 
-- Updated: 2026-12-03T18:10:50Z
+
+- Updated: 2026-12-03T19:02:04Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -103,7 +104,8 @@ In priority order. Owner of every item: Byron Scott Jones.
 | --- | --- | --- | --- | --- | --- |
 | H-7 | Verify the foundation: run the container images, Compose deployment, passkeys in the other supported browsers, real SMTP delivery, keyboard and screen reader review, HEIC from real phones | Not yet run | The manual checks are recorded | Nothing | 2026-11-28T14:16:00Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
-| H-24 | Check, on a deployment behind Cloudflare, that the visitor's real address reaches the application. `Caddyfile`, `cloudflare-ips.caddy`, and `tools/cloudflare-ranges.sh` are written (D-73) but have not run: Caddy and Docker do not run in the agent's sandbox. Run `caddy validate` on the `Caddyfile`, then test through Cloudflare | Behind Cloudflare the visitor's address is otherwise lost, and the per-address rate limit (REQ-SEC-7) would count all visitors together | A request through Cloudflare shows the visitor's address, not Cloudflare's, in `logs/honeypot.log` and as the rate-limit key; a request sent straight to Caddy with a forged `CF-Connecting-IP` or `X-Forwarded-For` does not; any needed correction is made | A deployment behind Cloudflare to test with | 2026-12-03T15:40:00Z |
+| H-20 | Send administrators an instant notification through [Pushover](https://pushover.net/api) as soon as an event happens: honeypot hits above an adjustable threshold, and problems with producer and company account creation, deletion, and payment. Producers keep email until SMS is enabled | Administrators only learn of events by email | Each of those events posts to `https://api.pushover.net/1/messages.json` within seconds, to a configured group key; failures, including a 429 at the monthly limit, are retried and logged; a daily cap keeps the free quota of 10,000 messages a month from being used up; messages hold no personal data (REQ-SEC-5) and fit 1,024 characters; the app token and group key are kept as configuration or secret files and never in the repository; hits are already logged (`logs/honeypot.log`) but not counted, so the counting per address is part of this item; the honeypot threshold is two settings, by default 10 hits from one address in 10 minutes, with one message per address per window | Nothing | 2026-12-03T15:20:00Z |
+| H-24 | Finish checking, on a deployment behind Cloudflare, that the visitor's real address reaches the application with the repository's `Caddyfile` and `cloudflare-ips.caddy`. A first test ran through a Cloudflare tunnel (`cloudflared`, then Caddy, then the container image, from Podman) with a test `Caddyfile` that trusted only the `cloudflared` container: the honeypot log named the visitor's address, a forged `X-Forwarded-For` through Cloudflare was ignored, and forged `CF-Connecting-IP` and `X-Forwarded-For` sent straight to Caddy were ignored. Cloudflare itself refused a client-set `CF-Connecting-IP` with a 403. That test does not use Cloudflare's published ranges, so what remains is: run `caddy validate` on the real `Caddyfile`, and send a request from Cloudflare's edge to a Caddy with a public address over HTTPS. The test tunnel `signmy2257-test`, the DNS record `tunnel-test.signmy2257.com`, and the stopped containers of the test remain and should be deleted when no longer wanted | Behind Cloudflare the visitor's address is otherwise lost, and the per-address rate limit (REQ-SEC-7) would count all visitors together | A request from Cloudflare's published ranges to the real `Caddyfile` shows the visitor's address, not Cloudflare's, in `logs/honeypot.log` and as the rate-limit key; a forged `CF-Connecting-IP` or `X-Forwarded-For` sent straight to Caddy does not; any needed correction is made; the test tunnel and DNS record are deleted | A deployment with a public address to test with | 2026-12-03T19:02:04Z |
 | H-23 | Ban repeat honeypot visitors from `logs/honeypot.log`, and rotate that file on the host. Behind Cloudflare the host firewall sees only Cloudflare's addresses, so a firewall ban would block the wrong address; the ban must be made at Cloudflare instead, for example with fail2ban's Cloudflare action or a Cloudflare rule. Add the filter, jail, rotation, and Cloudflare credentials handling (never in the repository), and describe them in the deployment documents (the existing `DEPLOYMENT.md` is outdated, H-6) | Repeated probes should be blocked before they reach real pages | A hit from a test address is banned at Cloudflare by fail2ban on the host; the filter, jail, rotation, and log path are documented | H-24, and a host running fail2ban | 2026-12-03T15:30:55Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |
 | H-5 | Launch: restore drill, privacy policy, terms, legal review, accessibility and load checks | Real data | Section 11 of `ENGINEERING.md` passes | Nothing | 2026-11-27T18:16:19Z |
@@ -115,14 +117,16 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-12-03T18:10:50Z.
+Updated: 2026-12-03T19:02:04Z.
 
 - Do not use real data yet: the statements are unreviewed.
-- The change that makes Caddy trust Cloudflare's ranges has not run against a
-  real Caddy or Cloudflare (H-24). Without it the application sees Cloudflare's
-  address for every visitor, so the rate limit counts them together and the
-  honeypot log names the wrong address. The ranges are a copy of Cloudflare's
-  lists and must be refreshed with `tools/cloudflare-ranges.sh`.
+- The change that makes Caddy trust Cloudflare's ranges has run only through a
+  Cloudflare tunnel with a test `Caddyfile`, not with the real `Caddyfile` or
+  the range list, and `caddy validate` has not been run on it (H-24). Without
+  that change the application sees Cloudflare's address for every visitor, so
+  the rate limit counts them together and the honeypot log names the wrong
+  address. The ranges are a copy of Cloudflare's lists and must be refreshed
+  with `tools/cloudflare-ranges.sh`.
 - The honeypot log is never pruned by the application and gets a line for each
   hit; the host must rotate it (H-23). Its line format has not been tried with
   fail2ban.
