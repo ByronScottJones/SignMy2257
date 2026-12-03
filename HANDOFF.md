@@ -2,6 +2,7 @@
 
 ## Status
 
+
 - Updated: 2026-12-03T19:02:04Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
@@ -129,6 +130,8 @@ Updated: 2026-12-03T19:02:04Z.
 - The honeypot log is never pruned by the application and gets a line for each
   hit; the host must rotate it (H-23). Its line format has not been tried with
   fail2ban.
+- Pushover notices (REQ-SEC-10) have been tested only against a fake server, not
+  the real Pushover, and are lost if the application stops before they are sent.
 - Combined email needs time zone data. The container image has not been run to
   confirm that it lists the zones.
 - CI does not run on its own, so a pull request shows no test result unless it
