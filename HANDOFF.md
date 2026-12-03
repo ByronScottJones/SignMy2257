@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-12-03T21:02:29Z
+- Updated: 2026-12-03T21:44:11Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -101,7 +101,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
-| H-7 | Finish verifying the foundation: passkeys in the other supported browsers, real SMTP delivery (a real server with STARTTLS or TLS), keyboard and screen reader review, and HEIC from real phones. The container image and the Compose deployment have been run (see the known issues) | Not yet run, and these need real browsers, devices, and a mail server | The manual checks are recorded | A person with those browsers, devices, and a mail server | 2026-12-03T19:56:17Z |
+| H-7 | Finish verifying the foundation: passkeys in the other supported browsers, real SMTP delivery through the provider that will be used (the application has been run against Mailpit with STARTTLS, a login, and certificate checking, in a test stack on the owner's machine outside the repository; see the known issues), keyboard and screen reader review, and HEIC from real phones. The container image and the Compose deployment have been run (see the known issues) | Not yet run, and these need real browsers, devices, and a mail server | The manual checks are recorded | A person with those browsers, devices, and a mail server | 2026-12-03T21:44:11Z |
 | H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
 | H-20 | Send administrators an instant notification through [Pushover](https://pushover.net/api) as soon as an event happens: honeypot hits above an adjustable threshold, and problems with producer and company account creation, deletion, and payment. Producers keep email until SMS is enabled | Administrators only learn of events by email | Each of those events posts to `https://api.pushover.net/1/messages.json` within seconds, to a configured group key; failures, including a 429 at the monthly limit, are retried and logged; a daily cap keeps the free quota of 10,000 messages a month from being used up; messages hold no personal data (REQ-SEC-5) and fit 1,024 characters; the app token and group key are kept as configuration or secret files and never in the repository; hits are already logged (`logs/honeypot.log`) but not counted, so the counting per address is part of this item; the honeypot threshold is two settings, by default 10 hits from one address in 10 minutes, with one message per address per window | Nothing | 2026-12-03T15:20:00Z |
 | H-24 | Finish checking, on a deployment behind Cloudflare, that the visitor's real address reaches the application with the repository's `Caddyfile` and `cloudflare-ips.caddy`. A first test ran through a Cloudflare tunnel (`cloudflared`, then Caddy, then the container image, from Podman) with a test `Caddyfile` that trusted only the `cloudflared` container: the honeypot log named the visitor's address, a forged `X-Forwarded-For` through Cloudflare was ignored, and forged `CF-Connecting-IP` and `X-Forwarded-For` sent straight to Caddy were ignored. Cloudflare itself refused a client-set `CF-Connecting-IP` with a 403. That test does not use Cloudflare's published ranges, so `caddy validate` has since passed on the real `Caddyfile` with the ranges file, so what remains is sending a request from Cloudflare's edge to a Caddy with a public address over HTTPS. The test tunnel `signmy2257-test`, the DNS record `tunnel-test.signmy2257.com`, and the stopped containers of the test remain and should be deleted when no longer wanted | Behind Cloudflare the visitor's address is otherwise lost, and the per-address rate limit (REQ-SEC-7) would count all visitors together | A request from Cloudflare's published ranges to the real `Caddyfile` shows the visitor's address, not Cloudflare's, in `logs/honeypot.log` and as the rate-limit key; a forged `CF-Connecting-IP` or `X-Forwarded-For` sent straight to Caddy does not; any needed correction is made; the test tunnel and DNS record are deleted | A deployment with a public address to test with | 2026-12-03T19:56:17Z |
@@ -111,11 +111,16 @@ In priority order. Owner of every item: Byron Scott Jones.
 
 ## Decisions needed
 
-None.
+- Whether the application should keep checking the SMTP server's certificate for
+  revocation. It does, which is the default of the mail library, and it refuses a
+  certificate that has no CRL distribution point (see the known issues). Keeping
+  the check is stricter but can stop all email with a server whose certificate
+  lacks one; turning it off (`CheckCertificateRevocation`) lets a revoked
+  certificate through. Check the real provider's certificate first.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-12-03T21:02:29Z.
+Updated: 2026-12-03T21:44:11Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - The change that makes Caddy trust Cloudflare's ranges has run only through a
@@ -133,6 +138,15 @@ Updated: 2026-12-03T21:02:29Z.
   notice was sent; the account and company notices, a 429, and the daily limit
   have not been tried there. Notices are lost if the application stops before
   they are sent.
+- The application checks the SMTP server's certificate for revocation, and
+  refuses one with no CRL distribution point with "unable to get certificate CRL";
+  no email is then delivered. This was found against Mailpit with a test
+  certificate, and is avoided there by giving the certificate a CRL distribution
+  point. The owner expects production to have a properly configured SMTP server
+  (STARTTLS, DKIM, and the other usual settings), which makes this unlikely to
+  matter, but the real provider's certificate has not been checked (H-7). The log
+  names only `SslHandshakeException`, not the reason, so a failure
+  is hard to diagnose.
 - The container image and the real `compose.yaml` and `Caddyfile` were run on
   Podman with the domain `localhost`, host ports 8080 and 8443, and an unreachable
   SMTP host. They showed: the image runs as user 1654 with a read-only file
