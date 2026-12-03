@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SignMy2257.Core;
 using SignMy2257.Infrastructure;
+using SignMy2257.Infrastructure.Notifications;
 using SignMy2257.Infrastructure.Storage;
 using SignMy2257.Web;
 
@@ -136,6 +137,10 @@ public class SpecificationTests
             {
                 target = new SmtpOptions();
             }
+            else if (path is ["Pushover", _])
+            {
+                target = new PushoverOptions();
+            }
 
             var property = target.GetType().GetProperty(path[^1]);
             property.Should().NotBeNull($"{row[0]} is documented");
@@ -144,9 +149,11 @@ public class SpecificationTests
             (value ?? "").Should().Be(expected, row[0]);
         }
 
-        var settable = typeof(SignMyOptions).GetProperties().Where(p => p.CanWrite && p.PropertyType != typeof(SmtpOptions))
+        var settable = typeof(SignMyOptions).GetProperties().Where(p => p.CanWrite && p.PropertyType != typeof(SmtpOptions)
+                && p.PropertyType != typeof(PushoverOptions))
             .Select(p => p.Name)
-            .Concat(typeof(SmtpOptions).GetProperties().Select(p => $"Smtp:{p.Name}"));
+            .Concat(typeof(SmtpOptions).GetProperties().Select(p => $"Smtp:{p.Name}"))
+            .Concat(typeof(PushoverOptions).GetProperties().Where(p => p.CanWrite).Select(p => $"Pushover:{p.Name}"));
         settable.Should().BeSubsetOf(documented, "every setting is documented");
     }
 

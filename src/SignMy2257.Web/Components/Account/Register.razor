@@ -3,6 +3,7 @@
 @inject AccountEmails Emails
 @inject AdminRole Admin
 @inject IOptions<SignMyOptions> Settings
+@inject IAdminNotifier Notifier
 
 <PageTitle>Register</PageTitle>
 <h1>Register</h1>
@@ -80,6 +81,7 @@ else
                 return;
             }
 
+            Notifier.Notify("SignMy2257", "A producer account was registered.");
             if (confirmByEmail)
             {
                 await Emails.ConfirmAsync(user, await Users.GenerateEmailConfirmationTokenAsync(user));

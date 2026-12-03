@@ -12,6 +12,7 @@ using SignMy2257.Infrastructure.Accounts;
 using SignMy2257.Infrastructure.Companies;
 using SignMy2257.Infrastructure.Email;
 using SignMy2257.Infrastructure.Images;
+using SignMy2257.Infrastructure.Notifications;
 using SignMy2257.Infrastructure.Persistence;
 using SignMy2257.Infrastructure.Productions;
 using SignMy2257.Infrastructure.Security;
@@ -99,6 +100,10 @@ public static class AppSetup
         services.AddScoped<ProfileService>();
         services.AddSingleton<Receipts>();
         services.AddSingleton<HoneypotLog>();
+        services.AddSingleton<HoneypotCounter>();
+        services.AddSingleton<NotificationQueue>();
+        services.AddSingleton<IAdminNotifier>(sp => sp.GetRequiredService<NotificationQueue>());
+        services.AddHttpClient<PushoverSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
         // Uploads are buffered in memory, so unprocessed images are not written to temporary files.
         services.Configure<FormOptions>(form => form.MemoryBufferThreshold = (int)MaxUploadRequest);
         services.AddSingleton<EncryptedFileStore>();
@@ -112,6 +117,7 @@ public static class AppSetup
         }
 
         services.AddHostedService<OutboxWorker>();
+        services.AddHostedService<PushoverWorker>();
         services.AddHostedService<BackupWorker>();
         services.AddHostedService<ImageCleanupWorker>();
         services.AddHostedService<RetentionWorker>();

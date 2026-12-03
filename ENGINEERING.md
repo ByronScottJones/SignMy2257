@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T15:40:00Z
+- Last reviewed against the code: 2026-12-03T18:10:50Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -228,6 +228,7 @@ accepted on 2028-02-27, deletion waits until at least 2028-03-05.
 | REQ-SEC-7 | Sign-in, registration, reset, invitation, and upload actions MUST be rate limited per client address, by default to 20 requests a minute, answering 429 beyond it. Forwarded client addresses are trusted only from configured proxies. |
 | REQ-SEC-8 | The site MUST NOT store any cookie or secret in a browser, including sign-in, antiforgery, theme, upload, and receipt cookies and passkeys, until the visitor accepts. Until then it asks, and no form can be completed. Accepting is remembered in a cookie. Declining signs the visitor out, deletes the cookies the site set, stores nothing, and leaves them on a page with no forms that explains that accounts cannot be created and forms cannot be completed. The one exception is confirming a message opt-out, which stores nothing in the browser. |
 | REQ-SEC-9 | Decoy paths that scanners probe for MUST refuse every request, by any method, with 404 and the body `Not found.`, before any other work, so that no cookie is set and nothing real is revealed, and MUST add one line to the honeypot log. The line holds the time, the client address, the method, and the path, and no name, query, header, or other data. No page links to them, `robots.txt` MUST NOT list them, and none may be the path of a real route. |
+| REQ-SEC-10 | When Pushover is set up, administrators MUST get an instant notice, sent in the background so that no request waits for it, when one address reaches the honeypot threshold within the window (once for each address and window), when a producer account is registered, when a company is created or closed, when a company's paid status is revoked, and when an account is deleted. A notice MUST hold no name, email address, client address, or other personal data and MUST fit 1,024 characters. The token and group key MUST be read from files, never from settings, and MUST NOT be logged. At most the daily limit of notices is sent in a UTC day. A failure to send MUST NOT fail the request. |
 
 ### Compatibility, accessibility, and performance
 
@@ -335,6 +336,23 @@ rotates it, and a new file is started when the old one is moved. If a line
 cannot be written, the request is still refused and a warning without the line
 is logged.
 
+### Administrator notices
+
+With both Pushover files set, an event in REQ-SEC-10 puts a notice in a queue
+that a background worker posts to `https://api.pushover.net/1/messages.json`
+with the token, the group key, a title, and the text. A 429 or a server error is
+tried again twice, after 2 and then 10 seconds; any other refusal is not. A
+notice that still fails, or that comes after the daily limit, is dropped and a
+warning without its text is logged. A full queue drops the oldest notice, and
+the queue is lost when the application stops. Company and account notices are
+raised when the change is saved. The hit counter is in memory, so a restart
+starts the count again.
+
+The texts are fixed: "A producer account was registered.", "A producer company
+was created.", "A producer company was closed.", "A company's paid status was
+revoked.", "An account was deleted.", and "N hits on decoy paths from one address
+within M minutes. See logs/honeypot.log." Producers keep email until SMS exists.
+
 ### Command line
 
 The executable accepts `-h`, `-H`, `--help`, `--HELP`, `-?`, `-V`, `--version`,
@@ -373,6 +391,11 @@ values stop startup with exit code 1 and name the key.
 | `SignMy2257__Smtp__Username` | none | Optional |
 | `SignMy2257__Smtp__PasswordFile` | none | Required when a username is set |
 | `SignMy2257__Smtp__From` | none | Required in production; an email address |
+| `SignMy2257__Pushover__TokenFile` | none | File holding the Pushover application token; set with `GroupKeyFile`, or notices are off |
+| `SignMy2257__Pushover__GroupKeyFile` | none | File holding the Pushover group key of the administrators |
+| `SignMy2257__Pushover__HoneypotHits` | `10` | 1 to 10000; hits from one address within the window that raise a notice |
+| `SignMy2257__Pushover__HoneypotWindowMinutes` | `10` | 1 to 1440 |
+| `SignMy2257__Pushover__DailyLimit` | `200` | 1 to 5000; the most notices sent in a UTC day |
 
 Secrets are read from files and MUST NOT be passed as arguments. In development
 without an SMTP host, messages are written to `dev-mail/` in the data directory.
@@ -1059,6 +1082,7 @@ needed for the script checks only.
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
 | REQ-SEC-7 behind Cloudflare | Tests check the lines of `Caddyfile`, `compose.yaml`, and `cloudflare-ips.caddy`; the address the application sees is checked on a deployment behind Cloudflare |
+| REQ-SEC-10 | Notices are raised for each event and not for a rejected change or an ordinary request; the hit threshold, windows, and separate addresses; the texts hold no personal data; the request posted, its truncation, retries, the daily limit, and the settings checks |
 | REQ-SEC-9 | Every decoy and method is refused the same way with no cookie; near misses reach the ordinary page; no real route or page mentions a decoy; the log line, its worked example, a forwarded address from a trusted and an untrusted sender, and control characters in a path |
 | REQ-COMP-* | Replace the container and verify data; run on both architectures |
 | REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
@@ -1146,3 +1170,4 @@ be used.
 | D-71 | Decoy paths are refused by a middleware ahead of routing, with a plain 404 for any method | No cookie, redirect, or page work happens for a probe; a plain body keeps the not-found page from replacing it | Registering decoy routes; 403 | A scanner can tell a decoy from a real missing page by its body |
 | D-72 | Decoy hits are written to a text file in the data volume, opened for each line, and rotated by the host | A tool on the host can read it without access to the database; a moved file is replaced by a new one without a restart | A database table; the application's JSON log | The file grows until the host rotates it; a flood of hits writes a line for each |
 | D-73 | Caddy names the visitor from `CF-Connecting-IP`, trusted only from Cloudflare's ranges, and sends one `X-Forwarded-For` address | The application keeps trusting only Caddy, and a forged header from anyone else is ignored | The application trusting Cloudflare's ranges with a forward limit of two; reading `CF-Connecting-IP` in the application | The ranges are a copy that must be refreshed; untested against a real Cloudflare |
+| D-74 | Notices go to Pushover through an in-memory queue and a background worker, and company and account events are taken from the audit log once saved | No request waits for or fails because of Pushover, and one place lists the events | Sending inside each request; a database outbox | Notices are lost on a restart, and a rolled-back save after a flush could announce an event that did not happen |

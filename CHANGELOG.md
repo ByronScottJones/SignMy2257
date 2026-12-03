@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/pushover-notifications: instant notices for administrators
+
+- Written: 2026-12-03T18:10:50Z
+- Branch and base: `feature/pushover-notifications` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Added a queue and background worker that post notices to Pushover's message API with a token and group key read from files, retrying a 429 or server error and keeping to a daily limit
+  - Counted honeypot hits for each address and raised one notice when an address reaches the threshold (default 10 hits in 10 minutes, both adjustable)
+  - Raised notices for producer registration, company creation and closing, revoked paid status, and account deletion, holding no personal data
+- Spec and docs: REQ-SEC-10, the "Administrator notices" section, the five settings, the verification row, and D-74 in `ENGINEERING.md`; a known issue in `HANDOFF.md`, with H-20 removed
+- Verification: 217 unit and 570 integration tests, whitespace format, and Markdown lint passed. Pushover itself was not contacted, only a fake server, and the CI workflow was not run
+- Follow-up: H-23 and H-24 are unchanged
+
 ## feature/cloudflare-address: the visitor's address behind Cloudflare
 
 - Written: 2026-12-03T15:40:00Z
