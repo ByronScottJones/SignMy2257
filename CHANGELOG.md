@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## feature/cloudflare-address: the visitor's address behind Cloudflare
+
+- Written: 2026-12-03T15:40:00Z
+- Branch and base: `feature/cloudflare-address` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Made Caddy trust Cloudflare's address ranges, and no others, to name the visitor in `CF-Connecting-IP`, and send that one address as `X-Forwarded-For`
+  - Added `cloudflare-ips.caddy`, mounted by `compose.yaml`, and `tools/cloudflare-ranges.sh` to rewrite it from Cloudflare's lists or check that it is current
+  - Added tests that read the deployment files
+- Spec and docs: the Cloudflare paragraph in section 10, the verification row, and D-73 in `ENGINEERING.md`; step 4 of the deployment steps in `README.md`; H-24 and a known issue in `HANDOFF.md`
+- Verification: 217 unit, 547 integration, and 51 script tests, whitespace format, ShellCheck, and Markdown lint passed. Removing the forwarded address line, or trusting every address, made tests fail. Caddy, Docker, and Cloudflare were not run, so the change is untested against them, and the CI workflow was not run
+- Follow-up: H-24 tests the change on a deployment behind Cloudflare
+
 ## feature/honeypot-log: honeypot hit log
 
 - Written: 2026-12-03T15:15:14Z

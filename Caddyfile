@@ -1,5 +1,16 @@
+{
+	# Cloudflare is in front of this server. Only its addresses are trusted to say who the visitor is, by the
+	# CF-Connecting-IP header; from anyone else, forwarded addresses are ignored.
+	servers {
+		import /etc/caddy/cloudflare-ips.caddy
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
 {$SIGNMY_DOMAIN} {
 	reverse_proxy app:8080 {
 		health_uri /health/ready
+		# Send one address, the visitor's, so that the application needs to trust only this server.
+		header_up X-Forwarded-For {client_ip}
 	}
 }
