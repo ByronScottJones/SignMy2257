@@ -2,11 +2,11 @@
 
 ## Status
 
-- Updated: 2026-11-30T17:39:26Z
+- Updated: 2026-11-30T17:57:06Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
-  - Tests: 217 unit, 493 integration, and 51 script tests passed. No message has
+  - Tests: 217 unit, 496 integration, and 51 script tests passed. No message has
     been sent through a real SMTP server.
   - Chrome on a desktop, light mode, after the tooling changes: sign-in, a
     refused passkey, registration, password reset, authenticator sign-in,
@@ -59,16 +59,20 @@
     redirect to the moved security page; and, in light mode at that width, the
     details form, review page, going back with details kept, addendum, drawn
     signature, and submission. No PDF holding an addendum was inspected visually.
-- CI runs only when started by hand (D-65). It was started for the tooling
-  checks on 2026-11-30 and passed: .NET tests, script checks, Markdown lint, and
-  image build.
+- CI runs only when started by hand (D-65). It was started on 2026-11-30 for the
+  notice fix and updated action versions and passed: .NET tests, script checks,
+  Markdown lint, and image build. Code scanning also passed. The notice fix was
+  not checked in a browser.
 - Confirmed by the owner on earlier branches: passkeys and authenticator codes
   in a real browser, the production form, a full `dotnet format` check, and an
   arm64 image build.
 
 ## Resume here
 
-Take the next item under Outstanding work with the owner.
+Take the next item under Outstanding work with the owner. H-7, H-8, and H-5 need
+the owner's devices, services, or legal review for much of their work; H-6 can
+start without them. To run CI for a branch:
+`ghx workflow run CI --ref <branch>`.
 
 ```bash
 dotnet test SignMy2257.slnx
@@ -109,7 +113,7 @@ None.
 
 ## Known issues, risks, and unverified areas
 
-Updated: 2026-11-30T17:39:26Z.
+Updated: 2026-11-30T17:57:06Z.
 
 - Do not use real data yet: the statements are unreviewed.
 - Combined email needs time zone data. The container image has not been run to
@@ -155,10 +159,6 @@ Updated: 2026-11-30T17:39:26Z.
   form content, privacy obligations, and the effect of court rulings on 2257.
 - The performer form checks run in the browser repeat some server rules, so a
   rule changed in `Performers.cs` must also be changed in `readiness.js`.
-- On the email settings tab, `Saved.` stays visible above the errors when a form
-  is refused after an earlier save.
-- CI warns that the versions of its GitHub actions target Node.js 20, which is
-  deprecated; they are forced to run on Node.js 24.
 - The script tests run in a simulated page: layout, touch, canvas drawing, and
   real passkeys are not covered.
 - The check for null-forgiving operators reads text rather than parsing code, so

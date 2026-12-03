@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-11-30T17:09:35Z
+- Last reviewed against the code: 2026-11-30T17:47:50Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -452,6 +452,13 @@ differ and can request resubmission. Those that fail age or ID expiry against a
 new production date are flagged.
 
 ## 5. Behavior
+
+### Notices after a change
+
+A page reached after a change shows a notice such as `Saved.`, `Deleted.`, or
+`The company was closed.`, named in its address. The notice is shown only when
+the page is asked for. A form posted from that address does not repeat it,
+whether the form is accepted or refused.
 
 ### Plan limits
 

@@ -10,7 +10,7 @@
     <h1>@production.Title</h1>
     <p><a href="admin/productions">All productions</a></p>
     <p>@production.Company. Performer names and records are not shown to administrators.</p>
-    @if (Deleted == true)
+    @if (Deleted == true && Arriving)
     {
         <div class="notice" role="status"><p>Deleted.</p></div>
     }

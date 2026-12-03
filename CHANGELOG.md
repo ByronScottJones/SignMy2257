@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## fix/saved-notice-and-actions: notices and CI action versions
+
+- Written: 2026-11-30T17:57:06Z
+- Branch and base: `fix/saved-notice-and-actions` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Sonnet 5.5, via Claude Code (author)
+- What it did:
+  - Stopped success notices named in the address, such as `Saved.`, showing again when a form is posted from that page
+  - Updated the CI actions to versions that run on Node.js 24
+- Spec and docs: notices after a change in section 5; `HANDOFF.md` known issues
+- Verification: 217 unit, 496 integration, and 51 script tests, whitespace format, and Markdown lint passed. The three new tests failed before the fix. The updated CI workflow, started for the branch, passed all four jobs, and code scanning passed. The pages were not checked in a browser
+- Follow-up: none
+
 ## feature/tooling-gaps: script, document, and null-safety checks
 
 - Written: 2026-11-30T17:09:35Z
