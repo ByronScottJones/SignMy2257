@@ -2,7 +2,7 @@
 
 - Status: partly built. Accounts, producer companies, productions, storage,
   security, and deployment exist; see [HANDOFF.md](HANDOFF.md) for what does not.
-- Last reviewed against the code: 2026-12-03T15:15:14Z
+- Last reviewed against the code: 2026-12-03T15:40:00Z
 - Base branch: `main`
 
 The key words MUST, MUST NOT, SHOULD, and MAY are used as defined in RFC 2119.
@@ -1017,6 +1017,16 @@ excluding data, logs, keys, and local settings, and is deployed behind a reverse
 proxy such as Caddy that provides HTTPS. Compose mounts the data directory and
 supplies the key and SMTP password as secrets.
 
+Behind Cloudflare, the `Caddyfile` trusts the address ranges in
+`cloudflare-ips.caddy`, and no others, to name the visitor in `CF-Connecting-IP`.
+`tools/cloudflare-ranges.sh` rewrites that file from the lists Cloudflare
+publishes; `--check` says whether it is out of date. Caddy then sends that one
+address as `X-Forwarded-For`, and the application trusts only Caddy:
+`SignMy2257__TrustedProxies` is the Compose network. From any other sender Caddy
+ignores forwarded addresses, so the setup is harmless where Cloudflare is not
+used. Cloudflare's "Pseudo IPv4" MUST NOT be set to overwrite headers, which
+replaces the visitor's address.
+
 CI runs build, tests, formatting, Markdown lint, the script format check, lint,
 and tests, dependency vulnerability checks that fail on high severity, and an
 image build for both architectures. It
@@ -1048,6 +1058,7 @@ needed for the script checks only.
 | REQ-PLAN-*, REQ-MSG-*, REQ-ADM-* | Controlled clock tests, including the worked example; fake SMTP server |
 | REQ-DATA-* | Controlled clock tests including the retention example and mail failure; deletion removes rows and files; account deletion keeps submissions |
 | REQ-SEC-2 to REQ-SEC-7 | Search data files and logs for known test values; check headers and limits |
+| REQ-SEC-7 behind Cloudflare | Tests check the lines of `Caddyfile`, `compose.yaml`, and `cloudflare-ips.caddy`; the address the application sees is checked on a deployment behind Cloudflare |
 | REQ-SEC-9 | Every decoy and method is refused the same way with no cookie; near misses reach the ordinary page; no real route or page mentions a decoy; the log line, its worked example, a forwarded address from a trusted and an untrusted sender, and control characters in a path |
 | REQ-COMP-* | Replace the container and verify data; run on both architectures |
 | REQ-A11Y-1 | Automated scan plus keyboard and screen reader review |
@@ -1134,3 +1145,4 @@ be used.
 | D-70 | Repeated null-forgiving operators are replaced by shared helpers, and each remaining one is commented and checked by a test | The project's .NET rule, with the owner's choice of method | Comments alone; relaxing the rule | The check reads text, so an exclamation in a string can need a comment |
 | D-71 | Decoy paths are refused by a middleware ahead of routing, with a plain 404 for any method | No cookie, redirect, or page work happens for a probe; a plain body keeps the not-found page from replacing it | Registering decoy routes; 403 | A scanner can tell a decoy from a real missing page by its body |
 | D-72 | Decoy hits are written to a text file in the data volume, opened for each line, and rotated by the host | A tool on the host can read it without access to the database; a moved file is replaced by a new one without a restart | A database table; the application's JSON log | The file grows until the host rotates it; a flood of hits writes a line for each |
+| D-73 | Caddy names the visitor from `CF-Connecting-IP`, trusted only from Cloudflare's ranges, and sends one `X-Forwarded-For` address | The application keeps trusting only Caddy, and a forged header from anyone else is ignored | The application trusting Cloudflare's ranges with a forward limit of two; reading `CF-Connecting-IP` in the application | The ranges are a copy that must be refreshed; untested against a real Cloudflare |
