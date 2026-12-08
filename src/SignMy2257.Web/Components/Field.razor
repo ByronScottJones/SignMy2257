@@ -3,6 +3,7 @@
 <input id="@IdFor(Name)" name="@(Keyed ? $"{Prefix}[{Name}]" : $"{Prefix}.{Name}")" type="@Type" value="@(Type == "password" ? null : Value)"
        autocomplete="@Autocomplete" required="@Required" maxlength="@MaxLength"
        pattern="@Pattern" placeholder="@Placeholder"
+       autofocus="@(FocusWhenInvalid && Invalid)"
        aria-invalid="@(Invalid ? "true" : null)" aria-describedby="@(Invalid ? $"error-{IdFor(Name)}" : null)" />
 
 @code {
@@ -19,6 +20,8 @@
     [Parameter] public string? Pattern { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public IReadOnlyList<ValidationError> Errors { get; set; } = [];
+    /// <summary>Whether the page opens with focus on this input when it has an error, which also scrolls it into view.</summary>
+    [Parameter] public bool FocusWhenInvalid { get; set; }
 
     private bool Invalid => Errors.Any(e => e.Field == Name);
 

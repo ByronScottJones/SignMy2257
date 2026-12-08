@@ -42,13 +42,14 @@
     }
     else
     {
-        <Errors Items="errors" />
         <form method="post" @formname="delete" @onsubmit="DeleteAsync">
             <AntiforgeryToken />
             @* Initialization sets the challenge whenever this form is shown. *@
             <p>To confirm, type or paste this code: <code id="deletion-code">@challenge!.Code</code></p>
             <input type="hidden" name="Confirm.Ticket" value="@challenge.Ticket" />
-            <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" />
+            @* Just above the field, so both are in view when the page opens on the field after an error. *@
+            <Errors Items="errors" />
+            <Field Name="Code" Prefix="Confirm" Label="Confirmation code" MaxLength="20" Errors="errors" FocusWhenInvalid />
             <button type="submit">Delete permanently</button>
         </form>
     }

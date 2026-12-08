@@ -252,6 +252,7 @@ td a:not(:last-child) { margin-right: var(--space-3); }
     .grid td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
     .grid td[data-label]:empty { display: none; }
     .grid .actions-column { width: auto; text-align: left; }
+    .grid caption { display: block; padding: 0 var(--space-2) var(--space-2); }
 }
 .entry-form { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--color-line); }
 .entry-form h3 { margin: 0; font-size: 1.05rem; }

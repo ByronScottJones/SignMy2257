@@ -16,8 +16,8 @@
 }
 else
 {
-    <div class="card table">
-        <table>
+    <div class="card table grid-box">
+        <table class="grid">
             <caption>Dates are UTC</caption>
             <thead>
                 <tr><th scope="col">Company</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Completed forms</th><th scope="col">Deletion date</th></tr>
@@ -26,11 +26,11 @@ else
                 @foreach (var production in found.Items)
                 {
                     <tr>
-                        <td>@production.Company</td>
-                        <td><a href="admin/productions/@production.Id">@production.Title</a></td>
-                        <td><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
-                        <td>@production.Records</td>
-                        <td>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
+                        <td data-label="Company">@production.Company</td>
+                        <td data-label="Title"><a href="admin/productions/@production.Id">@production.Title</a></td>
+                        <td data-label="State"><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
+                        <td data-label="Completed forms">@production.Records</td>
+                        <td data-label="Deletion date">@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
                     </tr>
                 }
             </tbody>

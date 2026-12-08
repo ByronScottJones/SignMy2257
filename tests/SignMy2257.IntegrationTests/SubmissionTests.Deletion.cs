@@ -132,6 +132,7 @@ public sealed partial class SubmissionTests
         var html = await (await DeleteAsync(setup.Owner, path, entry, ticket)).Content.ReadAsStringAsync();
 
         html.Should().Contain(message).And.Contain($">{code}<");
+        html.Should().MatchRegex("<input id=\"Code\"[^>]*autofocus", "the page opens on the field, next to its error");
         (await RowsAsync()).Should().Equal(before);
     }
 

@@ -103,7 +103,7 @@ public sealed partial class SubmissionTests
         (await DatabaseAsync(db => db.Productions.Select(p => p.LastUpdateUtc).SingleAsync()))
             .Should().BeAfter(DateTime.UtcNow.AddMinutes(-5));
         (await HtmlAsync(partner, $"/companies/{company}/productions")).Should()
-            .Contain("Signed Title").And.Contain("<td>Co-producer</td>");
+            .Contain("Signed Title").And.Contain("<td data-label=\"Role\">Co-producer</td>");
     }
 
     [Theory]

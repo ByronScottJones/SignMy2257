@@ -35,8 +35,8 @@
     {
         <form method="post" class="plain" @formname="participations" @onsubmit="ChangeAsync">
             <AntiforgeryToken />
-            <div class="card table">
-                <table>
+            <div class="card table grid-box">
+                <table class="grid">
                     <caption>Dates are UTC</caption>
                     <thead>
                         <tr><th scope="col">Performer</th><th scope="col">State</th><th scope="col">Link expires</th><th scope="col">Actions</th></tr>
@@ -45,8 +45,8 @@
                         @foreach (var item in list.Items)
                         {
                             <tr>
-                                <td>@item.Label</td>
-                                <td>
+                                <td data-label="Performer">@item.Label</td>
+                                <td data-label="State">
                                     <span class="tag">@item.State</span>
                                     @if (item.Email is { } delivery)
                                     {
@@ -65,12 +65,8 @@
                                         }
                                     }
                                 </td>
-                                <td>
-                                    @if (item.LinkExpiresUtc is { } expires)
-                                    {
-                                        @($"{expires:yyyy-MM-dd}{(item.LinkExpired ? " (expired)" : "")}")
-                                    }
-                                </td>
+                                @* Kept on one line so that a missing date leaves the cell empty and hides its label when stacked. *@
+                                <td data-label="Link expires">@(item.LinkExpiresUtc is { } expires ? $"{expires:yyyy-MM-dd}{(item.LinkExpired ? " (expired)" : "")}" : null)</td>
                                 <td>
                                     @if (statuses.ContainsKey(item.Id))
                                     {

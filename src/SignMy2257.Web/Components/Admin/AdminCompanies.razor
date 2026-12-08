@@ -20,8 +20,8 @@
     }
     else if (found is not null)
     {
-        <div class="card table">
-            <table>
+        <div class="card table grid-box">
+            <table class="grid">
                 <caption>@found.Total @(found.Total == 1 ? "company" : "companies")</caption>
                 <thead>
                     <tr><th scope="col">Company</th><th scope="col">Owners</th><th scope="col">Productions</th><th scope="col">State</th></tr>
@@ -30,10 +30,10 @@
                     @foreach (var company in found.Items)
                     {
                         <tr>
-                            <td><a href="admin/companies/@company.Id">@company.LegalName</a></td>
-                            <td>@string.Join(", ", company.Owners)</td>
-                            <td>@company.Productions</td>
-                            <td>
+                            <td data-label="Company"><a href="admin/companies/@company.Id">@company.LegalName</a></td>
+                            <td data-label="Owners">@string.Join(", ", company.Owners)</td>
+                            <td data-label="Productions">@company.Productions</td>
+                            <td data-label="State">
                                 <span class="tag">@(company.SuspendedUtc is null ? "Active" : "Suspended")</span>
                                 @if (company.Closing)
                                 {

@@ -41,8 +41,8 @@
     {
         <form method="post" class="plain" @formname="co-producers" @onsubmit="RemoveAsync">
             <AntiforgeryToken />
-            <div class="card table">
-                <table>
+            <div class="card table grid-box">
+                <table class="grid">
                     <thead>
                         <tr><th scope="col">Company</th><th scope="col">Actions</th></tr>
                     </thead>
@@ -50,7 +50,7 @@
                         @foreach (var company in list.CoProducers)
                         {
                             <tr>
-                                <td>@company.Name</td>
+                                <td data-label="Company">@company.Name</td>
                                 <td>
                                     @if (list is { CanManage: true, Closing: false })
                                     {
@@ -73,8 +73,8 @@
         <h2>Unused invitations</h2>
         <form method="post" class="plain" @formname="co-producer-invitations" @onsubmit="WithdrawAsync">
             <AntiforgeryToken />
-            <div class="card table">
-                <table>
+            <div class="card table grid-box">
+                <table class="grid">
                     <caption>Dates are UTC</caption>
                     <thead>
                         <tr><th scope="col">Email address</th><th scope="col">Expires</th><th scope="col">Actions</th></tr>
@@ -83,8 +83,8 @@
                         @foreach (var invitation in list.Pending)
                         {
                             <tr>
-                                <td>@invitation.Email</td>
-                                <td>@invitation.ExpiresUtc.ToString("yyyy-MM-dd")</td>
+                                <td data-label="Email address">@invitation.Email</td>
+                                <td data-label="Expires">@invitation.ExpiresUtc.ToString("yyyy-MM-dd")</td>
                                 <td>
                                     @if (!list.Closing)
                                     {
