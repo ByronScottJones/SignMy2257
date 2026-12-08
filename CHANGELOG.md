@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## fix/minimatch-advisory: minimatch advisory in the script tooling
+
+- Written: 2026-12-08T16:28:34Z
+- Branch and base: `fix/minimatch-advisory` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Opus 5.5, via Claude Code (author)
+- What it did:
+  - Updated `minimatch`, used only by ESLint, from 11.0.9 to 11.0.10 in `package-lock.json`, which fixes the low-severity cache-key advisory reported by Dependabot (alert 1). 11.0.10 is the first fixed release; 11.0.11 was a day old and was not taken
+- Spec and docs: none
+- Verification: `npm ci`, `npm audit` (no vulnerabilities), ESLint, and the 51 script tests passed. The application and container image do not use Node.js. The CI workflow was not run
+- Follow-up: none
+
 ## fix/narrow-tables-and-error-focus: tables at phone width and the deletion code error
 
 - Written: 2026-12-08T16:06:01Z
