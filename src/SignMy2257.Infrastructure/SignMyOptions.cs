@@ -19,6 +19,12 @@ public sealed class SmtpOptions
     public string? Username { get; set; }
     public string? PasswordFile { get; set; }
     public string? From { get; set; }
+
+    /// <summary>
+    /// Whether the server's certificate is checked for revocation. A certificate with no revocation information is
+    /// refused while this is on.
+    /// </summary>
+    public bool CheckCertificateRevocation { get; set; } = true;
 }
 
 /// <summary>The "SignMy2257" configuration section (ENGINEERING.md section 3).</summary>
