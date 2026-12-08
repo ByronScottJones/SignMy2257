@@ -5,13 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## docs/handoff-remove-h20: remove the finished Pushover item
+## docs/handoff-remove-h20: remove the finished Pushover item and a stale reference
 
 - Written: 2026-12-08T15:27:20Z
 - Branch and base: `docs/handoff-remove-h20` from `main`
 - Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Opus 5.5, via Claude Code (author)
 - What it did:
   - Removed H-20 from the outstanding work in `HANDOFF.md`. It was finished and removed in `feature/pushover-notifications`, and the merge of `docs/handoff-tunnel-test` restored the row
+  - Replaced the "Resume here" mention of H-6, finished in `docs/replace-outdated-documents`, with what each remaining item needs from the owner
 - Spec and docs: `HANDOFF.md` only
 - Verification: H-20's completion criteria were compared with REQ-SEC-10, the "Administrator notices" section, and the code; the 23 notification integration tests passed on `main`. Markdown lint was run
 - Follow-up: none

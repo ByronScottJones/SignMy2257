@@ -69,9 +69,10 @@
 
 ## Resume here
 
-Take the next item under Outstanding work with the owner. H-7, H-8, and H-5 need
-the owner's devices, services, or legal review for much of their work; H-6 can
-start without them. To run CI for a branch:
+Take the next item under Outstanding work with the owner. Every item needs
+something from the owner: devices, browsers, or a mail server (H-7, H-8), a
+deployment with a public address (H-24, H-23), or legal review (H-17, H-5). To
+run CI for a branch:
 `ghx workflow run CI --ref <branch>`.
 
 ```bash
