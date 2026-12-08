@@ -47,8 +47,8 @@
         @if (history.Count > 0)
         {
             <h2>Payment history</h2>
-            <div class="card table">
-                <table>
+            <div class="card table grid-box">
+                <table class="grid">
                     <caption>Newest first; the newest entry applies. Dates are UTC</caption>
                     <thead>
                         <tr><th scope="col">Recorded</th><th scope="col">By</th><th scope="col">Paid through</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Reference</th></tr>
@@ -57,12 +57,12 @@
                         @foreach (var entry in history)
                         {
                             <tr>
-                                <td>@entry.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                                <td>@entry.Administrator</td>
-                                <td>@(entry.PaidThrough?.ToString("yyyy-MM-dd") ?? "Revoked")</td>
-                                <td>@(entry.AmountCents is { } cents ? (cents / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "")</td>
-                                <td>@entry.Method</td>
-                                <td>@entry.Reference</td>
+                                <td data-label="Recorded">@entry.CreatedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td data-label="By">@entry.Administrator</td>
+                                <td data-label="Paid through">@(entry.PaidThrough?.ToString("yyyy-MM-dd") ?? "Revoked")</td>
+                                <td data-label="Amount">@(entry.AmountCents is { } cents ? (cents / 100m).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "")</td>
+                                <td data-label="Method">@entry.Method</td>
+                                <td data-label="Reference">@entry.Reference</td>
                             </tr>
                         }
                     </tbody>

@@ -24,8 +24,8 @@
     }
     else
     {
-        <div class="card table">
-        <table>
+        <div class="card table grid-box">
+        <table class="grid">
             <caption>Dates are UTC</caption>
             <thead>
                 <tr><th scope="col">Title</th><th scope="col">Produced</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Deletion date</th></tr>
@@ -34,11 +34,11 @@
                 @foreach (var production in productions)
                 {
                     <tr>
-                        <td><a href="/productions/@production.Id">@production.Title</a></td>
-                        <td>@production.OriginalDate.ToString("yyyy-MM-dd")</td>
-                        <td>@(production.CoProducer ? "Co-producer" : "Producer")</td>
-                        <td><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
-                        <td>@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
+                        <td data-label="Title"><a href="/productions/@production.Id">@production.Title</a></td>
+                        <td data-label="Produced">@production.OriginalDate.ToString("yyyy-MM-dd")</td>
+                        <td data-label="Role">@(production.CoProducer ? "Co-producer" : "Producer")</td>
+                        <td data-label="State"><span class="tag">@(production.Archived ? "Archived" : "Active")</span></td>
+                        <td data-label="Deletion date">@production.DeletionDueUtc.ToString("yyyy-MM-dd")</td>
                     </tr>
                 }
             </tbody>

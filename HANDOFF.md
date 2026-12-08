@@ -2,7 +2,7 @@
 
 ## Status
 
-- Updated: 2026-12-08T15:27:20Z
+- Updated: 2026-12-08T16:06:01Z
 - In flight: none.
 - Verified 2026-11-30 on macOS arm64, or earlier where noted by the branch history:
   - Build: no errors or warnings.
@@ -41,7 +41,21 @@
     and restoring a closed company with the commands. Dates and warning status
     were changed in the database to reach those states. ZIP contents were read
     inside the browser; no ZIP was saved and opened. Phone width and dark mode
-    were not checked on these pages.
+    were checked later on 2026-12-08 (below), except the undelivered warning
+    list with rows and the closure confirmation step.
+  - Chrome on a desktop, 2026-12-08, with made-up data in a fresh database, at a
+    page width of 380 pixels (the narrowest window at 150% zoom; 320 pixels was
+    not reached): in light mode, saving the plan limits, recording a payment,
+    saving and clearing an override, revoking paid status, and the owner's plan
+    section; in dark mode, deleting a production with a wrong and then the right
+    code, preparing and cancelling a closure, the account deletion section, the
+    empty undelivered warning list, the administrator production list and page,
+    the four profile tabs, a whole performer submission (photo upload and
+    editor, details, statements, mouse-drawn signature), the producer's record
+    page, marking it reviewed, and requesting resubmission; the record page also
+    in light mode. That check found the narrow-table and deletion error problems
+    fixed in `fix/narrow-tables-and-error-focus`, and the fixes were checked the
+    same way, and at desktop width.
   - Whitespace formatting and Markdown lint passed.
   - Chrome on a desktop: administrator company search, suspension, the owner's
     company, member, production, and performer pages while suspended, the dead
@@ -103,7 +117,7 @@ In priority order. Owner of every item: Byron Scott Jones.
 | ID | Work | Reason | Done when | Blocked by | Updated |
 | --- | --- | --- | --- | --- | --- |
 | H-7 | Finish verifying the foundation: passkeys in the other supported browsers, real SMTP delivery through the provider that will be used (the application has been run against Mailpit with STARTTLS, a login, and certificate checking, in a test stack on the owner's machine outside the repository; see the known issues), keyboard and screen reader review, and HEIC from real phones. The container image and the Compose deployment have been run (see the known issues) | Not yet run, and these need real browsers, devices, and a mail server | The manual checks are recorded | A person with those browsers, devices, and a mail server | 2026-12-03T21:44:11Z |
-| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, the producer's record and review pages, the profile pages, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, the deletion, closing, and warning pages at phone width and in dark mode, and the plan pages at phone width and in light mode | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-11-28T22:50:09Z |
+| H-8 | Finish checking the pages: a real phone at 320 to 400 pixels, touch dragging of crop corners, touch signing, other browsers, keyboard and screen reader review, saved ZIP files opened from disk, and, at phone width, the undelivered warning list with rows and the closure confirmation step. Chrome on a desktop at 380 pixels covered the producer's record and review pages, the profile pages, the deletion, closing, and warning pages in dark mode, and the plan pages in light mode (2026-12-08) | Checked only in Chrome on a desktop | REQ-UI-4, REQ-IMG-8, REQ-SIG verified on those devices | Nothing | 2026-12-08T16:06:01Z |
 | H-24 | Finish checking, on a deployment behind Cloudflare, that the visitor's real address reaches the application with the repository's `Caddyfile` and `cloudflare-ips.caddy`. A first test ran through a Cloudflare tunnel (`cloudflared`, then Caddy, then the container image, from Podman) with a test `Caddyfile` that trusted only the `cloudflared` container: the honeypot log named the visitor's address, a forged `X-Forwarded-For` through Cloudflare was ignored, and forged `CF-Connecting-IP` and `X-Forwarded-For` sent straight to Caddy were ignored. Cloudflare itself refused a client-set `CF-Connecting-IP` with a 403. That test does not use Cloudflare's published ranges, so `caddy validate` has since passed on the real `Caddyfile` with the ranges file, so what remains is sending a request from Cloudflare's edge to a Caddy with a public address over HTTPS. The test tunnel `signmy2257-test`, the DNS record `tunnel-test.signmy2257.com`, and the stopped containers of the test remain and should be deleted when no longer wanted | Behind Cloudflare the visitor's address is otherwise lost, and the per-address rate limit (REQ-SEC-7) would count all visitors together | A request from Cloudflare's published ranges to the real `Caddyfile` shows the visitor's address, not Cloudflare's, in `logs/honeypot.log` and as the rate-limit key; a forged `CF-Connecting-IP` or `X-Forwarded-For` sent straight to Caddy does not; any needed correction is made; the test tunnel and DNS record are deleted | A deployment with a public address to test with | 2026-12-03T19:56:17Z |
 | H-23 | Ban repeat honeypot visitors from `logs/honeypot.log`, and rotate that file on the host. Behind Cloudflare the host firewall sees only Cloudflare's addresses, so a firewall ban would block the wrong address; the ban must be made at Cloudflare instead, for example with fail2ban's Cloudflare action or a Cloudflare rule. Add the filter, jail, rotation, and Cloudflare credentials handling (never in the repository), and describe them in `DEPLOYMENT.md` | Repeated probes should be blocked before they reach real pages | A hit from a test address is banned at Cloudflare by fail2ban on the host; the filter, jail, rotation, and log path are documented | H-24, and a host running fail2ban | 2026-12-03T15:30:55Z |
 | H-17 | Have a lawyer review the statements in `src/SignMy2257.Core/Statements.cs` the storage request, and performer addenda; the data handling statement does not yet mention addenda or the 24 hours unsigned details are kept; then change the statement version and remove the "still being built" notice on the performer pages | Owner decision (D-29): no real data before this | Reviewed wording is in the application | The owner arranging the review | 2026-11-27T22:55:34Z |

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## fix/narrow-tables-and-error-focus: tables at phone width and the deletion code error
+
+- Written: 2026-12-08T16:06:01Z
+- Branch and base: `fix/narrow-tables-and-error-focus` from `main`
+- Worked on by: Byron Scott Jones, @ByronScottJones (owner, direction); Claude Opus 5.5, via Claude Code (author)
+- What it did:
+  - Made every record table (performers, co-producers, productions, and the administrator companies, payments, productions, performers, warnings, and refused email lists) stack each row as labelled lines in a narrow box, as the contact grid already did, so the performers table's `View record` no longer sits off the edge at phone width
+  - Left the link expiry cell empty when there is no date, so its label is hidden when stacked
+  - Opened the deletion page on the code field after a wrong code, with the error moved just above the field
+- Spec and docs: a paragraph under "User interface" in `ENGINEERING.md`; the 2026-12-08 page check in `HANDOFF.md`, with H-8 narrowed to what remains
+- Verification: 217 unit and 571 integration tests, whitespace format, and Markdown lint passed; one test now expects the cell label, and the wrong-code test checks the focus. Checked in Chrome on a desktop at 380 pixels and at desktop width, with made-up data. The CI workflow was not run
+- Follow-up: none
+
 ## docs/handoff-remove-h20: remove the finished Pushover item and a stale reference
 
 - Written: 2026-12-08T15:27:20Z

@@ -257,6 +257,11 @@ imitate a government agency (see REQ-PDF-4). The theme lives in
 `wwwroot/app.css`. The choice in REQ-UI-3 is a `theme` cookie lasting 365
 days; there is no producer branding.
 
+Tables of records sit in a box that stacks each row as labelled lines when the
+box is narrower than 32rem, as the contact grid does (REQ-PROFILE-5), so every
+column and action stays in view without sideways scrolling. After a wrong
+deletion code the page opens on the code field, with its error just above it.
+
 ## 3. External interfaces
 
 ### Web routes

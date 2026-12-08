@@ -20,8 +20,8 @@
     }
     else
     {
-        <div class="card table">
-            <table>
+        <div class="card table grid-box">
+            <table class="grid">
                 <caption>Dates are UTC</caption>
                 <thead>
                     <tr><th scope="col">Performer ID</th><th scope="col">State</th><th scope="col">Added</th><th scope="col">Completed forms</th><th scope="col">Actions</th></tr>
@@ -30,10 +30,10 @@
                     @foreach (var item in participations)
                     {
                         <tr>
-                            <td><code>@item.Id</code></td>
-                            <td><span class="tag">@item.State</span></td>
-                            <td>@item.CreatedUtc.ToString("yyyy-MM-dd")</td>
-                            <td>@item.Records</td>
+                            <td data-label="Performer ID"><code>@item.Id</code></td>
+                            <td data-label="State"><span class="tag">@item.State</span></td>
+                            <td data-label="Added">@item.CreatedUtc.ToString("yyyy-MM-dd")</td>
+                            <td data-label="Completed forms">@item.Records</td>
                             <td><a href="admin/productions/@ProductionId/performers/@item.Id/delete" aria-label="Delete performer @item.Id">Delete</a></td>
                         </tr>
                     }

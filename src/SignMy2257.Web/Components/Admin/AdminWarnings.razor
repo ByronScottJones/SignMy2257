@@ -16,8 +16,8 @@ else
         Each is tried again daily. A production is not deleted until its final warning reaches an owner of the
         primary producer.
     </p>
-    <div class="card table">
-        <table>
+    <div class="card table grid-box">
+        <table class="grid">
             <caption>Dates are UTC</caption>
             <thead>
                 <tr><th scope="col">Company</th><th scope="col">Production</th><th scope="col">Recipient</th><th scope="col">Warning</th><th scope="col">Deletion date</th><th scope="col">Failures</th><th scope="col">Last tried</th></tr>
@@ -26,13 +26,13 @@ else
                 @foreach (var warning in warnings)
                 {
                     <tr>
-                        <td>@warning.Company</td>
-                        <td><a href="admin/productions/@warning.ProductionId">@warning.ProductionTitle</a></td>
-                        <td>@warning.Recipient</td>
-                        <td>@(warning.Kind == DeletionWarningKind.Final ? "Final" : "First")</td>
-                        <td>@warning.DueUtc.ToString("yyyy-MM-dd")</td>
-                        <td>@warning.Failures</td>
-                        <td>@warning.LastQueuedUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td data-label="Company">@warning.Company</td>
+                        <td data-label="Production"><a href="admin/productions/@warning.ProductionId">@warning.ProductionTitle</a></td>
+                        <td data-label="Recipient">@warning.Recipient</td>
+                        <td data-label="Warning">@(warning.Kind == DeletionWarningKind.Final ? "Final" : "First")</td>
+                        <td data-label="Deletion date">@warning.DueUtc.ToString("yyyy-MM-dd")</td>
+                        <td data-label="Failures">@warning.Failures</td>
+                        <td data-label="Last tried">@warning.LastQueuedUtc.ToString("yyyy-MM-dd HH:mm")</td>
                     </tr>
                 }
             </tbody>

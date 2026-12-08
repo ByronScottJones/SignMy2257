@@ -16,8 +16,8 @@ else
         Invitations and reminders not sent because the address had reached its limit for 24 hours, newest first,
         at most @EmailLimitService.MaxListed. The recipient is named only if they have an account.
     </p>
-    <div class="card table">
-        <table>
+    <div class="card table grid-box">
+        <table class="grid">
             <caption>Times are UTC</caption>
             <thead>
                 <tr><th scope="col">Time</th><th scope="col">Company</th><th scope="col">Member</th><th scope="col">Recipient</th></tr>
@@ -26,10 +26,10 @@ else
                 @foreach (var refusal in refusals)
                 {
                     <tr>
-                        <td>@refusal.Utc.ToString("yyyy-MM-dd HH:mm")</td>
-                        <td>@refusal.Company</td>
-                        <td>@refusal.Member</td>
-                        <td>@(refusal.Recipient ?? "No account")</td>
+                        <td data-label="Time">@refusal.Utc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td data-label="Company">@refusal.Company</td>
+                        <td data-label="Member">@refusal.Member</td>
+                        <td data-label="Recipient">@(refusal.Recipient ?? "No account")</td>
                     </tr>
                 }
             </tbody>
